@@ -1,0 +1,35 @@
+cmake_minimum_required(VERSION 3.16)
+project(Infinitode2Light LANGUAGES CXX)
+
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+
+add_compile_options(-Wall -Wextra -Wpedantic -Werror=return-type)
+
+
+find_package(SDL2 REQUIRED)
+
+
+set(GAME_SOURCES
+    src/main.cpp
+    src/Window.cpp
+    src/Renderer.cpp
+    src/Map.cpp
+    src/Enemy.cpp
+    src/Tower.cpp
+    src/Projectile.cpp
+    src/Wave.cpp
+    src/Game.cpp
+    src/InputHandler.cpp
+)
+
+add_executable(infinitode ${GAME_SOURCES})
+
+target_include_directories(infinitode PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_link_libraries(infinitode PRIVATE SDL2::SDL2)
+
+enable_testing()
+add_subdirectory(tests)
