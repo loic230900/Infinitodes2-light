@@ -1,6 +1,10 @@
 set(TEST_SOURCES
     test_main.cpp
     test_vec2.cpp
+    test_map.cpp
+    ../src/Map.cpp
+    ../src/Renderer.cpp
+    ../src/Window.cpp
 )
 
 add_executable(tests ${TEST_SOURCES})

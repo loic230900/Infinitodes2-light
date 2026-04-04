@@ -4,13 +4,14 @@
 #include "Window.hpp"
 #include "Renderer.hpp"
 #include "InputHandler.hpp"
+#include "Map.hpp"
 
 /// @brief Classe principale:  possede tous les systemes, execute la boucle de jeu
 class Game {
 public:
     Game();
 
-    // constructeur de copie pas autorise car on veut une seule instance de Game
+    /// @brief Non copiable : une seule instance de jeu
     Game(const Game&) = delete;
     Game& operator=(const Game&) = delete;
 
@@ -25,10 +26,10 @@ private:
     static constexpr int WINDOW_WIDTH = 800;
     static constexpr int WINDOW_HEIGHT = 600;
 
-
     Window window_;
     Renderer renderer_;
     InputHandler input_;
+    Map map_;
     bool running_ = true;
 };
 

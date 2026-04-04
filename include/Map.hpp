@@ -1,0 +1,87 @@
+#ifndef MAP_HPP
+#define MAP_HPP
+
+#include "Vec2.hpp"
+#include <vector>
+#include <string>
+#include <utility>
+
+class Renderer;
+
+/// @brief types de cases de la carte
+enum class CaseType {
+    Empty,  ///< fond
+    Path,   ///< chemin
+    TowerSpot,  ///< emplacement pour tours
+    Spawn,  ///< point de depart
+    Exit    ///< point d'arrivee
+};
+
+/// @brief grille de jeu chargee depuis un fichier ASCII
+class Map {
+public:
+    /// @brief Charge une carte depuis un fichier texte
+    /// @param filepath Chemin vers le fichier .txt
+    /// @throws std::runtime_error si le fichier est invalide ou introuvable
+    explicit Map(const std::string& filepath);
+
+    /// @brief Ressource lourde, pas de raison de copier carte
+    Map(const Map&) = delete;
+    Map& operator=(const Map&) = delete;
+
+    /// @brief type de case a la position (ligne, colonne)
+    CaseType case_at(int row, int col) const;
+
+    /// @brief Nombre de colonnes de la grille
+    int width() const;
+
+    /// @brief Nombre de lignes de la grille
+    int height() const;
+
+    /// @brief taille d'une case en pixels
+    int case_size() const;
+
+    /// @brief Chemin ordonne du spawn a l'exit, en coordonnees pixel
+    const std::vector<Vec2>& path() const;
+
+    /// @brief Centres des emplacements de tours, en coordonnees pixel
+    const std::vector<Vec2>& tower_spots() const;
+
+    /// @brief Convertit une position grille en pixel -> centre de la case
+    Vec2 grid_to_pixel(int row, int col) const;
+
+    /// @brief Convertit une position pixel en indices grilles
+    std::pair<int, int> pixel_to_grid(Vec2 pos) const;
+
+    /// @brief Dessine la carte (rectangles de couleur par type de case)
+    void render(Renderer& renderer) const;
+
+private:
+    static constexpr int CASE_SIZE = 64;
+    std::vector<std::vector<CaseType>> grid_;
+    int width_=0;
+    int height_=0;
+    std::vector<Vec2> path_;    ///< waypoints spawn -> exit
+    std::vector<Vec2> tower_spots_; ///< pos. empl de tours
+
+    /// @brief Convertit un caractere du fichier ASCII en CaseType
+    static CaseType char_to_case(char c);
+
+    /// @brief vrai si case marchable
+    static bool is_walkable(CaseType type);
+
+    /// @brief Trouve toutes les cases d'un type donne (positions grille)
+    std::vector<std::pair<int,int>> find_cases(CaseType type) const;
+
+    /// @brief Trouve la premiere case d'un type donne, assert si absente ou multiple
+    std::pair<int,int> find_unique_case(CaseType type) const;
+
+    /// @brief construit path par parcours de voisinage
+    void build_path();
+
+    /// @brief Remplit tower_spots en scannant grille
+    void collect_tower_spots();
+
+};
+
+#endif

@@ -5,6 +5,7 @@ Game::Game()
     : window_("Infinitode 2 version devs amateurs", WINDOW_WIDTH, WINDOW_HEIGHT)
     , renderer_(window_)
     , input_()
+    , map_("assets/maps/map.txt")
 {}
 
 void Game::run() {
@@ -35,6 +36,6 @@ void Game::update(float /*delta*/){
 
 void Game::render() {
     renderer_.clear();
-    // todo dessiner map, tours, ennnemis
+    map_.render(renderer_);
     renderer_.present();
 }

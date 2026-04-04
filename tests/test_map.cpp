@@ -1,0 +1,139 @@
+#include "doctest.h"
+#include "Map.hpp"
+#include <fstream>
+#include <cstdio>
+
+/// @brief Cree un fichier temporaire de carte pour les tests
+static std::string create_test_map(const std::string& content) {
+    std::string path = "test_map_tmp.txt";
+    std::ofstream out(path);
+    out << content;
+    out.close();
+    return path;
+}
+
+/// @brief Supprime le fichier temporaire
+static void remove_test_map(const std::string& path) {
+    std::remove(path.c_str());
+}
+
+TEST_CASE("Map : chargement et dimensions") {
+    std::string path = create_test_map(
+        "S#.\n"
+        ".#T\n"
+        ".#E\n"
+    );
+
+    Map map(path);
+
+    CHECK(map.width()  == 3);
+    CHECK(map.height() == 3);
+    CHECK(map.case_size() == 64);
+
+    remove_test_map(path);
+}
+
+TEST_CASE("Map : types de cases corrects") {
+    std::string path = create_test_map(
+        "S#.\n"
+        ".#T\n"
+        ".#E\n"
+    );
+
+    Map map(path);
+
+    CHECK(map.case_at(0, 0) == CaseType::Spawn);
+    CHECK(map.case_at(0, 1) == CaseType::Path);
+    CHECK(map.case_at(0, 2) == CaseType::Empty);
+    CHECK(map.case_at(1, 0) == CaseType::Empty);
+    CHECK(map.case_at(1, 1) == CaseType::Path);
+    CHECK(map.case_at(1, 2) == CaseType::TowerSpot);
+    CHECK(map.case_at(2, 2) == CaseType::Exit);
+
+    remove_test_map(path);
+}
+
+TEST_CASE("Map : chemin ordonne du spawn a l exit") {
+    std::string path = create_test_map(
+        "S#.\n"
+        ".#T\n"
+        ".#E\n"
+    );
+
+    Map map(path);
+    const auto& chemin = map.path();
+
+    // chemin : S(0,0) -> #(0,1) -> #(1,1) -> #(2,1) -> E(2,2) = 5 cases
+    REQUIRE(chemin.size() == 5);
+
+    // premier waypoint = centre du Spawn (0,0) = pixel (32, 32)
+    CHECK(chemin.front().x == doctest::Approx(32.0f));
+    CHECK(chemin.front().y == doctest::Approx(32.0f));
+
+    // dernier waypoint = centre de l Exit (2,2) = pixel (160, 160)
+    CHECK(chemin.back().x == doctest::Approx(160.0f));
+    CHECK(chemin.back().y == doctest::Approx(160.0f));
+
+    remove_test_map(path);
+}
+
+TEST_CASE("Map : emplacements de tours") {
+    std::string path = create_test_map(
+        "S#.\n"
+        ".#T\n"
+        ".#E\n"
+    );
+
+    Map map(path);
+    const auto& spots = map.tower_spots();
+
+    // un seul TowerSpot a (1,2) = pixel (160, 96)
+    REQUIRE(spots.size() == 1);
+    CHECK(spots[0].x == doctest::Approx(160.0f));
+    CHECK(spots[0].y == doctest::Approx(96.0f));
+
+    remove_test_map(path);
+}
+
+TEST_CASE("Map : conversion grille vers pixel") {
+    std::string path = create_test_map(
+        "S#.\n"
+        ".#T\n"
+        ".#E\n"
+    );
+
+    Map map(path);
+
+    // case (0,0) -> centre = (32, 32)
+    Vec2 p = map.grid_to_pixel(0, 0);
+    CHECK(p.x == doctest::Approx(32.0f));
+    CHECK(p.y == doctest::Approx(32.0f));
+
+    // case (1,2) -> centre = (160, 96)
+    Vec2 p2 = map.grid_to_pixel(1, 2);
+    CHECK(p2.x == doctest::Approx(160.0f));
+    CHECK(p2.y == doctest::Approx(96.0f));
+
+    remove_test_map(path);
+}
+
+TEST_CASE("Map : conversion pixel vers grille") {
+    std::string path = create_test_map(
+        "S#.\n"
+        ".#T\n"
+        ".#E\n"
+    );
+
+    Map map(path);
+
+    // pixel (100, 70) -> col 100/64=1, row 70/64=1 -> (1, 1)
+    auto [row, col] = map.pixel_to_grid(Vec2(100.0f, 70.0f));
+    CHECK(row == 1);
+    CHECK(col == 1);
+
+    remove_test_map(path);
+}
+
+TEST_CASE("Map : fichier introuvable leve une exception") {
+    CHECK_THROWS_AS(Map("fichier_inexistant.txt"), std::runtime_error);
+}
