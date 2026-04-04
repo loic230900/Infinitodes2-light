@@ -34,3 +34,5 @@ private:
     int width_;
     int height_;
 };
+
+#endif // WINDOW_HPP
