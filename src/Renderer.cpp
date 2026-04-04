@@ -7,7 +7,7 @@ void SDLRendererDeleter::operator()(SDL_Renderer* r) const {
 }
 
 Renderer::Renderer(const Window& window): renderer_(SDL_CreateRenderer(window.get(),
-    -1, SDL_RENDERER_ACCELERATED))
+    -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC))
 {
     if(!renderer_){
         throw std::runtime_error(std::string("SDL_CreeateRenderer: ") + SDL_GetError());

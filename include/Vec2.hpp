@@ -13,6 +13,8 @@ struct Vec2 {
     constexpr Vec2() = default;
 
     /// @brief Constructeur avec coordonnees
+    /// @param px Coordonnee X
+    /// @param py Coordonnee Y
     constexpr Vec2(float px, float py) : x(px), y(py) {}
 
     //  Operateurs arithmetiques 
@@ -67,11 +69,13 @@ struct Vec2 {
     }
 
     /// @brief Distance vers un autre point
+    /// @param other Point cible
     float distance_to(Vec2 other) const {
         return (*this - other).length();
     }
 
     /// @brief Distance au carre vers un autre point
+    /// @param other Point cible
     constexpr float distance_squared_to(Vec2 other) const {
         return (*this - other).length_squared();
     }

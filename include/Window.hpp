@@ -17,6 +17,10 @@ using SDLWindowPtr = std::unique_ptr<SDL_Window, SDLWindowDeleter>;
 class Window{
 public:
     /// @brief cree une fenetre SDl centree
+    /// @param title Titre affiche dans la barre de la fenetre
+    /// @param width Largeur en pixels
+    /// @param height Hauteur en pixels
+    /// @throws std::runtime_error si SDL_CreateWindow echoue
     explicit Window(const std::string& title, int width, int height);
 
     //ressource unique: non copiable

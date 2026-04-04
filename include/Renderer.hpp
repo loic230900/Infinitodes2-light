@@ -17,6 +17,8 @@ using SDLRendererPtr = std::unique_ptr<SDL_Renderer, SDLRendererDeleter>;
 class Renderer {
 public:
     /// @brief Cree un renderer accelere attache a une fenetre
+    /// @param window Fenetre SDL a laquelle attacher le renderer
+    /// @throws std::runtime_error si SDL_CreateRenderer echoue
     explicit Renderer(const Window& window);
 
     // ressoruce unique: non copiable
