@@ -1,4 +1,3 @@
-// Renderer.hpp
 #ifndef RENDERER_HPP
 #define RENDERER_HPP
 
@@ -29,7 +28,7 @@ public:
 
     /// @brief Affiche le frame rendu
     void present();
-    
+
     /// @brief acces au handle brut SDL pour dessiner
     SDL_Renderer* get() const;
 
@@ -37,4 +36,4 @@ private:
     SDLRendererPtr renderer_;
 };
 
-#endif // RENDERER_HPP
+#endif 

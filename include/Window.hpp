@@ -35,4 +35,4 @@ private:
     int height_;
 };
 
-#endif // WINDOW_HPP
+#endif 

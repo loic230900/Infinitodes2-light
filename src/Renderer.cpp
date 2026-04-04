@@ -1,4 +1,3 @@
-// Renderer.cpp
 #include "Renderer.hpp"
 #include "Window.hpp"
 #include <stdexcept>
