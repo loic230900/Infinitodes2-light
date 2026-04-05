@@ -1,0 +1,123 @@
+#ifndef ENEMY_HPP
+#define ENEMY_HPP
+
+#include "Vec2.hpp"
+#include <vector>
+
+class Renderer;
+
+/// @brief Types d'ennemis du jeu
+enum class EnemyType {
+    Regular,
+    Fast,
+    Strong,
+    Armored,
+    Heli,
+    Jet
+};
+
+/// @brief Classe de base pour tous les ennemis, gere deplacement, HP, et rendu
+class Enemy {
+public:
+    /// @brief Constructeur de base, appele par chaque type derive
+    /// @param type Identifiant du type d'ennemi
+    /// @param max_hp Points de vie maximum
+    /// @param speed Vitesse en pixels par seconde
+    /// @param armor Facteur de reduction de degats (0.0 = aucune, 0.5 = 50%)
+    /// @param flying true si l'ennemi vole (ignore les tours non-antiair)
+    /// @param path Reference vers le chemin ordonne de waypoints
+    Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying, const std::vector<Vec2>& path);
+
+    /// @brief Destructueur virtuel pour polymorphisme
+    virtual ~Enemy() = default;
+
+    /// @brief non copiable
+    Enemy(const Enemy&) = delete;
+    Enemy& operator=(const Enemy&) = delete;
+
+    /// @brief Met a jour la position le long du chemin
+    /// @param delta Temps ecoule depuuis la dernier frame en secondes
+    void update(float delta);
+
+    /// @brief Dessine l'ennemi et sa barre de vie
+    /// @param renderer Le renderer SDL
+    virtual void render(Renderer& renderer) const;
+
+    // accesseurs
+    
+    bool is_alive() const;
+    bool has_reached_exit() const;
+    Vec2 position() const;
+    EnemyType type() const;
+    float hp() const;
+    float max_hp() const;
+    float armor() const;
+    bool is_flying() const;
+
+    /// @brief Applique des degats en tenant compte de l'armure
+    /// @param amount Degats bruts AVANT reduction
+    void take_damage(float amount);
+
+    /// @brief Applique un effet de ralentissemennt
+    /// @param factor Mulitplicateur de vitesses (de 0 a 1)
+    /// @param duration Duree en secondes
+    void apply_slow(float factor, float duration);
+
+
+private:
+    EnemyType type_;
+    float hp_;
+    float max_hp_;
+    float speed_;
+    float base_speed_; ///< vitesse originale, on la prend pour restaurer apres slow
+    float armor_;
+    bool flying_;
+
+    Vec2 position_;
+    int current_waypoint_ = 0;
+    bool reached_exit_ = false;
+
+    const std::vector<Vec2>& path_; ///< ref vers le chemin de la map
+
+    // effet de ralentissement
+    float slow_factor_ = 1.0f;   ///< 1.0 = pas de slow
+    float slow_timer_ = 0.0f;    ///< temps restant du slow
+};
+
+/// @brief Ennemi equilibre, stats de reference
+class Regular : public Enemy {
+public:
+    explicit Regular(const std::vector<Vec2>& path);
+};
+
+/// @brief Ennemi rapide mais fragile
+class Fast : public Enemy {
+public:
+    explicit Fast(const std::vector<Vec2>& path);
+};
+
+/// @brief Ennemi lent avec beaucoup de HP
+class Strong : public Enemy {
+public:
+    explicit Strong(const std::vector<Vec2>& path);
+};
+
+/// @brief Ennemi avec forte reduction de degats
+class Armored : public Enemy {
+public:
+    explicit Armored(const std::vector<Vec2>& path);
+};
+
+/// @brief Ennemi volant, moderement rapide
+class Heli : public Enemy {
+public:
+    explicit Heli(const std::vector<Vec2>& path);
+};
+
+/// @brief Ennemi volant tres rapide mais fragile
+class Jet : public Enemy {
+public:
+    explicit Jet(const std::vector<Vec2>& path);
+};
+
+#endif
