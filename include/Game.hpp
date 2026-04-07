@@ -5,11 +5,18 @@
 #include "Renderer.hpp"
 #include "InputHandler.hpp"
 #include "Map.hpp"
+#include "Enemy.hpp"
+#include "Wave.hpp"
+#include <vector>
+#include <memory>
+#include <string>
 
 /// @brief Classe principale:  possede tous les systemes, execute la boucle de jeu
 class Game {
 public:
-    Game();
+    /// @brief Cree le jeu avec la carte specifiee
+    /// @param map_path Chemin vers le fichier de carte ASCII
+    explicit Game(const std::string& map_path);
 
     /// @brief Non copiable : une seule instance de jeu
     Game(const Game&) = delete;
@@ -30,6 +37,10 @@ private:
     Renderer renderer_;
     InputHandler input_;
     Map map_;
+    WaveManager wave_manager_;
+
+    std::vector<std::unique_ptr<Enemy>> enemies_;
+    int  lives_   = 20;
     bool running_ = true;
 };
 

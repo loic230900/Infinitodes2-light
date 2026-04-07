@@ -3,8 +3,10 @@ set(TEST_SOURCES
     test_vec2.cpp
     test_map.cpp
     test_enemy.cpp
+    test_wave.cpp
     ../src/Map.cpp
     ../src/Enemy.cpp
+    ../src/Wave.cpp
     ../src/Renderer.cpp
     ../src/Window.cpp
 )
