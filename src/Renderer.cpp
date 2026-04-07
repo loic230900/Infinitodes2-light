@@ -10,10 +10,10 @@ Renderer::Renderer(const Window& window): renderer_(SDL_CreateRenderer(window.ge
     -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC))
 {
     if(!renderer_){
-        throw std::runtime_error(std::string("SDL_CreeateRenderer: ") + SDL_GetError());
+        throw std::runtime_error(std::string("SDL_CreateRenderer: ") + SDL_GetError());
     }
 }
-
+²
 void Renderer::clear(){
     SDL_SetRenderDrawColor(renderer_.get(), 30, 30, 30, 255);
     SDL_RenderClear(renderer_.get());

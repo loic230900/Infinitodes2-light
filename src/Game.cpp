@@ -9,19 +9,32 @@ Game::Game()
 {}
 
 void Game::run() {
+    static constexpr float TARGET_FPS = 60.0f;
+    static constexpr float TARGET_FRAME_TIME = 1.0f / TARGET_FPS; 
+
     auto last_time = std::chrono::steady_clock::now();
 
-    while (running_){
-        // calcul du delta time indiquant le temps ecoule depuis la derniere frame
-        auto current_time = std::chrono::steady_clock::now();
-        float delta = std::chrono::duration<float>(current_time - last_time).count();
-        last_time = current_time;
+    while (running_) {
+        auto frame_start = std::chrono::steady_clock::now();
+
+        float delta = std::chrono::duration<float>(frame_start - last_time).count();
+        last_time = frame_start;
 
         handle_input();
         update(delta);
         render();
+
+        // limiteur de FPS
+        auto frame_end = std::chrono::steady_clock::now();
+        float frame_duration = std::chrono::duration<float>(frame_end - frame_start).count();
+
+        if (frame_duration < TARGET_FRAME_TIME) {
+            auto sleep_ms = static_cast<Uint32>((TARGET_FRAME_TIME - frame_duration) * 1000.0f);
+            SDL_Delay(sleep_ms);
+        }
     }
 }
+
 
 void Game::handle_input(){
     input_.poll();
