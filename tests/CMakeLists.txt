@@ -6,6 +6,7 @@ set(TEST_SOURCES
     test_wave.cpp
     test_tower.cpp
     test_projectile.cpp
+    test_font.cpp
     ../src/Map.cpp
     ../src/Enemy.cpp
     ../src/Wave.cpp
@@ -13,6 +14,7 @@ set(TEST_SOURCES
     ../src/Projectile.cpp
     ../src/Renderer.cpp
     ../src/Window.cpp
+    ../src/Font.cpp
 )
 
 add_executable(tests ${TEST_SOURCES})
@@ -22,6 +24,6 @@ target_include_directories(tests PRIVATE
     ${CMAKE_SOURCE_DIR}/external
 )
 
-target_link_libraries(tests PRIVATE SDL2::SDL2)
+target_link_libraries(tests PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
 
 add_test(NAME unit_tests COMMAND tests)

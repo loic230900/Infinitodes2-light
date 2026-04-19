@@ -11,6 +11,7 @@ add_compile_options(-Wall -Wextra -Wpedantic -Werror=return-type)
 
 
 find_package(SDL2 REQUIRED)
+find_package(SDL2_ttf REQUIRED)
 
 
 set(GAME_SOURCES
@@ -24,12 +25,14 @@ set(GAME_SOURCES
     src/Wave.cpp
     src/Game.cpp
     src/InputHandler.cpp
+    src/Font.cpp
+    src/HUD.cpp
 )
 
 add_executable(infinitode ${GAME_SOURCES})
 
 target_include_directories(infinitode PRIVATE ${CMAKE_SOURCE_DIR}/include)
-target_link_libraries(infinitode PRIVATE SDL2::SDL2)
+target_link_libraries(infinitode PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
 
 enable_testing()
 add_subdirectory(tests)

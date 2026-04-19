@@ -10,6 +10,7 @@ Game::Game(const std::string& map_path)
     , input_()
     , map_(map_path)
     , wave_manager_(static_cast<int>(map_.tower_spots().size()))
+    , hud_(FONT_PATH)
 {
     std::cout << " Infinitode 2 " << std::endl;
     std::cout << "Carte : " << map_path << " ("
@@ -221,8 +222,24 @@ void Game::update(float delta) {
     }
 }
 
+//getters
+int Game::money() const { return money_; }
+int Game::lives() const { return lives_; }
+std::size_t Game::selected_spot_index() const { return selected_spot_; }
+const Map& Game::map() const { return map_; }
+const WaveManager& Game::wave_manager() const { return wave_manager_; }
+const std::vector<std::unique_ptr<Tower>>& Game::towers() const { return towers_; }
+
+
 void Game::render() {
     renderer_.clear();
+
+    // zone de jeu decalee sous le top bar, largeur reduite a gauche du side panel.
+    // Map/Tower/Enemy/Projectile dessinent en coordonnees locales (0,0)..(MAP_W,MAP_H)
+    // sans savoir que le HUD existe : le viewport SDL fait la translation pour eux.
+    SDL_Rect game_viewport{0, HUD::TOPBAR_H, MAP_WIDTH, MAP_HEIGHT};
+    SDL_RenderSetViewport(renderer_.get(), &game_viewport);
+
     map_.render(renderer_);
 
     // highlight du spot selectionne: rectangle jaune semi-transparent
@@ -252,6 +269,9 @@ void Game::render() {
     for (const auto& projectile : projectiles_) {
         projectile->render(renderer_);
     }
-    
+
+    // retour au viewport plein pour que la HUD s'exprime en coordonnees fenetre
+    SDL_RenderSetViewport(renderer_.get(), nullptr);
+    hud_.render(renderer_, *this);   // <- overlay au-dessus de tout
     renderer_.present();
 }
