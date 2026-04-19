@@ -36,6 +36,10 @@ private:
     /// @brief Tente de poser une tour du type donne sur le spot selectionne
     void try_place_tower(TowerType type);
 
+    /// @brief Tente d'ameliorer la tour presente sur le spot selectionne
+    void try_upgrade_tower();
+
+
     static constexpr int WINDOW_WIDTH = 800;
     static constexpr int WINDOW_HEIGHT = 600;
     static constexpr int STARTING_MONEY = 300;

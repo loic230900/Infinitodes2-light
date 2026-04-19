@@ -148,3 +148,66 @@ TEST_CASE("Tower : Freezing emet un SlowProjectile") {
         dynamic_cast<const SlowProjectile*>(projectiles.front().get());
     CHECK(slow != nullptr);
 }
+
+TEST_CASE("Tower : niveau initial est 0, peut etre amelioree") {
+    Basic b({0.0f, 0.0f});
+    CHECK(b.upgrade_level() == 0);
+    CHECK(b.can_upgrade());
+    CHECK(b.upgrade_cost() > 0);
+}
+
+TEST_CASE("Tower : upgrade incremente le niveau et renforce les stats") {
+    Basic b({0.0f, 0.0f});
+    const float dmg_before   = b.damage();
+    const float range_before = b.range();
+
+    b.upgrade();
+
+    CHECK(b.upgrade_level() == 1);
+    CHECK(b.damage() > dmg_before);
+    CHECK(b.range()  > range_before);
+}
+
+TEST_CASE("Tower : cout d'upgrade croit avec le niveau") {
+    Basic b({0.0f, 0.0f});
+    const int cost_0 = b.upgrade_cost();
+
+    b.upgrade();
+    const int cost_1 = b.upgrade_cost();
+
+    CHECK(cost_1 > cost_0);
+}
+
+TEST_CASE("Tower : ne peut pas upgrader au-dela du niveau max") {
+    Basic b({0.0f, 0.0f});
+    for (int i = 0; i < Tower::MAX_UPGRADE_LEVEL; ++i) {
+        REQUIRE(b.can_upgrade());
+        b.upgrade();
+    }
+    CHECK(b.upgrade_level() == Tower::MAX_UPGRADE_LEVEL);
+    CHECK_FALSE(b.can_upgrade());
+    CHECK(b.upgrade_cost() == 0);
+}
+
+TEST_CASE("Tower : upgrade au max ne change rien") {
+    Basic b({0.0f, 0.0f});
+    while (b.can_upgrade()) b.upgrade();
+
+    const float dmg   = b.damage();
+    const int   level = b.upgrade_level();
+
+    b.upgrade();   // no-op attendu
+
+    CHECK(b.damage() == doctest::Approx(dmg));
+    CHECK(b.upgrade_level() == level);
+}
+
+TEST_CASE("Tower : upgrade polymorphe sur tous les types") {
+    // via std::unique_ptr<Tower> : verifie que l'upgrade passe par
+    // l'interface de base, sans virtual
+    auto sniper = Tower::create(TowerType::Sniper, {0.0f, 0.0f});
+    const float r = sniper->range();
+    sniper->upgrade();
+    CHECK(sniper->range() > r);
+    CHECK(sniper->upgrade_level() == 1);
+}

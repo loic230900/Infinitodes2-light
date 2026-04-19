@@ -78,6 +78,23 @@ public:
     /// @param type Type dont on veut le cout
     static int cost_of(TowerType type);
 
+    /// @brief Niveau maximum d'amelioration atteignable
+    static constexpr int MAX_UPGRADE_LEVEL = 3;
+
+    /// @brief Vrai si la tour peut encore etre amelioree
+    bool can_upgrade() const;
+
+    /// @brief Niveau d'amelioration courant (0 a MAX_UPGRADE_LEVEL)
+    int upgrade_level() const;
+
+    /// @brief Cout du prochain upgrade ; 0 si deja au niveau max
+    int upgrade_cost() const;
+
+    /// @brief Applique un niveau d'amelioration : stats multipliees, niveau++
+    ///        Ne fait rien si la tour est deja au niveau max.
+    void upgrade();
+
+
 protected:
     TowerType type_;
     Vec2 position_;
@@ -87,9 +104,15 @@ protected:
     float rotation_speed_;    ///< radians par seconde
     float projectile_speed_;  ///< px/s, servira a l'etape Projectile
     int cost_;
+    int upgrade_level_ = 0;
 
     float attack_cooldown_ = 0.0f;  ///< secondes restantes avant le prochain tir
     float current_angle_ = 0.0f;    ///< orientation courante en radians
+
+    // multiplicateurs appliques a chaque upgrade
+    static constexpr float UPGRADE_DAMAGE_MULT       = 1.25f;
+    static constexpr float UPGRADE_RANGE_MULT        = 1.15f;
+    static constexpr float UPGRADE_ATTACK_SPEED_MULT = 1.10f;
 };
 
 /// @brief Tour equilibree, stats de reference

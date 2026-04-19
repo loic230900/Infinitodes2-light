@@ -113,6 +113,19 @@ void Tower::render(Renderer& renderer) const {
     const int tx = cx + static_cast<int>(std::cos(current_angle_) * (size / 2));
     const int ty = cy + static_cast<int>(std::sin(current_angle_) * (size / 2));
     SDL_RenderDrawLine(renderer.get(), cx, cy, tx, ty);
+
+    // pips de niveau: un petit carre blanc par niveau, coin haut-droit
+    const int pip_size = 4;
+    const int pip_gap  = 2;
+    SDL_SetRenderDrawColor(renderer.get(), 255, 255, 255, 255);
+    for (int i = 0; i < upgrade_level_; ++i) {
+        SDL_Rect pip = {
+            rect.x + size - pip_size - 2,
+            rect.y + 2 + i * (pip_size + pip_gap),
+            pip_size, pip_size
+        };
+        SDL_RenderFillRect(renderer.get(), &pip);
+    }
 }
 
 // accesseurs
@@ -185,4 +198,30 @@ std::unique_ptr<Projectile> Freezing::emit_projectile(Enemy* target) const {
     return std::make_unique<SlowProjectile>(position_, target, projectile_speed_, damage_,
                                             0.5f,    // vitesse divisee par 2
                                             2.0f);   // pendant 2 secondes
+}
+
+// upgrade: interrogation
+
+bool Tower::can_upgrade() const {
+    return upgrade_level_ < MAX_UPGRADE_LEVEL;
+}
+
+int Tower::upgrade_level() const {
+    return upgrade_level_;
+}
+
+int Tower::upgrade_cost() const {
+    if (!can_upgrade()) return 0;
+    return cost_ * (upgrade_level_ + 1) / 2;
+}
+
+// upgrade: application
+
+void Tower::upgrade() {
+    if (!can_upgrade()) return;
+
+    damage_       *= UPGRADE_DAMAGE_MULT;
+    range_        *= UPGRADE_RANGE_MULT;
+    attack_speed_ *= UPGRADE_ATTACK_SPEED_MULT;
+    ++upgrade_level_;
 }

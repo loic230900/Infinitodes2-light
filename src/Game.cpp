@@ -74,6 +74,10 @@ void Game::handle_input() {
     if (input_.pressed(SDL_SCANCODE_4)) try_place_tower(TowerType::Freezing);
     if (input_.pressed(SDL_SCANCODE_5)) try_place_tower(TowerType::Antiair);
 
+    // amelioration de la tour presente sur le spot
+    if (input_.pressed(SDL_SCANCODE_U)) try_upgrade_tower();
+
+
     // play / pause
     if (input_.pressed(SDL_SCANCODE_SPACE)) {
         paused_ = !paused_;
@@ -113,6 +117,42 @@ void Game::try_place_tower(TowerType type) {
     towers_.push_back(Tower::create(type, pos));
     std::cout << "Tour placee. Argent restant: " << money_ << std::endl;
 }
+
+
+void Game::try_upgrade_tower() {
+    const auto& spots = map_.tower_spots();
+    if (selected_spot_ >= spots.size()) return;
+    const Vec2 pos = spots[selected_spot_];
+
+    // trouver la tour sur ce spot: comparaison en distance au carre
+    auto it = std::find_if(towers_.begin(), towers_.end(),
+        [&pos](const std::unique_ptr<Tower>& t) {
+            return t->position().distance_squared_to(pos) < 1.0f;
+        });
+    if (it == towers_.end()) {
+        std::cout << "Aucune tour sur cet emplacement" << std::endl;
+        return;
+    }
+
+    Tower& tower = **it;
+    if (!tower.can_upgrade()) {
+        std::cout << "Tour deja au niveau maximum" << std::endl;
+        return;
+    }
+
+    const int cost = tower.upgrade_cost();
+    if (money_ < cost) {
+        std::cout << "Pas assez d'argent (cout upgrade: " << cost
+                  << ", argent: " << money_ << ")" << std::endl;
+        return;
+    }
+
+    money_ -= cost;
+    tower.upgrade();
+    std::cout << "Tour amelioree niveau " << tower.upgrade_level()
+              << ". Argent restant: " << money_ << std::endl;
+}
+
 
 void Game::update(float delta) {
     if (paused_) return;
