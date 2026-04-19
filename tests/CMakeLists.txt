@@ -4,9 +4,11 @@ set(TEST_SOURCES
     test_map.cpp
     test_enemy.cpp
     test_wave.cpp
+    test_tower.cpp
     ../src/Map.cpp
     ../src/Enemy.cpp
     ../src/Wave.cpp
+    ../src/Tower.cpp
     ../src/Renderer.cpp
     ../src/Window.cpp
 )

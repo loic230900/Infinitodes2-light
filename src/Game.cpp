@@ -15,9 +15,12 @@ Game::Game(const std::string& map_path)
     std::cout << "Carte : " << map_path << " ("
               << map_.width() << "x" << map_.height() << ", "
               << map_.tower_spots().size() << " emplacements tour)" << std::endl;
-    std::cout << "ENTREE : lancer / sauter le delai" << std::endl;
-    std::cout << "ECHAP  : quitter" << std::endl;
-    std::cout << "Vies: " << lives_ << std::endl;
+    std::cout << "FLECHES       : selection emplacement de tour" << std::endl;
+    std::cout << "1-5           : poser Basic / Sniper / Cannon / Freezing / Antiair" << std::endl;
+    std::cout << "ENTREE        : lancer la vague / sauter le delai" << std::endl;
+    std::cout << "ESPACE        : play / pause" << std::endl;
+    std::cout << "ECHAP         : quitter" << std::endl;
+    std::cout << "Argent: " << money_ << "  Vies: " << lives_ << std::endl;
 }
 
 void Game::run() {
@@ -53,24 +56,83 @@ void Game::handle_input() {
         return;
     }
 
-    const Uint8* keys = SDL_GetKeyboardState(nullptr);
-    if (keys[SDL_SCANCODE_RETURN]) {
+    // navigation entre les spots: cycle
+    const std::size_t spot_count = map_.tower_spots().size();
+    if(spot_count > 0){
+        if(input_.pressed(SDL_SCANCODE_RIGHT) || input_.pressed(SDL_SCANCODE_DOWN)){
+            selected_spot_ = (selected_spot_ + 1) % spot_count;
+        }
+        if(input_.pressed(SDL_SCANCODE_LEFT) || input_.pressed(SDL_SCANCODE_UP)){
+            selected_spot_ = (selected_spot_ + spot_count - 1) % spot_count;
+        }
+    }
+
+    //placement par chiffres
+    if (input_.pressed(SDL_SCANCODE_1)) try_place_tower(TowerType::Basic);
+    if (input_.pressed(SDL_SCANCODE_2)) try_place_tower(TowerType::Sniper);
+    if (input_.pressed(SDL_SCANCODE_3)) try_place_tower(TowerType::Cannon);
+    if (input_.pressed(SDL_SCANCODE_4)) try_place_tower(TowerType::Freezing);
+    if (input_.pressed(SDL_SCANCODE_5)) try_place_tower(TowerType::Antiair);
+
+    // play / pause
+    if (input_.pressed(SDL_SCANCODE_SPACE)) {
+        paused_ = !paused_;
+        std::cout << (paused_ ? "Pause" : "Reprise") << std::endl;
+    }
+
+
+    // lancement de vague
+    if (input_.pressed(SDL_SCANCODE_RETURN)) {
         wave_manager_.call_next_wave();
     }
 }
 
+void Game::try_place_tower(TowerType type) {
+    const auto& spots = map_.tower_spots();
+    if (selected_spot_ >= spots.size()) return;
+    const Vec2 pos = spots[selected_spot_];
+
+    // spot deja occupe: comparaison en distance au carre, tolerance 1 pixel
+    const bool occupied = std::any_of(towers_.begin(), towers_.end(),
+        [&pos](const std::unique_ptr<Tower>& t) {
+            return t->position().distance_squared_to(pos) < 1.0f;
+        });
+    if (occupied) {
+        std::cout << "Emplacement deja occupe" << std::endl;
+        return;
+    }
+
+    const int cost = Tower::cost_of(type);
+    if (money_ < cost) {
+        std::cout << "Pas assez d'argent (cout: " << cost
+                  << ", argent: " << money_ << ")" << std::endl;
+        return;
+    }
+
+    money_ -= cost;
+    towers_.push_back(Tower::create(type, pos));
+    std::cout << "Tour placee. Argent restant: " << money_ << std::endl;
+}
+
 void Game::update(float delta) {
+    if (paused_) return;
+
     //si la carte est vide, prevenir le wave manager
     if (enemies_.empty()) {
         wave_manager_.notify_map_clear();
     }
-
+    
     // spawn des ennemis
     wave_manager_.update(delta, enemies_, map_.path());
 
     // deplacement des ennemis
     for (auto& enemy : enemies_) {
         enemy->update(delta);
+    }
+
+    // mise a jour des tours (ciblage, rotation, projectile prochaine etape)
+    for (auto& tower : towers_) {
+        tower->update(delta, enemies_);
     }
 
     // traiter les ennemis arrives a la sortie
@@ -106,6 +168,25 @@ void Game::update(float delta) {
 void Game::render() {
     renderer_.clear();
     map_.render(renderer_);
+
+    // highlight du spot selectionne: rectangle jaune semi-transparent
+    const auto& spots = map_.tower_spots();
+    if (selected_spot_ < spots.size()) {
+        const int s = map_.case_size();
+        const Vec2 pos = spots[selected_spot_];
+        SDL_Rect rect = {
+            static_cast<int>(pos.x) - s / 2,
+            static_cast<int>(pos.y) - s / 2,
+            s, s
+        };
+        SDL_SetRenderDrawBlendMode(renderer_.get(), SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer_.get(), 255, 255, 0, 100);
+        SDL_RenderFillRect(renderer_.get(), &rect);
+    }
+
+    for (const auto& tower : towers_) {
+        tower->render(renderer_);
+    }
 
     for (const auto& enemy : enemies_) {
         enemy->render(renderer_);

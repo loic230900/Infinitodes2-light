@@ -7,9 +7,11 @@
 #include "Map.hpp"
 #include "Enemy.hpp"
 #include "Wave.hpp"
+#include "Tower.hpp"
 #include <vector>
 #include <memory>
 #include <string>
+#include <cstddef>
 
 /// @brief Classe principale:  possede tous les systemes, execute la boucle de jeu
 class Game {
@@ -30,8 +32,13 @@ private:
     void update(float delta);
     void render();
 
+    /// @brief Tente de poser une tour du type donne sur le spot selectionne
+    void try_place_tower(TowerType type);
+
     static constexpr int WINDOW_WIDTH = 800;
     static constexpr int WINDOW_HEIGHT = 600;
+    static constexpr int STARTING_MONEY = 300;
+    static constexpr int STARTING_LIVES = 20;
 
     Window window_;
     Renderer renderer_;
@@ -40,7 +47,12 @@ private:
     WaveManager wave_manager_;
 
     std::vector<std::unique_ptr<Enemy>> enemies_;
+    std::vector<std::unique_ptr<Tower>> towers_;
+
+    std::size_t selected_spot_ = 0;
+    int money_ = STARTING_MONEY;
     int  lives_   = 20;
+    bool paused_ = false;
     bool running_ = true;
 };
 

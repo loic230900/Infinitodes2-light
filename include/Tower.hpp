@@ -1,0 +1,118 @@
+#ifndef TOWER_HPP
+#define TOWER_HPP
+
+#include "Vec2.hpp"
+#include "Enemy.hpp"
+#include <vector>
+#include <memory>
+
+class Renderer;
+
+/// @brief Types de tours du jeu
+enum class TowerType {
+    Basic,
+    Sniper,
+    Cannon,
+    Freezing,
+    Antiair
+};
+
+/// @brief Classe de base pour toutes les tours : stats, ciblage, rotation, rendu
+class Tower {
+public:
+    /// @brief Constructeur de base, appele par chaque type derive
+    /// @param type Identifiant du type de tour
+    /// @param position Centre de la tour en coordonnees pixel
+    /// @param range Portee de detection en pixels
+    /// @param damage Degats infliges par projectile
+    /// @param attack_speed Cadence de tir en attaques par seconde
+    /// @param rotation_speed Vitesse de rotation en radians par seconde
+    /// @param projectile_speed Vitesse des projectiles en pixels par seconde
+    /// @param cost Cout de construction en argent
+    Tower(TowerType type, Vec2 position,
+          float range, float damage, float attack_speed,
+          float rotation_speed, float projectile_speed, int cost);
+
+    /// @brief Destructeur virtuel pour polymorphisme
+    virtual ~Tower() = default;
+
+    /// @brief Non copiable : etat mutable et ressource unique
+    Tower(const Tower&) = delete;
+    Tower& operator=(const Tower&) = delete;
+
+    /// @brief Met a jour la rotation vers la cible et le cooldown de tir
+    /// @param delta Temps ecoule depuis la derniere frame en secondes
+    /// @param enemies Ennemis vivants presents sur la carte
+    virtual void update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies);
+
+    /// @brief Dessine la tour et un indicateur d'orientation
+    /// @param renderer Le renderer SDL
+    virtual void render(Renderer& renderer) const;
+
+    /// @brief Vrai si la tour est autorisee a cibler cet ennemi
+    /// @param enemy Ennemi candidat
+    virtual bool can_target(const Enemy& enemy) const;
+
+    // accesseurs
+
+    Vec2 position() const;
+    TowerType type() const;
+    float range() const;
+    float damage() const;
+    int cost() const;
+
+    /// @brief Fabrique une tour du type demande
+    /// @param type Type de tour a construire
+    /// @param position Centre de la tour en coordonnees pixel
+    static std::unique_ptr<Tower> create(TowerType type, Vec2 position);
+
+    /// @brief Cout de construction associe a un type (consultable sans instance)
+    /// @param type Type dont on veut le cout
+    static int cost_of(TowerType type);
+
+protected:
+    TowerType type_;
+    Vec2 position_;
+    float range_;
+    float damage_;
+    float attack_speed_;      ///< tirs par seconde
+    float rotation_speed_;    ///< radians par seconde
+    float projectile_speed_;  ///< px/s, servira a l'etape Projectile
+    int cost_;
+
+    float attack_cooldown_ = 0.0f;  ///< secondes restantes avant le prochain tir
+    float current_angle_ = 0.0f;    ///< orientation courante en radians
+};
+
+/// @brief Tour equilibree, stats de reference
+class Basic : public Tower {
+public:
+    explicit Basic(Vec2 position);
+};
+
+/// @brief Tour longue portee, cadence faible, gros degats
+class Sniper : public Tower {
+public:
+    explicit Sniper(Vec2 position);
+};
+
+/// @brief Tour portee courte, gros degats
+class Cannon : public Tower {
+public:
+    explicit Cannon(Vec2 position);
+};
+
+/// @brief Tour qui ralentira les ennemis (effet porte par son projectile)
+class Freezing : public Tower {
+public:
+    explicit Freezing(Vec2 position);
+};
+
+/// @brief Tour qui ne cible que les ennemis volants
+class Antiair : public Tower {
+public:
+    explicit Antiair(Vec2 position);
+    bool can_target(const Enemy& enemy) const override;
+};
+
+#endif
