@@ -153,3 +153,15 @@ TEST_CASE("Enemy : ennemi sorti ne bouge plus") {
 
     CHECK(enemy.position().x == doctest::Approx(pos_avant.x));
 }
+
+TEST_CASE("Enemy : reward par type") {
+    auto path = make_test_path();
+    Regular r(path);
+    Strong  s(path);
+    Heli    h(path);
+
+    CHECK(r.reward() == 10);
+    CHECK(s.reward() == 25);    // strong donne plus
+    CHECK(h.reward() == 15);
+    CHECK(s.reward() > r.reward());
+}

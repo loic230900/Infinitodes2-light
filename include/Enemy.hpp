@@ -19,14 +19,16 @@ enum class EnemyType {
 /// @brief Classe de base pour tous les ennemis, gere deplacement, HP, et rendu
 class Enemy {
 public:
-    /// @brief Constructeur de base, appele par chaque type derive
+        /// @brief Constructeur de base, appele par chaque type derive
     /// @param type Identifiant du type d'ennemi
     /// @param max_hp Points de vie maximum
     /// @param speed Vitesse en pixels par seconde
     /// @param armor Facteur de reduction de degats (0.0 = aucune, 0.5 = 50%)
     /// @param flying true si l'ennemi vole (ignore les tours non-antiair)
+    /// @param reward Argent gagne par le joueur quand cet ennemi meurt
     /// @param path Reference vers le chemin ordonne de waypoints
-    Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying, const std::vector<Vec2>& path);
+    Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying, int reward, 
+        const std::vector<Vec2>& path);
 
     /// @brief Destructueur virtuel pour polymorphisme
     virtual ~Enemy() = default;
@@ -53,6 +55,7 @@ public:
     float max_hp() const;
     float armor() const;
     bool is_flying() const;
+    int reward() const;
 
     /// @brief Applique des degats en tenant compte de l'armure
     /// @param amount Degats bruts AVANT reduction
@@ -72,6 +75,7 @@ private:
     float base_speed_; ///< vitesse originale, on la prend pour restaurer apres slow
     float armor_;
     bool flying_;
+    int reward_;
 
     Vec2 position_;
     int current_waypoint_ = 0;

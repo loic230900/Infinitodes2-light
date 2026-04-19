@@ -132,14 +132,23 @@ void Game::update(float delta) {
 
     // mise a jour des tours (ciblage, rotation, projectile prochaine etape)
     for (auto& tower : towers_) {
-        tower->update(delta, enemies_);
+        tower->update(delta, enemies_, projectiles_);
     }
 
-    // traiter les ennemis arrives a la sortie
+    // mise a jour des projectiles : homing et impacts
+    for (auto& projectile : projectiles_) {
+        projectile->update(delta, enemies_);
+    }
+
+    // categoriser les ennemis sortis / tues
     for (const auto& enemy : enemies_) {
         if (enemy->has_reached_exit()) {
             --lives_;
             std::cout << "Ennemi passe ! Vies: " << lives_ << std::endl;
+        } else if (!enemy->is_alive()) {
+            money_ += enemy->reward();
+            std::cout << "Ennemi tue ! +" << enemy->reward()
+                      << " argent: " << money_ << std::endl;
         }
     }
 
@@ -150,6 +159,13 @@ void Game::update(float delta) {
                 return !e->is_alive() || e->has_reached_exit();
             }),
         enemies_.end()
+    );
+
+    // retirer les projectiles morts (cible atteinte ou disparue)
+    projectiles_.erase(
+        std::remove_if(projectiles_.begin(), projectiles_.end(),
+            [](const auto& p) { return !p->is_alive(); }),
+        projectiles_.end()
     );
 
     // game over
@@ -192,5 +208,10 @@ void Game::render() {
         enemy->render(renderer_);
     }
 
+    // projectiles dessus : effet visuel transitoire
+    for (const auto& projectile : projectiles_) {
+        projectile->render(renderer_);
+    }
+    
     renderer_.present();
 }

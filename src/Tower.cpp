@@ -1,4 +1,5 @@
 #include "Tower.hpp"
+#include "Projectile.hpp"
 #include "Renderer.hpp"
 #include <SDL2/SDL.h>
 #include <algorithm>
@@ -25,7 +26,8 @@ Tower::Tower(TowerType type, Vec2 position, float range, float damage, float att
 
 // mise a jour: cibble, rotation, cooldown 
 
-void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies){
+void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies,
+                   std::vector<std::unique_ptr<Projectile>>& projectiles) {
     if (attack_cooldown_ > 0.0f) {
         attack_cooldown_ -= delta;
     }
@@ -42,8 +44,10 @@ void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemi
     
     if(it == enemies.end()) return;
 
+    Enemy* target = it->get();
+
     //orientation: tourner vers cible , limite par rotation speed
-    const Vec2 to_target = (*it)->position() - position_;
+    const Vec2 to_target = target->position() - position_;
     const float target_angle = to_target.angle();
 
     float diff = target_angle - current_angle_;
@@ -51,13 +55,18 @@ void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemi
     while (diff < -PI) diff += 2.0f * PI;
 
     const float max_step = rotation_speed_ * delta;
-    if(std::abs(diff) <= max_step) {
+    const bool aligned = std::abs(diff) <= max_step;
+    if (aligned) {
         current_angle_ = target_angle;
     } else {
         current_angle_ += (diff > 0.0f ? max_step : -max_step);
     }
 
-    // todo etape projectile
+    // tir si aligne et cooldown ecoule
+    if (aligned && attack_cooldown_ <= 0.0f) {
+        projectiles.push_back(emit_projectile(target));
+        attack_cooldown_ = 1.0f / attack_speed_;
+    }
 
 }
 
@@ -138,6 +147,12 @@ int Tower::cost_of(TowerType type) {
     return 0;
 }
 
+// emission du projectile par defaut : Projectile basique
+
+std::unique_ptr<Projectile> Tower::emit_projectile(Enemy* target) const {
+    return std::make_unique<Projectile>(position_, target, projectile_speed_, damage_);
+}
+
 // constructeurs des types derives : stats specifiques passees a la base
 // Chaque constructeur appelle Tower avec les valeurs qui caracterisent ce type
 
@@ -163,4 +178,11 @@ Antiair::Antiair(Vec2 position)
 
 bool Antiair::can_target(const Enemy& enemy) const {
     return enemy.is_flying();
+}
+
+// Freezing : emet un SlowProjectile au lieu d'un Projectile basique
+std::unique_ptr<Projectile> Freezing::emit_projectile(Enemy* target) const {
+    return std::make_unique<SlowProjectile>(position_, target, projectile_speed_, damage_,
+                                            0.5f,    // vitesse divisee par 2
+                                            2.0f);   // pendant 2 secondes
 }

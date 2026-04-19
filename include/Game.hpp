@@ -8,6 +8,7 @@
 #include "Enemy.hpp"
 #include "Wave.hpp"
 #include "Tower.hpp"
+#include "Projectile.hpp"
 #include <vector>
 #include <memory>
 #include <string>
@@ -48,6 +49,7 @@ private:
 
     std::vector<std::unique_ptr<Enemy>> enemies_;
     std::vector<std::unique_ptr<Tower>> towers_;
+    std::vector<std::unique_ptr<Projectile>> projectiles_;
 
     std::size_t selected_spot_ = 0;
     int money_ = STARTING_MONEY;

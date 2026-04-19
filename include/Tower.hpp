@@ -7,6 +7,7 @@
 #include <memory>
 
 class Renderer;
+class Projectile;
 
 /// @brief Types de tours du jeu
 enum class TowerType {
@@ -40,10 +41,12 @@ public:
     Tower(const Tower&) = delete;
     Tower& operator=(const Tower&) = delete;
 
-    /// @brief Met a jour la rotation vers la cible et le cooldown de tir
+    /// @brief Met a jour la rotation, le cooldown, et declenche le tir
     /// @param delta Temps ecoule depuis la derniere frame en secondes
     /// @param enemies Ennemis vivants presents sur la carte
-    virtual void update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies);
+    /// @param projectiles Liste des projectiles en vol, dans laquelle la tour pousse ses nouveaux tirs
+    virtual void update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies,
+                        std::vector<std::unique_ptr<Projectile>>& projectiles);
 
     /// @brief Dessine la tour et un indicateur d'orientation
     /// @param renderer Le renderer SDL
@@ -52,6 +55,11 @@ public:
     /// @brief Vrai si la tour est autorisee a cibler cet ennemi
     /// @param enemy Ennemi candidat
     virtual bool can_target(const Enemy& enemy) const;
+
+    /// @brief Construit le projectile emis par cette tour vers une cible
+    ///        Override par les dérivées pour des projectiles speciaux
+    /// @param target Ennemi cible observe
+    virtual std::unique_ptr<Projectile> emit_projectile(Enemy* target) const;
 
     // accesseurs
 
@@ -102,10 +110,11 @@ public:
     explicit Cannon(Vec2 position);
 };
 
-/// @brief Tour qui ralentira les ennemis (effet porte par son projectile)
+/// @brief Tour qui ralentit les ennemis via un SlowProjectile
 class Freezing : public Tower {
 public:
     explicit Freezing(Vec2 position);
+    std::unique_ptr<Projectile> emit_projectile(Enemy* target) const override;
 };
 
 /// @brief Tour qui ne cible que les ennemis volants

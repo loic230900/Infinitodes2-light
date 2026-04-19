@@ -1,5 +1,6 @@
 #include "doctest.h"
 #include "Tower.hpp"
+#include "Projectile.hpp"
 
 static std::vector<Vec2> make_test_path() {
     return {
@@ -72,27 +73,30 @@ TEST_CASE("Tower : Antiair ne cible que les ennemis volants") {
 TEST_CASE("Tower : update sans ennemis reste stable") {
     Basic b({100.0f, 100.0f});
     std::vector<std::unique_ptr<Enemy>> empty;
+    std::vector<std::unique_ptr<Projectile>> projectiles;
 
     for (int i = 0; i < 60; ++i) {
-        b.update(0.016f, empty);
+        b.update(0.016f, empty, projectiles);
     }
-    // pas de crash, position inchangee
     CHECK(b.position().x == doctest::Approx(100.0f));
+    CHECK(projectiles.empty());
 }
+
 
 TEST_CASE("Tower : update avec ennemi dans portee ne crashe pas") {
     auto path = make_test_path();
-    Basic b({50.0f, 0.0f});    // range 150, enemy a (0,0) -> distance 50
+    Basic b({50.0f, 0.0f});
 
     std::vector<std::unique_ptr<Enemy>> enemies;
     enemies.push_back(std::make_unique<Regular>(path));
+    std::vector<std::unique_ptr<Projectile>> projectiles;
 
     for (int i = 0; i < 60; ++i) {
-        b.update(0.016f, enemies);
+        b.update(0.016f, enemies, projectiles);
     }
-    // pas d'assertion stricte : sans projectile, l'ennemi est intact
     CHECK(enemies.front()->is_alive());
 }
+
 
 TEST_CASE("Tower : update ignore les ennemis hors portee") {
     auto path = make_test_path();
@@ -100,9 +104,47 @@ TEST_CASE("Tower : update ignore les ennemis hors portee") {
 
     std::vector<std::unique_ptr<Enemy>> enemies;
     enemies.push_back(std::make_unique<Regular>(path));
+    std::vector<std::unique_ptr<Projectile>> projectiles;
 
     for (int i = 0; i < 60; ++i) {
-        b.update(0.016f, enemies);
+        b.update(0.016f, enemies, projectiles);
     }
     CHECK(enemies.front()->is_alive());
+    CHECK(projectiles.empty());   // hors portee : aucun tir
+}
+
+TEST_CASE("Tower : emet un projectile quand cible en portee") {
+    auto path = make_test_path();
+    std::vector<std::unique_ptr<Enemy>> enemies;
+    enemies.push_back(std::make_unique<Regular>(path));
+    std::vector<std::unique_ptr<Projectile>> projectiles;
+
+    Basic b({50.0f, 0.0f});   // ennemi a (0,0), dans range 150
+
+    // laisser le temps a la tour de tourner et tirer
+    for (int i = 0; i < 120; ++i) {
+        b.update(0.016f, enemies, projectiles);
+    }
+
+    CHECK(projectiles.size() >= 1);
+}
+
+TEST_CASE("Tower : Freezing emet un SlowProjectile") {
+    auto path = make_test_path();
+    std::vector<std::unique_ptr<Enemy>> enemies;
+    enemies.push_back(std::make_unique<Regular>(path));
+    std::vector<std::unique_ptr<Projectile>> projectiles;
+
+    Freezing f({50.0f, 0.0f});
+
+    for (int i = 0; i < 120; ++i) {
+        f.update(0.016f, enemies, projectiles);
+    }
+
+    REQUIRE(projectiles.size() >= 1);
+
+    // verifier via dynamic_cast qu'il s'agit bien d'un SlowProjectile
+    const SlowProjectile* slow =
+        dynamic_cast<const SlowProjectile*>(projectiles.front().get());
+    CHECK(slow != nullptr);
 }

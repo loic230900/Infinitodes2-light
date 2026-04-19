@@ -5,10 +5,12 @@ set(TEST_SOURCES
     test_enemy.cpp
     test_wave.cpp
     test_tower.cpp
+    test_projectile.cpp
     ../src/Map.cpp
     ../src/Enemy.cpp
     ../src/Wave.cpp
     ../src/Tower.cpp
+    ../src/Projectile.cpp
     ../src/Renderer.cpp
     ../src/Window.cpp
 )

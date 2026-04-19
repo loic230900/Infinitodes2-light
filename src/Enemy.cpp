@@ -4,15 +4,16 @@
 
 //constructeur de base 
 
-Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying, 
-                const std::vector<Vec2>& path)
-    :type_(type)
+Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying,
+             int reward, const std::vector<Vec2>& path)
+    : type_(type)
     , hp_(max_hp)
     , max_hp_(max_hp)
     , speed_(speed)
     , base_speed_(speed)
     , armor_(armor)
     , flying_(flying)
+    , reward_(reward)
     , position_(path.front())
     , path_(path)
 {}
@@ -65,6 +66,7 @@ float Enemy::hp() const { return hp_; }
 float Enemy::max_hp() const { return max_hp_; }
 float Enemy::armor() const { return armor_; }
 bool Enemy::is_flying() const { return flying_; }
+int Enemy::reward() const { return reward_; }
 
 // interaction combat
 
@@ -139,22 +141,22 @@ void Enemy::render(Renderer& renderer) const {
 
 // Constructeurs des types derives 
 // Chaque constructeur appelle le constructeur de base avec les attributs spécifiques
-// à ce type d'ennemi (hp, speed, armor, flying)
+// à ce type d'ennemi (hp, speed, armor, flying , reward)
 
 Regular::Regular(const std::vector<Vec2>& path)
-    : Enemy(EnemyType::Regular, 100.0f, 80.0f, 0.0f, false, path) {}
+    : Enemy(EnemyType::Regular, 100.0f, 80.0f, 0.0f, false, 10, path) {}
 
 Fast::Fast(const std::vector<Vec2>& path)
-    : Enemy(EnemyType::Fast, 60.0f, 150.0f, 0.0f, false, path) {}
+    : Enemy(EnemyType::Fast, 60.0f, 150.0f, 0.0f, false, 12, path) {}
 
 Strong::Strong(const std::vector<Vec2>& path)
-    : Enemy(EnemyType::Strong, 250.0f, 50.0f, 0.1f, false, path) {}
+    : Enemy(EnemyType::Strong, 250.0f, 50.0f, 0.1f, false, 25, path) {}
 
 Armored::Armored(const std::vector<Vec2>& path)
-    : Enemy(EnemyType::Armored, 180.0f, 60.0f, 0.5f, false, path) {}
+    : Enemy(EnemyType::Armored, 180.0f, 60.0f, 0.5f, false, 20, path) {}
 
 Heli::Heli(const std::vector<Vec2>& path)
-    : Enemy(EnemyType::Heli, 80.0f, 100.0f, 0.0f, true, path) {}
+    : Enemy(EnemyType::Heli, 80.0f, 100.0f, 0.0f, true, 15, path) {}
 
 Jet::Jet(const std::vector<Vec2>& path)
-    : Enemy(EnemyType::Jet, 50.0f, 200.0f, 0.0f, true, path) {}
+    : Enemy(EnemyType::Jet, 50.0f, 200.0f, 0.0f, true, 18, path) {}
