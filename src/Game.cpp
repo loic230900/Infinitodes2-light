@@ -1,4 +1,5 @@
 #include "Game.hpp"
+#include "Texture.hpp"
 #include <chrono>
 #include <algorithm>
 #include <iostream>
@@ -13,6 +14,7 @@ Game::Game(const std::string& map_path)
     , hud_(FONT_PATH)
 {
     hud_.bind(*this, WINDOW_WIDTH, WINDOW_HEIGHT);
+    load_sprites();
 
     std::cout << " Infinitode 2 " << std::endl;
     std::cout << "Carte : " << map_path << " ("
@@ -126,6 +128,13 @@ void Game::try_place_tower(TowerType type) {
 
     money_ -= cost;
     towers_.push_back(Tower::create(type, pos));
+    
+    // associer le sprite correspondant au type (lookup enum -> shared_ptr<Texture>)
+    auto it_sprite = tower_sprites_.find(type);
+    if (it_sprite != tower_sprites_.end()) {
+        towers_.back()->set_sprite(it_sprite->second);
+    }
+
     std::cout << "Tour placee. Argent restant: " << money_ << std::endl;
 }
 
@@ -175,6 +184,8 @@ void Game::update(float delta) {
     
     // spawn des ennemis
     wave_manager_.update(delta, enemies_, map_.path());
+
+    bind_enemy_sprites();
 
     // deplacement des ennemis
     for (auto& enemy : enemies_) {
@@ -305,4 +316,31 @@ void Game::render() {
     SDL_RenderSetViewport(renderer_.get(), nullptr);
     hud_.render(renderer_, *this, input_.mouse_position());  // ajout du mouse pos
     renderer_.present();
+}
+
+void Game::load_sprites() {
+    // chargement unique au demarrage: fail-fast si un asset manque
+    tower_sprites_[TowerType::Basic]    = textures_.load(renderer_, "assets/sprites/tower_basic.png");
+    tower_sprites_[TowerType::Sniper]   = textures_.load(renderer_, "assets/sprites/tower_sniper.png");
+    tower_sprites_[TowerType::Cannon]   = textures_.load(renderer_, "assets/sprites/tower_cannon.png");
+    tower_sprites_[TowerType::Freezing] = textures_.load(renderer_, "assets/sprites/tower_freezing.png");
+    tower_sprites_[TowerType::Antiair]  = textures_.load(renderer_, "assets/sprites/tower_antiair.png");
+
+    enemy_sprites_[EnemyType::Regular] = textures_.load(renderer_, "assets/sprites/enemy_regular.png");
+    enemy_sprites_[EnemyType::Fast]    = textures_.load(renderer_, "assets/sprites/enemy_fast.png");
+    enemy_sprites_[EnemyType::Strong]  = textures_.load(renderer_, "assets/sprites/enemy_strong.png");
+    enemy_sprites_[EnemyType::Armored] = textures_.load(renderer_, "assets/sprites/enemy_armored.png");
+    enemy_sprites_[EnemyType::Heli]    = textures_.load(renderer_, "assets/sprites/enemy_heli.png");
+    enemy_sprites_[EnemyType::Jet]     = textures_.load(renderer_, "assets/sprites/enemy_jet.png");
+}
+
+void Game::bind_enemy_sprites() {
+    // assignation idempotente: set_sprite ecrase, mais seul un ennemi sans
+    // sprite declenche le lookup. Evite de stocker
+    for (auto& enemy : enemies_) {
+        auto it = enemy_sprites_.find(enemy->type());
+        if (it != enemy_sprites_.end()) {
+            enemy->set_sprite(it->second);
+        }
+    }
 }

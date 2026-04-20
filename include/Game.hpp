@@ -10,10 +10,12 @@
 #include "Tower.hpp"
 #include "Projectile.hpp"
 #include "HUD.hpp"
+#include "TextureManager.hpp"
 #include <vector>
 #include <memory>
 #include <string>
 #include <cstddef>
+#include <unordered_map>
 
 /// @brief Classe principale: possede tous les systemes, execute la boucle de jeu
 class Game {
@@ -70,17 +72,29 @@ private:
     InputHandler input_;
     Map map_;
     WaveManager wave_manager_;
-    HUD hud_;
+    HUD hud_;    
+    TextureManager textures_;
 
     std::vector<std::unique_ptr<Enemy>> enemies_;
     std::vector<std::unique_ptr<Tower>> towers_;
     std::vector<std::unique_ptr<Projectile>> projectiles_;
+    std::unordered_map<TowerType, std::shared_ptr<Texture>> tower_sprites_;
+    std::unordered_map<EnemyType, std::shared_ptr<Texture>> enemy_sprites_;
+
 
     std::size_t selected_spot_ = 0;
     int money_   = STARTING_MONEY;
     int lives_   = 20;
     bool paused_ = false;
     bool running_ = true;
+
+    /// @brief Charge tous les sprites dans le cache et remplit les maps de lookup.
+    ///        Appele une fois depuis le corps du constructeur.
+    void load_sprites();
+
+    /// @brief Parcourt enemies_ et assigne le sprite aux nouveaux spawns.
+    void bind_enemy_sprites();
+
 };
 
 #endif

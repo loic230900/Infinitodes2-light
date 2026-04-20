@@ -4,6 +4,8 @@
 #include <SDL2/SDL.h>
 #include <algorithm>
 #include <cmath>
+#include "Texture.hpp"
+
 
 namespace {
     // pi en float, defini localement pour eviter la dependance a M_PI
@@ -86,35 +88,34 @@ void Tower::render(Renderer& renderer) const {
         size,size
     };
 
-    // couleur selon le type
-    switch (type_) {
-        case TowerType::Basic:
-            SDL_SetRenderDrawColor(renderer.get(), 80, 180, 80, 255);
-            break;
-        case TowerType::Sniper:
-            SDL_SetRenderDrawColor(renderer.get(), 180, 180, 80, 255);
-            break;
-        case TowerType::Cannon:
-            SDL_SetRenderDrawColor(renderer.get(), 180, 80, 80, 255);
-            break;
-        case TowerType::Freezing:
-            SDL_SetRenderDrawColor(renderer.get(), 80, 180, 220, 255);
-            break;
-        case TowerType::Antiair:
-            SDL_SetRenderDrawColor(renderer.get(), 140, 80, 200, 255);
-            break;
+    if (sprite_) {
+        // rotation native: current_angle_ est en radians, SDL attend des degres
+        const double angle_deg = static_cast<double>(current_angle_) * 180.0 / PI;
+        SDL_RenderCopyEx(renderer.get(), sprite_->get(),
+                         nullptr, &rect,
+                         angle_deg,
+                         nullptr,             // centre de rotation = centre du rect (defaut)
+                         SDL_FLIP_NONE);
+    } else {
+        // fallback rectangle colore: compatible si le PNG manque ou en test
+        switch (type_) {
+            case TowerType::Basic:    SDL_SetRenderDrawColor(renderer.get(),  80, 180,  80, 255); break;
+            case TowerType::Sniper:   SDL_SetRenderDrawColor(renderer.get(), 180, 180,  80, 255); break;
+            case TowerType::Cannon:   SDL_SetRenderDrawColor(renderer.get(), 180,  80,  80, 255); break;
+            case TowerType::Freezing: SDL_SetRenderDrawColor(renderer.get(),  80, 180, 220, 255); break;
+            case TowerType::Antiair:  SDL_SetRenderDrawColor(renderer.get(), 140,  80, 200, 255); break;
+        }
+        SDL_RenderFillRect(renderer.get(), &rect);
+
+        SDL_SetRenderDrawColor(renderer.get(), 20, 20, 20, 255);
+        const int cx = static_cast<int>(position_.x);
+        const int cy = static_cast<int>(position_.y);
+        const int tx = cx + static_cast<int>(std::cos(current_angle_) * (size / 2));
+        const int ty = cy + static_cast<int>(std::sin(current_angle_) * (size / 2));
+        SDL_RenderDrawLine(renderer.get(), cx, cy, tx, ty);
     }
-    SDL_RenderFillRect(renderer.get(), &rect);
 
-     // indicateur d'orientation
-    SDL_SetRenderDrawColor(renderer.get(), 20, 20, 20, 255);
-    const int cx = static_cast<int>(position_.x);
-    const int cy = static_cast<int>(position_.y);
-    const int tx = cx + static_cast<int>(std::cos(current_angle_) * (size / 2));
-    const int ty = cy + static_cast<int>(std::sin(current_angle_) * (size / 2));
-    SDL_RenderDrawLine(renderer.get(), cx, cy, tx, ty);
-
-    // pips de niveau: un petit carre blanc par niveau, coin haut-droit
+    // pips de niveau: toujours dessines, sprite ou pas
     const int pip_size = 4;
     const int pip_gap  = 2;
     SDL_SetRenderDrawColor(renderer.get(), 255, 255, 255, 255);
@@ -225,3 +226,8 @@ void Tower::upgrade() {
     attack_speed_ *= UPGRADE_ATTACK_SPEED_MULT;
     ++upgrade_level_;
 }
+
+void Tower::set_sprite(std::shared_ptr<Texture> sprite) {
+    sprite_ = std::move(sprite);
+}
+

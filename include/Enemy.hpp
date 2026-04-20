@@ -2,9 +2,11 @@
 #define ENEMY_HPP
 
 #include "Vec2.hpp"
+#include <memory>
 #include <vector>
 
 class Renderer;
+class Texture;
 
 /// @brief Types d'ennemis du jeu
 enum class EnemyType {
@@ -66,6 +68,9 @@ public:
     /// @param duration Duree en secondes
     void apply_slow(float factor, float duration);
 
+    /// @brief Associe un sprite a l'ennemi. Non-possessive : plusieurs ennemis
+    ///        du meme type partagent la meme texture.
+    void set_sprite(std::shared_ptr<Texture> sprite);
 
 private:
     EnemyType type_;
@@ -82,6 +87,7 @@ private:
     bool reached_exit_ = false;
 
     const std::vector<Vec2>& path_; ///< ref vers le chemin de la map
+    std::shared_ptr<Texture> sprite_;   ///< nullable : fallback rectangle si nul
 
     // effet de ralentissement
     float slow_factor_ = 1.0f;   ///< 1.0 = pas de slow

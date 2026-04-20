@@ -8,6 +8,7 @@
 
 class Renderer;
 class Projectile;
+class Texture;
 
 /// @brief Types de tours du jeu
 enum class TowerType {
@@ -69,6 +70,10 @@ public:
     float damage() const;
     int cost() const;
 
+    /// @brief Associe un sprite a la tour. Non-possessive: plusieurs tours
+    ///        peuvent partager la meme texture via le TextureManager.
+    void set_sprite(std::shared_ptr<Texture> sprite);
+
     /// @brief Fabrique une tour du type demande
     /// @param type Type de tour a construire
     /// @param position Centre de la tour en coordonnees pixel
@@ -108,6 +113,9 @@ protected:
 
     float attack_cooldown_ = 0.0f;  ///< secondes restantes avant le prochain tir
     float current_angle_ = 0.0f;    ///< orientation courante en radians
+
+    std::shared_ptr<Texture> sprite_;   ///< nullable: fallback rectangle si nul
+
 
     // multiplicateurs appliques a chaque upgrade
     static constexpr float UPGRADE_DAMAGE_MULT       = 1.25f;

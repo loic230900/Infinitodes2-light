@@ -12,7 +12,7 @@ add_compile_options(-Wall -Wextra -Wpedantic -Werror=return-type)
 
 find_package(SDL2 REQUIRED)
 find_package(SDL2_ttf REQUIRED)
-
+find_package(SDL2_image REQUIRED)
 
 set(GAME_SOURCES
     src/main.cpp
@@ -27,12 +27,17 @@ set(GAME_SOURCES
     src/InputHandler.cpp
     src/Font.cpp
     src/HUD.cpp
+    src/Texture.cpp             
+    src/TextureManager.cpp
 )
 
 add_executable(infinitode ${GAME_SOURCES})
 
 target_include_directories(infinitode PRIVATE ${CMAKE_SOURCE_DIR}/include)
-target_link_libraries(infinitode PRIVATE SDL2::SDL2 SDL2_ttf::SDL2_ttf)
-
+target_link_libraries(infinitode PRIVATE
+    SDL2::SDL2
+    SDL2_ttf::SDL2_ttf
+    SDL2_image::SDL2_image     
+)
 enable_testing()
 add_subdirectory(tests)

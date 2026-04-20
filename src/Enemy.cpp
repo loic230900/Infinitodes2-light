@@ -1,6 +1,7 @@
 #include "Enemy.hpp"
 #include "Renderer.hpp"
 #include <SDL2/SDL.h>
+#include "Texture.hpp"
 
 //constructeur de base 
 
@@ -93,45 +94,32 @@ void Enemy::render(Renderer& renderer) const {
         size, size
     };
 
-    // couleur selon le type d'ennemi
-    switch (type_) {
-        case EnemyType::Regular: 
-            SDL_SetRenderDrawColor(renderer.get(), 0, 200, 0, 255); 
-            break;
-        case EnemyType::Fast:    
-            SDL_SetRenderDrawColor(renderer.get(), 255, 255, 0, 255); 
-            break;
-        case EnemyType::Strong:  
-            SDL_SetRenderDrawColor(renderer.get(), 200, 0, 0, 255); 
-            break;
-        case EnemyType::Armored: 
-            SDL_SetRenderDrawColor(renderer.get(), 100, 100, 100, 255); 
-            break;
-        case EnemyType::Heli:    
-            SDL_SetRenderDrawColor(renderer.get(), 0, 200, 200, 255); 
-            break;
-        case EnemyType::Jet:     
-            SDL_SetRenderDrawColor(renderer.get(), 0, 100, 255, 255); 
-            break;
-        default:
-            break;
+    if (sprite_) {
+        // pas de rotation: facing_angle_ viendra plus tard
+        SDL_RenderCopy(renderer.get(), sprite_->get(), nullptr, &rect);
+    } else {
+        switch (type_) {
+            case EnemyType::Regular: SDL_SetRenderDrawColor(renderer.get(),   0, 200,   0, 255); break;
+            case EnemyType::Fast:    SDL_SetRenderDrawColor(renderer.get(), 255, 255,   0, 255); break;
+            case EnemyType::Strong:  SDL_SetRenderDrawColor(renderer.get(), 200,   0,   0, 255); break;
+            case EnemyType::Armored: SDL_SetRenderDrawColor(renderer.get(), 100, 100, 100, 255); break;
+            case EnemyType::Heli:    SDL_SetRenderDrawColor(renderer.get(),   0, 200, 200, 255); break;
+            case EnemyType::Jet:     SDL_SetRenderDrawColor(renderer.get(),   0, 100, 255, 255); break;
+        }
+        SDL_RenderFillRect(renderer.get(), &rect);
     }
 
-    SDL_RenderFillRect(renderer.get(), &rect);
-
-    //barre de vie (apparait si ennemi a pris degats)
-    if(hp_< max_hp_) {
+    // barre de vie: dessinee par-dessus sprite ou rectangle
+    if (hp_ < max_hp_) {
         int bar_width = size;
         int bar_height = 3;
         int bar_x = rect.x;
         int bar_y = rect.y - bar_height - 2;
 
-        //fond rouge (hp manquants)
         SDL_SetRenderDrawColor(renderer.get(), 200, 0, 0, 255);
         SDL_Rect background = {bar_x, bar_y, bar_width, bar_height};
         SDL_RenderFillRect(renderer.get(), &background);
 
-        // vert (hp restants)
         SDL_SetRenderDrawColor(renderer.get(), 0, 200, 0, 255);
         int fill = static_cast<int>(bar_width * (hp_ / max_hp_));
         SDL_Rect fg = {bar_x, bar_y, fill, bar_height};
@@ -160,3 +148,7 @@ Heli::Heli(const std::vector<Vec2>& path)
 
 Jet::Jet(const std::vector<Vec2>& path)
     : Enemy(EnemyType::Jet, 50.0f, 200.0f, 0.0f, true, 18, path) {}
+
+void Enemy::set_sprite(std::shared_ptr<Texture> sprite) {
+    sprite_ = std::move(sprite);
+}
