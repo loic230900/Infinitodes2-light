@@ -37,17 +37,21 @@ public:
     const WaveManager& wave_manager() const;
     const std::vector<std::unique_ptr<Tower>>& towers() const;
 
+    /// @brief Tente de poser une tour du type donne sur le spot selectionne.
+    ///        Public: declenchable depuis le clavier ou depuis les boutons HUD.
+    void try_place_tower(TowerType type);
+
+    /// @brief Tente d'ameliorer la tour presente sur le spot selectionne.
+    void try_upgrade_tower();
+
 private:
     void handle_input();
     void update(float delta);
     void render();
 
-    /// @brief Tente de poser une tour du type donne sur le spot selectionne
-    void try_place_tower(TowerType type);
-
-    /// @brief Tente d'ameliorer la tour presente sur le spot selectionne
-    void try_upgrade_tower();
-
+    /// @brief Selectionne le spot dont la case contient la position souris (coord. fenetre).
+    ///        Pas d operation si le clic n'est sur aucun spot.
+    void select_spot_at(Vec2 mouse);
 
     // dimensions de la surface de jeu (carte + sprites)
     static constexpr int MAP_WIDTH     = 800;

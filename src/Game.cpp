@@ -12,6 +12,8 @@ Game::Game(const std::string& map_path)
     , wave_manager_(static_cast<int>(map_.tower_spots().size()))
     , hud_(FONT_PATH)
 {
+    hud_.bind(*this, WINDOW_WIDTH, WINDOW_HEIGHT);
+
     std::cout << " Infinitode 2 " << std::endl;
     std::cout << "Carte : " << map_path << " ("
               << map_.width() << "x" << map_.height() << ", "
@@ -65,6 +67,14 @@ void Game::handle_input() {
         }
         if(input_.pressed(SDL_SCANCODE_LEFT) || input_.pressed(SDL_SCANCODE_UP)){
             selected_spot_ = (selected_spot_ + spot_count - 1) % spot_count;
+        }
+    }
+
+    // clic souris: priorite aux boutons HUD, sinon selection de spot sur la map
+    if (input_.mouse_clicked()) {
+        const Vec2 mouse = input_.mouse_position();
+        if (!hud_.handle_click(mouse, *this)) {
+            select_spot_at(mouse);
         }
     }
 
@@ -222,6 +232,27 @@ void Game::update(float delta) {
     }
 }
 
+void Game::select_spot_at(Vec2 mouse) {
+    // mouse en coord. fenetre. Zone de jeu: (0, TOPBAR_H) en haut-gauche.
+    // La HUD lit le panneau droit donc ici on est tombe SOUS la HUD, on projette.
+    const float local_x = mouse.x;
+    const float local_y = mouse.y - static_cast<float>(HUD::TOPBAR_H);
+    if (local_x < 0.0f || local_y < 0.0f) return;
+    if (local_x >= static_cast<float>(MAP_WIDTH))  return;
+    if (local_y >= static_cast<float>(MAP_HEIGHT)) return;
+
+    const auto& spots = map_.tower_spots();
+    const float half  = map_.case_size() * 0.5f;
+    for (std::size_t i = 0; i < spots.size(); ++i) {
+        const Vec2 s = spots[i];
+        if (std::abs(s.x - local_x) <= half && std::abs(s.y - local_y) <= half) {
+            selected_spot_ = i;
+            return;
+        }
+    }
+}
+
+
 //getters
 int Game::money() const { return money_; }
 int Game::lives() const { return lives_; }
@@ -272,6 +303,6 @@ void Game::render() {
 
     // retour au viewport plein pour que la HUD s'exprime en coordonnees fenetre
     SDL_RenderSetViewport(renderer_.get(), nullptr);
-    hud_.render(renderer_, *this);   // <- overlay au-dessus de tout
+    hud_.render(renderer_, *this, input_.mouse_position());  // ajout du mouse pos
     renderer_.present();
 }

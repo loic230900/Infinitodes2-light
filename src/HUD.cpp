@@ -10,6 +10,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -20,16 +21,28 @@ using SDLSurfacePtr = std::unique_ptr<SDL_Surface, SDLSurfaceDeleter>;
 using SDLTexturePtr = std::unique_ptr<SDL_Texture, SDLTextureDeleter>;
 
 // palettes
-constexpr SDL_Color COLOR_TEXT      = {235, 235, 235, 255};
-constexpr SDL_Color COLOR_DIM       = {170, 170, 170, 255};
-constexpr SDL_Color COLOR_WARN      = {230, 180,  60, 255};
-constexpr SDL_Color COLOR_PANEL     = { 20,  20,  30, 200};
-constexpr SDL_Color COLOR_BORDER    = { 80,  80, 100, 255};
-constexpr SDL_Color COLOR_MONEY     = {100, 220, 100, 255};
-constexpr SDL_Color COLOR_LIVES_LOW = {220,  70,  70, 255};
+constexpr SDL_Color COLOR_TEXT        = {235, 235, 235, 255};
+constexpr SDL_Color COLOR_DIM         = {170, 170, 170, 255};
+constexpr SDL_Color COLOR_WARN        = {230, 180,  60, 255};
+constexpr SDL_Color COLOR_PANEL       = { 20,  20,  30, 200};
+constexpr SDL_Color COLOR_BORDER      = { 80,  80, 100, 255};
+constexpr SDL_Color COLOR_MONEY       = {100, 220, 100, 255};
+constexpr SDL_Color COLOR_LIVES_LOW   = {220,  70,  70, 255};
+constexpr SDL_Color COLOR_BTN_BG      = { 45,  45,  65, 255};
+constexpr SDL_Color COLOR_BTN_HOVER   = { 75,  75, 105, 255};
+constexpr SDL_Color COLOR_BTN_DISABLE = { 30,  30,  40, 255};
 
 constexpr int   LIVES_LOW_THRESHOLD = 5;    // sous ce seuil les vies passent en rouge
 constexpr float COUNTDOWN_FULL      = 5.0f; // doit correspondre a WaveManager::COUNTDOWN_DURATION
+
+// ordre d'affichage des 5 boutons de pose (aligne avec les raccourcis 1..5)
+constexpr std::array<TowerType, 5> PLACE_ORDER = {
+    TowerType::Basic,
+    TowerType::Sniper,
+    TowerType::Cannon,
+    TowerType::Freezing,
+    TowerType::Antiair
+};
 
 // libelle d'un TowerType pour l'affichage
 std::string tower_label(TowerType t) {
@@ -67,10 +80,83 @@ void render_text(Renderer& renderer, TTF_Font* font,
 
 } // namespace
 
+//HUD button
+
+HUD::Button::Button(SDL_Rect rect, std::string label, std::function<void()> callback)
+    :rect_(rect)
+    , label_(std::move(label))
+    , callback_(std::move(callback))
+{}
+
+bool HUD::Button::contains(Vec2 point) const {
+    const int px = static_cast<int>(point.x);
+    const int py = static_cast<int>(point.y);
+     return px >= rect_.x && px < rect_.x + rect_.w
+        && py >= rect_.y && py < rect_.y + rect_.h;
+}
+
+void HUD::Button::trigger() const {
+    if (callback_) callback_();
+}
+
+void HUD::Button::render(Renderer& renderer, Font& font, bool hovered, bool enabled) const {
+    // fond + bordure
+    SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
+    const SDL_Color bg = !enabled ? COLOR_BTN_DISABLE
+                       : hovered  ? COLOR_BTN_HOVER
+                                  : COLOR_BTN_BG;
+    SDL_SetRenderDrawColor(renderer.get(), bg.r, bg.g, bg.b, 255);
+    SDL_RenderFillRect(renderer.get(), &rect_);
+    SDL_SetRenderDrawColor(renderer.get(),
+        COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, COLOR_BORDER.a);
+    SDL_RenderDrawRect(renderer.get(), &rect_);
+
+    // texte: aligne a gauche, centre verticalement
+    int tw = 0, th = 0;
+    TTF_SizeUTF8(font.get(), label_.c_str(), &tw, &th);
+    const int tx = rect_.x + 6;
+    const int ty = rect_.y + (rect_.h - th) / 2;
+    const SDL_Color text_color = enabled ? COLOR_TEXT : COLOR_DIM;
+    render_text(renderer, font.get(), label_, tx, ty, text_color);
+}
+
+//HUD principal
+
 HUD::HUD(const std::string& font_path)
     : font_(font_path, FONT_SIZE)
     , small_font_(font_path, FONT_SIZE_SMALL)
 {}
+
+void HUD::bind(Game& game, int window_width, int window_height) {
+    // panneau droit: x = window_width - SIDEBAR_W, y = TOPBAR_H
+    const int panel_x = window_width - SIDEBAR_W;
+    const int btn_x   = panel_x + PADDING;
+    const int btn_w   = SIDEBAR_W - 2 * PADDING;
+
+    // 5 boutons de pose: juste sous le titre "Vide - couts :" (3 lignes d'en-tete)
+    const int place_y_base = TOPBAR_H + PADDING + 3 * LINE_HEIGHT;
+    for (std::size_t i = 0; i < PLACE_ORDER.size(); ++i) {
+        const TowerType type = PLACE_ORDER[i];
+        SDL_Rect rect{
+            btn_x,
+            place_y_base + static_cast<int>(i) * (BUTTON_H + BUTTON_SPACING),
+            btn_w, BUTTON_H
+        };
+        std::ostringstream label;
+        label << (i + 1) << ". " << tower_label(type) << " : " << Tower::cost_of(type);
+        place_buttons_[i] = Button(rect, label.str(),
+            // capture &game: la HUD est composee dans Game, meme duree de vie
+            [&game, type] { game.try_place_tower(type); });
+    }
+
+    // bouton upgrade : place sous les stats ("type niv" + damage + range, ~5 lignes)
+    const int upgrade_y = TOPBAR_H + PADDING + 5 * LINE_HEIGHT + PADDING;
+    SDL_Rect up_rect{btn_x, upgrade_y, btn_w, BUTTON_H};
+    upgrade_button_ = Button(up_rect, "U : upgrade",
+        [&game] { game.try_upgrade_tower(); });
+
+    (void)window_height;   // reserve pour un futur bouton "sell" en bas de panneau
+}
 
 void HUD::draw_panel(Renderer& renderer, SDL_Rect rect, SDL_Color color) const {
     SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
@@ -141,7 +227,7 @@ void HUD::draw_top_bar(Renderer& renderer, const Game& game, int win_w) const {
 }
 
 void HUD::draw_right_panel(Renderer& renderer, const Game& game,
-                           int win_w, int win_h) const {
+                           Vec2 mouse, int win_w, int win_h) const {
     SDL_Rect panel{
         win_w - SIDEBAR_W, TOPBAR_H,
         SIDEBAR_W, win_h - TOPBAR_H - BOTTOMBAR_H
@@ -158,7 +244,6 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
     draw_text(renderer, "Spot selectionne", x, y, COLOR_WARN);
     y += LINE_HEIGHT;
 
-    // separateur sous le titre
     SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(renderer.get(),
         COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, COLOR_BORDER.a);
@@ -168,39 +253,41 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
     y += PADDING + 2;
 
     const Tower* tower = find_tower_at(game.towers(), spots[idx]);
+    const int    money = game.money();
+
     if (tower == nullptr) {
         draw_text(renderer, "Vide - couts :", x, y, COLOR_DIM);
-        y += LINE_HEIGHT;
+        // y non utilise ensuite: les boutons ont leur position fixee dans bind()
 
-        const TowerType types[] = {
-            TowerType::Basic, TowerType::Sniper, TowerType::Cannon,
-            TowerType::Freezing, TowerType::Antiair
-        };
-        int key = 1;
-        for (TowerType t : types) {
-            std::ostringstream line;
-            line << key++ << ". " << tower_label(t) << " : " << Tower::cost_of(t);
-            draw_text(renderer, line.str(), x, y, COLOR_TEXT);
-            y += LINE_HEIGHT;
+        for (std::size_t i = 0; i < place_buttons_.size(); ++i) {
+            const Button& btn     = place_buttons_[i];
+            const bool    enabled = money >= Tower::cost_of(PLACE_ORDER[i]);
+            const bool    hovered = btn.contains(mouse);
+            btn.render(renderer, const_cast<Font&>(font_), hovered, enabled);
         }
     } else {
-        std::ostringstream header;
-        header << tower_label(tower->type()) << "  niv." << tower->upgrade_level();
-        draw_text(renderer, header.str(), x, y, COLOR_TEXT);
-        y += LINE_HEIGHT;
+    std::ostringstream header;
+    header << tower_label(tower->type()) << "  niv." << tower->upgrade_level();
+    draw_text(renderer, header.str(), x, y, COLOR_TEXT); y += LINE_HEIGHT;
 
-        std::ostringstream dmg, rng;
-        dmg << "Degats : " << static_cast<int>(tower->damage() + 0.5f);
-        rng << "Portee : " << static_cast<int>(tower->range()  + 0.5f);
-        draw_text(renderer, dmg.str(), x, y, COLOR_DIM); y += LINE_HEIGHT;
-        draw_text(renderer, rng.str(), x, y, COLOR_DIM); y += LINE_HEIGHT;
+    std::ostringstream dmg, rng;
+    dmg << "Degats : " << static_cast<int>(tower->damage() + 0.5f);
+    rng << "Portee : " << static_cast<int>(tower->range()  + 0.5f);
+    draw_text(renderer, dmg.str(), x, y, COLOR_DIM); y += LINE_HEIGHT;
+    draw_text(renderer, rng.str(), x, y, COLOR_DIM); y += LINE_HEIGHT;
 
-        if (tower->can_upgrade()) {
-            std::ostringstream up;
-            up << "U : upgrade (" << tower->upgrade_cost() << ")";
-            draw_text(renderer, up.str(), x, y, COLOR_WARN);
-        } else {
-            draw_text(renderer, "niveau max", x, y, COLOR_WARN);
+    if (tower->can_upgrade()) {
+        const bool enabled = money >= tower->upgrade_cost();
+        const bool hovered = upgrade_button_.contains(mouse);
+        upgrade_button_.render(renderer, const_cast<Font&>(font_), hovered, enabled);
+        // indique le cout a droite du libelle "U : upgrade"
+        std::ostringstream cost;
+        cost << "(" << tower->upgrade_cost() << ")";
+        draw_text(renderer, cost.str(),
+                  x + SIDEBAR_W - 2 * PADDING - 60, y + 2,
+                  enabled ? COLOR_WARN : COLOR_DIM);
+    } else {
+        draw_text(renderer, "niveau max", x, y, COLOR_WARN);
         }
     }
 }
@@ -210,16 +297,42 @@ void HUD::draw_bottom_bar(Renderer& renderer, int win_w, int win_h) const {
     draw_panel(renderer, bar, COLOR_PANEL);
 
     const std::string legend =
-        "FLECHES: spot   1-5: poser   U: upgrade   "
+        "CLIC spot/bouton   FLECHES: spot   1-5: poser   U: upgrade   "
         "ENTREE: vague   ESPACE: pause   ECHAP: quitter";
     draw_text_small(renderer, legend,
                     PADDING, win_h - BOTTOMBAR_H + PADDING, COLOR_DIM);
 }
 
-void HUD::render(Renderer& renderer, const Game& game) const {
+void HUD::render(Renderer& renderer, const Game& game, Vec2 mouse_pos) const {
     int win_w = 0, win_h = 0;
     SDL_GetRendererOutputSize(renderer.get(), &win_w, &win_h);
-    draw_top_bar    (renderer, game, win_w);
-    draw_right_panel(renderer, game, win_w, win_h);
-    draw_bottom_bar (renderer,       win_w, win_h);
+    draw_top_bar    (renderer, game,           win_w);
+    draw_right_panel(renderer, game, mouse_pos, win_w, win_h);
+    draw_bottom_bar (renderer,                  win_w, win_h);
+}
+
+bool HUD::handle_click(Vec2 mouse_pos, const Game& game) {
+    const auto& spots = game.map().tower_spots();
+    const std::size_t idx = game.selected_spot_index();
+    if (idx >= spots.size()) return false;
+
+    const Tower* tower = find_tower_at(game.towers(), spots[idx]);
+    const int    money = game.money();
+
+    if (tower == nullptr) {
+        // spot vide : seuls les 5 boutons de pose sont actifs
+        for (std::size_t i = 0; i < place_buttons_.size(); ++i) {
+            const Button& btn = place_buttons_[i];
+            if (!btn.contains(mouse_pos)) continue;
+            if (money < Tower::cost_of(PLACE_ORDER[i])) return true; // clic consomme, no-op
+            btn.trigger();
+            return true;
+        }
+    } else if (tower->can_upgrade()) {
+        if (upgrade_button_.contains(mouse_pos)) {
+            if (money >= tower->upgrade_cost()) upgrade_button_.trigger();
+            return true;   // clic consomme (meme si argent insuffisant)
+        }
+    }
+    return false;
 }
