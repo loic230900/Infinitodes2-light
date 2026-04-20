@@ -21,18 +21,23 @@
 /// @brief Classe principale: possede tous les systemes, execute la boucle de jeu
 class Game {
 public:
-    /// @brief Cree le jeu avec la carte specifiee
-    /// @param map_path Chemin vers le fichier de carte ASCII
-    explicit Game(const std::string& map_path);
+    /// @brief Phase de jeu courante : pilote la machine a etats fin-de-partie.
+    ///        Playing : gameplay normal. Victory/Defeat : ecran de fin actif,
+    ///        la boucle tourne toujours mais update() et gameplay sont geles.
+    enum class GameState { Playing, Victory, Defeat };
 
-    /// @brief Non copiable : une seule instance de jeu
+    /// @brief Cree le jeu avec une liste ordonnee de niveaux.
+    ///        Le premier est charge immediatement ; les suivants sont atteints
+    ///        via le bouton "Niveau suivant" en fin de partie.
+    /// @param level_paths Au moins un chemin vers un fichier de carte ASCII
+    explicit Game(std::vector<std::string> level_paths);
+
     Game(const Game&) = delete;
     Game& operator=(const Game&) = delete;
 
-    /// @brief Lance la boucle de jeu
     void run();
 
-    // accesseurs d'observation utilises par la HUD (const-correct, non-proprietaires)
+    // accesseurs d'observation (const-correct, non-proprietaires)
     int money() const;
     int lives() const;
     std::size_t selected_spot_index() const;
@@ -40,27 +45,42 @@ public:
     const WaveManager& wave_manager() const;
     const std::vector<std::unique_ptr<Tower>>& towers() const;
 
-    /// @brief Tente de poser une tour du type donne sur le spot selectionne.
-    ///        Public: declenchable depuis le clavier ou depuis les boutons HUD.
-    void try_place_tower(TowerType type);
+    /// @brief Phase de jeu : observee par la HUD pour commuter rendu et clics
+    GameState state() const;
 
-    /// @brief Tente d'ameliorer la tour presente sur le spot selectionne.
+    /// @brief Vrai si un niveau succede au niveau courant dans la liste fournie au ctor
+    bool has_next_level() const;
+
+    /// @brief Actions joueur (public : declenchables depuis clavier ou HUD)
+    void try_place_tower(TowerType type);
     void try_upgrade_tower();
+
+    /// @brief Recharge le niveau courant from scratch (argent, vies, entites)
+    void try_restart_current();
+
+    /// @brief Charge le niveau suivant ; no-op si has_next_level() == false
+    void try_load_next_level();
 
 private:
     void handle_input();
     void update(float delta);
     void render();
 
-    /// @brief Selectionne le spot dont la case contient la position souris (coord. fenetre).
-    ///        Pas d operation si le clic n'est sur aucun spot.
     void select_spot_at(Vec2 mouse);
 
-    // dimensions de la surface de jeu (carte + sprites)
+    /// @brief Reinitialise totalement l'etat de partie sur un index de niveau donne.
+    ///        Vide enemies/towers/projectiles, recree map_ et wave_manager_,
+    ///        rebind les sprites de tuiles, remet argent/vies/selected_spot/state_.
+    /// @param level_index Doit etre valide (assert); la validation  est
+    ///                    faite par try_load_next_level / try_restart_current.
+    void restart(std::size_t level_index);
+
+    void load_sprites();
+    void bind_enemy_sprites();
+
+    // dimensions
     static constexpr int MAP_WIDTH     = 800;
     static constexpr int MAP_HEIGHT    = 600;
-
-    // dimensions fenetre = carte + marges HUD (constantes publiques dans HUD)
     static constexpr int WINDOW_WIDTH  = MAP_WIDTH  + HUD::SIDEBAR_W;
     static constexpr int WINDOW_HEIGHT = MAP_HEIGHT + HUD::TOPBAR_H + HUD::BOTTOMBAR_H;
 
@@ -69,35 +89,37 @@ private:
     static constexpr const char* FONT_PATH             = "assets/fonts/DejaVuSans.ttf";
     static constexpr int         TOWER_LABEL_FONT_SIZE = 10;
 
-    Window window_;
-    Renderer renderer_;
+    Window       window_;
+    Renderer     renderer_;
     InputHandler input_;
-    Map map_;
-    WaveManager wave_manager_;
-    HUD hud_;    
-    TextureManager textures_;
-    std::shared_ptr<Font> tower_label_font_; ///< police partagee par toutes les tours pour le label Niv X
+    HUD          hud_;
+    TextureManager               textures_;
+    std::shared_ptr<Font>        tower_label_font_;
 
-    std::vector<std::unique_ptr<Enemy>> enemies_;
-    std::vector<std::unique_ptr<Tower>> towers_;
+    // pilotees dynamiquement: reconstruites a chaque restart
+    std::unique_ptr<Map>         map_;
+    std::unique_ptr<WaveManager> wave_manager_;
+
+    std::vector<std::string> level_paths_;
+    std::size_t              current_level_ = 0;
+
+    std::vector<std::unique_ptr<Enemy>>      enemies_;
+    std::vector<std::unique_ptr<Tower>>      towers_;
     std::vector<std::unique_ptr<Projectile>> projectiles_;
     std::unordered_map<TowerType, std::shared_ptr<Texture>> tower_sprites_;
     std::unordered_map<EnemyType, std::shared_ptr<Texture>> enemy_sprites_;
 
+    // tuiles de map retenues au niveau Game: re-binding Map a chaque restart()
+    std::shared_ptr<Texture> grass_tile_;
+    std::shared_ptr<Texture> path_tile_;
+    std::shared_ptr<Texture> spot_tile_;
 
     std::size_t selected_spot_ = 0;
-    int money_   = STARTING_MONEY;
-    int lives_   = 20;
-    bool paused_ = false;
-    bool running_ = true;
-
-    /// @brief Charge tous les sprites dans le cache et remplit les maps de lookup.
-    ///        Appele une fois depuis le corps du constructeur.
-    void load_sprites();
-
-    /// @brief Parcourt enemies_ et assigne le sprite aux nouveaux spawns.
-    void bind_enemy_sprites();
-
+    int         money_         = STARTING_MONEY;
+    int         lives_         = STARTING_LIVES;
+    bool        paused_        = false;
+    bool        running_       = true;     ///< boucle run() ; quit SDL uniquement
+    GameState   state_         = GameState::Playing;
 };
 
 #endif

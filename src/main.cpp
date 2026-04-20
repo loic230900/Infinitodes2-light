@@ -2,8 +2,11 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL_image.h>
+#include <cstddef>
 #include <iostream>
 #include <string>
+#include <utility>
+#include <vector>
 
 int main(int argc, char* argv[]) {
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
@@ -24,13 +27,24 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    std::string map_path = "assets/maps/map.txt";
+    // liste des niveaux : argv si fourni, sinon trois cartes livrees avec le jeu.
+    // L'ordre de la liste determine la sequence du bouton "Niveau suivant".
+    std::vector<std::string> levels;
     if (argc > 1) {
-        map_path = argv[1];
+        levels.reserve(static_cast<std::size_t>(argc - 1));
+        for (int i = 1; i < argc; ++i) {
+            levels.emplace_back(argv[i]);
+        }
+    } else {
+        levels = {
+            "assets/maps/map.txt",
+            "assets/maps/map2.txt",
+            "assets/maps/map3.txt"
+        };
     }
 
     try {
-        Game game(map_path);
+        Game game(std::move(levels));
         game.run();
     } catch (const std::exception& e) {
         std::cerr << "Erreur: " << e.what() << std::endl;

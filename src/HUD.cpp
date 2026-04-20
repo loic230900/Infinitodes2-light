@@ -31,6 +31,9 @@ constexpr SDL_Color COLOR_LIVES_LOW   = {220,  70,  70, 255};
 constexpr SDL_Color COLOR_BTN_BG      = { 45,  45,  65, 255};
 constexpr SDL_Color COLOR_BTN_HOVER   = { 75,  75, 105, 255};
 constexpr SDL_Color COLOR_BTN_DISABLE = { 30,  30,  40, 255};
+constexpr SDL_Color COLOR_OVERLAY     = {  0,   0,   0, 180};
+constexpr SDL_Color COLOR_TITLE_WIN   = {100, 220, 100, 255};  // aligne sur COLOR_MONEY
+constexpr SDL_Color COLOR_TITLE_LOSE  = {220,  70,  70, 255};  // aligne sur COLOR_LIVES_LOW
 
 constexpr int   LIVES_LOW_THRESHOLD = 5;    // sous ce seuil les vies passent en rouge
 constexpr float COUNTDOWN_FULL      = 5.0f; // doit correspondre a WaveManager::COUNTDOWN_DURATION
@@ -123,17 +126,16 @@ void HUD::Button::render(Renderer& renderer, Font& font, bool hovered, bool enab
 //HUD principal
 
 HUD::HUD(const std::string& font_path)
-    : font_(font_path, FONT_SIZE)
-    , small_font_(font_path, FONT_SIZE_SMALL)
+    : font_       (font_path, FONT_SIZE)
+    , small_font_ (font_path, FONT_SIZE_SMALL)
+    , title_font_ (font_path, FONT_SIZE_TITLE)
 {}
 
 void HUD::bind(Game& game, int window_width, int window_height) {
-    // panneau droit: x = window_width - SIDEBAR_W, y = TOPBAR_H
     const int panel_x = window_width - SIDEBAR_W;
     const int btn_x   = panel_x + PADDING;
     const int btn_w   = SIDEBAR_W - 2 * PADDING;
 
-    // 5 boutons de pose: juste sous le titre "Vide - couts :" (3 lignes d'en-tete)
     const int place_y_base = TOPBAR_H + PADDING + 3 * LINE_HEIGHT;
     for (std::size_t i = 0; i < PLACE_ORDER.size(); ++i) {
         const TowerType type = PLACE_ORDER[i];
@@ -145,17 +147,37 @@ void HUD::bind(Game& game, int window_width, int window_height) {
         std::ostringstream label;
         label << (i + 1) << ". " << tower_label(type) << " : " << Tower::cost_of(type);
         place_buttons_[i] = Button(rect, label.str(),
-            // capture &game: la HUD est composee dans Game, meme duree de vie
             [&game, type] { game.try_place_tower(type); });
     }
 
-    // bouton upgrade : place sous les stats ("type niv" + damage + range, ~5 lignes)
     const int upgrade_y = TOPBAR_H + PADDING + 5 * LINE_HEIGHT + PADDING;
     SDL_Rect up_rect{btn_x, upgrade_y, btn_w, BUTTON_H};
     upgrade_button_ = Button(up_rect, "U : upgrade",
         [&game] { game.try_upgrade_tower(); });
 
-    (void)window_height;   // reserve pour un futur bouton "sell" en bas de panneau
+    // boutons d'ecran de fin: centres dans la zone de jeu (hors sidebar/bars).
+    // taille plus genereuse que les boutons du panneau pour lisibilite.
+    const int end_btn_w   = 220;
+    const int end_btn_h   = BUTTON_H + 8;
+    const int game_cx     = (window_width  - SIDEBAR_W) / 2;
+    const int game_area_h = window_height - TOPBAR_H - BOTTOMBAR_H;
+    const int game_cy     = TOPBAR_H + game_area_h / 2;
+
+    SDL_Rect restart_rect{
+        game_cx - end_btn_w / 2,
+        game_cy + PADDING,
+        end_btn_w, end_btn_h
+    };
+    restart_button_ = Button(restart_rect, "R : rejouer",
+        [&game] { game.try_restart_current(); });
+
+    SDL_Rect next_rect{
+        game_cx - end_btn_w / 2,
+        restart_rect.y + end_btn_h + BUTTON_SPACING * 2,
+        end_btn_w, end_btn_h
+    };
+    next_level_button_ = Button(next_rect, "N : niveau suivant",
+        [&game] { game.try_load_next_level(); });
 }
 
 void HUD::draw_panel(Renderer& renderer, SDL_Rect rect, SDL_Color color) const {
@@ -303,15 +325,69 @@ void HUD::draw_bottom_bar(Renderer& renderer, int win_w, int win_h) const {
                     PADDING, win_h - BOTTOMBAR_H + PADDING, COLOR_DIM);
 }
 
+void HUD::draw_text_title(Renderer& r, const std::string& text,
+                          int x, int y, SDL_Color color) const {
+    render_text(r, title_font_.get(), text, x, y, color);
+}
+
+void HUD::draw_end_screen(Renderer& renderer, const Game& game, Vec2 mouse,
+                          int win_w, int win_h) const {
+    // overlay sombre : couvre game zone + sidebar, preserve topbar et bottombar
+    SDL_Rect overlay{0, TOPBAR_H, win_w, win_h - TOPBAR_H - BOTTOMBAR_H};
+    SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer.get(),
+        COLOR_OVERLAY.r, COLOR_OVERLAY.g, COLOR_OVERLAY.b, COLOR_OVERLAY.a);
+    SDL_RenderFillRect(renderer.get(), &overlay);
+
+    // titre centre, couleur selon l'issue
+    const bool won = (game.state() == Game::GameState::Victory);
+    const std::string title = won ? "VICTOIRE" : "DEFAITE";
+    const SDL_Color   color = won ? COLOR_TITLE_WIN : COLOR_TITLE_LOSE;
+
+    int tw = 0, th = 0;
+    TTF_SizeUTF8(title_font_.get(), title.c_str(), &tw, &th);
+
+    const int game_area_h = win_h - TOPBAR_H - BOTTOMBAR_H;
+    const int center_x    = (win_w - SIDEBAR_W) / 2;
+    const int center_y    = TOPBAR_H + game_area_h / 2;
+
+    draw_text_title(renderer, title,
+                    center_x - tw / 2,
+                    center_y - th - 3 * PADDING,
+                    color);
+
+    // boutons : rejouer toujours actif, niveau suivant selon disponibilite
+    const bool next_enabled = game.has_next_level();
+    restart_button_.render(renderer, const_cast<Font&>(font_),
+                           restart_button_.contains(mouse), true);
+    next_level_button_.render(renderer, const_cast<Font&>(font_),
+                              next_level_button_.contains(mouse), next_enabled);
+}
+
 void HUD::render(Renderer& renderer, const Game& game, Vec2 mouse_pos) const {
     int win_w = 0, win_h = 0;
     SDL_GetRendererOutputSize(renderer.get(), &win_w, &win_h);
-    draw_top_bar    (renderer, game,           win_w);
+    draw_top_bar    (renderer, game,            win_w);
     draw_right_panel(renderer, game, mouse_pos, win_w, win_h);
     draw_bottom_bar (renderer,                  win_w, win_h);
+
+    // par-dessus tout le reste: overlay + boutons de fin de partie
+    if (game.state() != Game::GameState::Playing) {
+        draw_end_screen(renderer, game, mouse_pos, win_w, win_h);
+    }
 }
 
 bool HUD::handle_click(Vec2 mouse_pos, const Game& game) {
+    // ecran de fin : priorite absolue, aucun autre bouton actif, tout clic consomme
+    if (game.state() != Game::GameState::Playing) {
+        if (restart_button_.contains(mouse_pos)) {
+            restart_button_.trigger();
+        } else if (next_level_button_.contains(mouse_pos)) {
+            if (game.has_next_level()) next_level_button_.trigger();
+        }
+        return true;
+    }
+
     const auto& spots = game.map().tower_spots();
     const std::size_t idx = game.selected_spot_index();
     if (idx >= spots.size()) return false;
@@ -320,18 +396,17 @@ bool HUD::handle_click(Vec2 mouse_pos, const Game& game) {
     const int    money = game.money();
 
     if (tower == nullptr) {
-        // spot vide : seuls les 5 boutons de pose sont actifs
         for (std::size_t i = 0; i < place_buttons_.size(); ++i) {
             const Button& btn = place_buttons_[i];
             if (!btn.contains(mouse_pos)) continue;
-            if (money < Tower::cost_of(PLACE_ORDER[i])) return true; // clic consomme, no-op
+            if (money < Tower::cost_of(PLACE_ORDER[i])) return true;
             btn.trigger();
             return true;
         }
     } else if (tower->can_upgrade()) {
         if (upgrade_button_.contains(mouse_pos)) {
             if (money >= tower->upgrade_cost()) upgrade_button_.trigger();
-            return true;   // clic consomme (meme si argent insuffisant)
+            return true;
         }
     }
     return false;
