@@ -137,3 +137,24 @@ TEST_CASE("Map : conversion pixel vers grille") {
 TEST_CASE("Map : fichier introuvable leve une exception") {
     CHECK_THROWS_AS(Map("fichier_inexistant.txt"), std::runtime_error);
 }
+
+TEST_CASE("Map : set_sprites accepte des shared_ptr nuls (fallback rectangle preserve)") {
+    std::string path = create_test_map(
+        "S#.\n"
+        ".#T\n"
+        ".#E\n"
+    );
+
+    Map map(path);
+    // Setter doit etre tolerant aux sprites manquants : c'est le contrat documente
+    // qui rend Map utilisable hors contexte SDL_image (test, build minimal, asset manquant).
+    // Pas de SDL ici, on verifie juste l'API et l'absence d'effet de bord sur l'etat fonctionnel.
+    map.set_sprites(nullptr, nullptr, nullptr);
+
+    CHECK(map.width() == 3);
+    CHECK(map.height() == 3);
+    CHECK(map.tower_spots().size() == 1);
+    CHECK(map.path().size() == 5);
+
+    remove_test_map(path);
+}

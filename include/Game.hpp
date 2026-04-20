@@ -11,6 +11,7 @@
 #include "Projectile.hpp"
 #include "HUD.hpp"
 #include "TextureManager.hpp"
+#include "Font.hpp"
 #include <vector>
 #include <memory>
 #include <string>
@@ -65,7 +66,8 @@ private:
 
     static constexpr int STARTING_MONEY = 300;
     static constexpr int STARTING_LIVES = 20;
-    static constexpr const char* FONT_PATH = "assets/fonts/DejaVuSans.ttf";
+    static constexpr const char* FONT_PATH             = "assets/fonts/DejaVuSans.ttf";
+    static constexpr int         TOWER_LABEL_FONT_SIZE = 10;
 
     Window window_;
     Renderer renderer_;
@@ -74,6 +76,7 @@ private:
     WaveManager wave_manager_;
     HUD hud_;    
     TextureManager textures_;
+    std::shared_ptr<Font> tower_label_font_; ///< police partagee par toutes les tours pour le label Niv X
 
     std::vector<std::unique_ptr<Enemy>> enemies_;
     std::vector<std::unique_ptr<Tower>> towers_;

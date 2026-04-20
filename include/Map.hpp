@@ -5,8 +5,10 @@
 #include <vector>
 #include <string>
 #include <utility>
+#include <memory>
 
 class Renderer;
+class Texture;
 
 /// @brief types de cases de la carte
 enum class CaseType {
@@ -53,8 +55,18 @@ public:
     /// @brief Convertit une position pixel en indices grilles
     std::pair<int, int> pixel_to_grid(Vec2 pos) const;
 
-    /// @brief Dessine la carte (rectangles de couleur par type de case)
+    /// @brief Dessine la carte. Utilise les tuiles si elles ont ete fournies
+    ///        via set_sprites, sinon retombe sur des rectangles colores.
     void render(Renderer& renderer) const;
+
+    /// @brief Associe les sprites de tuiles a la carte (nullable: fallback rect).
+    ///        Appele une fois au demarrage par Game::load_sprites.
+    /// @param grass Texture de fond (cases Empty et sous les TowerSpot)
+    /// @param path  Texture de chemin (cases Path, Spawn, Exit)
+    /// @param spot  Texture du socle de tour (overlay sur TowerSpot)
+    void set_sprites(std::shared_ptr<Texture> grass,
+                     std::shared_ptr<Texture> path,
+                     std::shared_ptr<Texture> spot);
 
 private:
     static constexpr int CASE_SIZE = 64;
@@ -63,6 +75,10 @@ private:
     int height_=0;
     std::vector<Vec2> path_;    ///< waypoints spawn -> exit
     std::vector<Vec2> tower_spots_; ///< pos. empl de tours
+
+    std::shared_ptr<Texture> grass_sprite_;  ///< nullable
+    std::shared_ptr<Texture> path_sprite_;   ///< nullable
+    std::shared_ptr<Texture> spot_sprite_;   ///< nullable
 
     /// @brief Convertit un caractere du fichier ASCII en CaseType
     static CaseType char_to_case(char c);
@@ -81,7 +97,6 @@ private:
 
     /// @brief Remplit tower_spots en scannant grille
     void collect_tower_spots();
-
 };
 
 #endif

@@ -87,7 +87,7 @@ void Enemy::apply_slow(float factor, float duration) {
 void Enemy::render(Renderer& renderer) const {
     if (!is_alive() || reached_exit_) return;
 
-    int size = 12;
+    int size = 36;
     SDL_Rect rect = {
         static_cast<int>(position_.x) - size / 2,
         static_cast<int>(position_.y) - size / 2,

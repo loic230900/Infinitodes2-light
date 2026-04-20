@@ -1,10 +1,12 @@
 #include "Tower.hpp"
 #include "Projectile.hpp"
 #include "Renderer.hpp"
+#include "Texture.hpp"
+#include "Font.hpp"
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_ttf.h>
 #include <algorithm>
 #include <cmath>
-#include "Texture.hpp"
 
 
 namespace {
@@ -115,17 +117,29 @@ void Tower::render(Renderer& renderer) const {
         SDL_RenderDrawLine(renderer.get(), cx, cy, tx, ty);
     }
 
-    // pips de niveau: toujours dessines, sprite ou pas
-    const int pip_size = 4;
-    const int pip_gap  = 2;
-    SDL_SetRenderDrawColor(renderer.get(), 255, 255, 255, 255);
-    for (int i = 0; i < upgrade_level_; ++i) {
-        SDL_Rect pip = {
-            rect.x + size - pip_size - 2,
-            rect.y + 2 + i * (pip_size + pip_gap),
-            pip_size, pip_size
-        };
-        SDL_RenderFillRect(renderer.get(), &pip);
+    // label "Niv .X" au-dessus de la tour, uniquement si upgrade effectue et police dispo.
+    // Re-rasterisation par frame : negligeable pour le nombre de tours en jeu.
+    if (upgrade_level_ > 0 && font_) {
+        const std::string label = "Niv ." + std::to_string(upgrade_level_);
+        SDL_Color white{255, 255, 255, 255};
+        SDL_Surface* surf = TTF_RenderUTF8_Solid(font_->get(), label.c_str(), white);
+        if (surf) {
+            SDL_Texture* tex = SDL_CreateTextureFromSurface(renderer.get(), surf);
+            if (tex) {
+                SDL_Rect dst = {
+                    rect.x + size - surf->w - 2,
+                    rect.y - surf->h - 1,
+                    surf->w, surf->h
+                };
+                // fond noir semi-transparent pour la lisibilite sur sprite clair
+                SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
+                SDL_SetRenderDrawColor(renderer.get(), 0, 0, 0, 180);
+                SDL_RenderFillRect(renderer.get(), &dst);
+                SDL_RenderCopy(renderer.get(), tex, nullptr, &dst);
+                SDL_DestroyTexture(tex);
+            }
+            SDL_FreeSurface(surf);
+        }
     }
 }
 
@@ -229,5 +243,9 @@ void Tower::upgrade() {
 
 void Tower::set_sprite(std::shared_ptr<Texture> sprite) {
     sprite_ = std::move(sprite);
+}
+
+void Tower::set_font(std::shared_ptr<Font> font) {
+    font_ = std::move(font);
 }
 

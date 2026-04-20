@@ -6,6 +6,7 @@
 #include <array>
 #include <cassert>
 #include <SDL2/SDL.h>
+#include "Texture.hpp"
 
 // construction
 
@@ -175,32 +176,60 @@ void Map::collect_tower_spots() {
     }
 }
 
+void Map::set_sprites(std::shared_ptr<Texture> grass, std::shared_ptr<Texture> path,
+                      std::shared_ptr<Texture> spot) {
+    grass_sprite_ = std::move(grass);
+    path_sprite_  = std::move(path);
+    spot_sprite_  = std::move(spot);
+}
+
 //rendu
 void Map::render(Renderer& renderer) const {
     for (int r = 0; r < height_; ++r) {
         for (int c = 0; c < width_; ++c) {
-            //  rect = {x, y, width, height}
-            SDL_Rect rect = {c * CASE_SIZE, r * CASE_SIZE, CASE_SIZE, CASE_SIZE};
+            const SDL_Rect rect = {c * CASE_SIZE, r * CASE_SIZE, CASE_SIZE, CASE_SIZE};
+            const CaseType type = grid_[r][c];
 
-            switch (grid_[r][c]) {
+            // 1.couche de base: grass sous Empty/TowerSpot, path sous Path/Spawn/Exit
+            const Texture* base = nullptr;
+            switch (type) {
                 case CaseType::Empty:
-                    SDL_SetRenderDrawColor(renderer.get(), 34, 139, 34, 255);
+                case CaseType::TowerSpot:
+                    base = grass_sprite_.get();
                     break;
                 case CaseType::Path:
-                    SDL_SetRenderDrawColor(renderer.get(), 210, 180, 140, 255);
-                    break;
-                case CaseType::TowerSpot:
-                    SDL_SetRenderDrawColor(renderer.get(), 160, 160, 160, 255);
-                    break;
                 case CaseType::Spawn:
-                    SDL_SetRenderDrawColor(renderer.get(), 70, 130, 180, 255);
-                    break;
                 case CaseType::Exit:
-                    SDL_SetRenderDrawColor(renderer.get(), 180, 60, 60, 255);
+                    base = path_sprite_.get();
                     break;
             }
 
-            SDL_RenderFillRect(renderer.get(), &rect);
+            if (base) {
+                SDL_RenderCopy(renderer.get(), base->get(), nullptr, &rect);
+            } else {
+                // fallback : meme palette qu'avant les sprites (pattern Tower/Enemy)
+                switch (type) {
+                    case CaseType::Empty:     SDL_SetRenderDrawColor(renderer.get(),  34, 139,  34, 255); break;
+                    case CaseType::Path:      SDL_SetRenderDrawColor(renderer.get(), 210, 180, 140, 255); break;
+                    case CaseType::TowerSpot: SDL_SetRenderDrawColor(renderer.get(), 160, 160, 160, 255); break;
+                    case CaseType::Spawn:     SDL_SetRenderDrawColor(renderer.get(),  70, 130, 180, 255); break;
+                    case CaseType::Exit:      SDL_SetRenderDrawColor(renderer.get(), 180,  60,  60, 255); break;
+                }
+                SDL_RenderFillRect(renderer.get(), &rect);
+            }
+
+            // 2.overlays : socle sur TowerSpot, marqueur teinte sur Spawn/Exit
+            if (type == CaseType::TowerSpot && spot_sprite_) {
+                SDL_RenderCopy(renderer.get(), spot_sprite_->get(), nullptr, &rect);
+            } else if (type == CaseType::Spawn && base) {
+                SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
+                SDL_SetRenderDrawColor(renderer.get(), 70, 130, 180, 140);
+                SDL_RenderFillRect(renderer.get(), &rect);
+            } else if (type == CaseType::Exit && base) {
+                SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
+                SDL_SetRenderDrawColor(renderer.get(), 180, 60, 60, 140);
+                SDL_RenderFillRect(renderer.get(), &rect);
+            }
         }
     }
 }

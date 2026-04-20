@@ -9,6 +9,7 @@
 class Renderer;
 class Projectile;
 class Texture;
+class Font;
 
 /// @brief Types de tours du jeu
 enum class TowerType {
@@ -74,6 +75,10 @@ public:
     ///        peuvent partager la meme texture via le TextureManager.
     void set_sprite(std::shared_ptr<Texture> sprite);
 
+    /// @brief Associe la police pour le label "Niv .X". Nullable : pas de texte si nulle.
+    ///        Partagee entre toutes les tours (meme shared_ptr depuis Game).
+    void set_font(std::shared_ptr<Font> font);
+
     /// @brief Fabrique une tour du type demande
     /// @param type Type de tour a construire
     /// @param position Centre de la tour en coordonnees pixel
@@ -115,6 +120,7 @@ protected:
     float current_angle_ = 0.0f;    ///< orientation courante en radians
 
     std::shared_ptr<Texture> sprite_;   ///< nullable: fallback rectangle si nul
+    std::shared_ptr<Font>    font_;     ///< nullable: pas de label Niv si nul
 
 
     // multiplicateurs appliques a chaque upgrade

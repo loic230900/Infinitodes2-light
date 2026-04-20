@@ -1,5 +1,6 @@
 #include "Game.hpp"
 #include "Texture.hpp"
+#include "Font.hpp"
 #include <chrono>
 #include <algorithm>
 #include <iostream>
@@ -14,6 +15,7 @@ Game::Game(const std::string& map_path)
     , hud_(FONT_PATH)
 {
     hud_.bind(*this, WINDOW_WIDTH, WINDOW_HEIGHT);
+    tower_label_font_ = std::make_shared<Font>(FONT_PATH, TOWER_LABEL_FONT_SIZE);
     load_sprites();
 
     std::cout << " Infinitode 2 " << std::endl;
@@ -134,6 +136,8 @@ void Game::try_place_tower(TowerType type) {
     if (it_sprite != tower_sprites_.end()) {
         towers_.back()->set_sprite(it_sprite->second);
     }
+    // police partagee pour le label Niv .X (meme shared_ptr pour toutes les tours)
+    towers_.back()->set_font(tower_label_font_);
 
     std::cout << "Tour placee. Argent restant: " << money_ << std::endl;
 }
@@ -332,7 +336,16 @@ void Game::load_sprites() {
     enemy_sprites_[EnemyType::Armored] = textures_.load(renderer_, "assets/sprites/enemy_armored.png");
     enemy_sprites_[EnemyType::Heli]    = textures_.load(renderer_, "assets/sprites/enemy_heli.png");
     enemy_sprites_[EnemyType::Jet]     = textures_.load(renderer_, "assets/sprites/enemy_jet.png");
+
+    // tuiles de la map: herbe, chemin, socle de spot.
+    // Pas stockes dans Game: Map les retient via shared_ptr, le cache TextureManager
+    // garde une co-possession jusqu'a la fin de partie.
+    map_.set_sprites(
+        textures_.load(renderer_, "assets/sprites/tile_grass.png"),
+        textures_.load(renderer_, "assets/sprites/tile_path.png"),
+        textures_.load(renderer_, "assets/sprites/tile_spot.png"));
 }
+
 
 void Game::bind_enemy_sprites() {
     // assignation idempotente: set_sprite ecrase, mais seul un ennemi sans
