@@ -254,6 +254,16 @@ void Game::update(float delta) {
         projectile->update(delta, enemies_);
     }
 
+    // passe on_death: chaque ennemi mort cette frame declenche son effet
+    // (Strong split, Heli aura, defaut no-op). spawn_out separe pour eviter
+    // d'invalider les references de la boucle d'iteration sur enemies_.
+    std::vector<std::unique_ptr<Enemy>> spawn_out;
+    for (auto& enemy : enemies_) {
+        if (!enemy->is_alive() && !enemy->has_reached_exit()) {
+            enemy->on_death(enemies_, spawn_out);
+        }
+    }
+
     for (const auto& enemy : enemies_) {
         if (enemy->has_reached_exit()) {
             --lives_;
@@ -272,6 +282,15 @@ void Game::update(float delta) {
             }),
         enemies_.end()
     );
+
+    // Integration des splits apres erase : vivants, epargnes par remove_if.
+    // bind_enemy_sprites() leur attribue le sprite Regular sans frame-glitch.
+    if (!spawn_out.empty()) {
+        for (auto& s : spawn_out) {
+            enemies_.push_back(std::move(s));
+        }
+        bind_enemy_sprites();
+    }
 
     projectiles_.erase(
         std::remove_if(projectiles_.begin(), projectiles_.end(),

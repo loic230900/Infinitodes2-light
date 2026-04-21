@@ -41,7 +41,7 @@ void WaveManager::init_waves() {
     // vague 4
     waves_.push_back({
         {EnemyType::Fast,    scaled(3), 0.8f},
-        {EnemyType::Strong,  scaled(3), 1.2f},
+        {EnemyType::Strong,  scaled(2), 1.2f},  // reduit : chaque Strong genere 2 Regular au split
         {EnemyType::Armored, scaled(5), 1.0f},
         {EnemyType::Heli,    scaled(2), 1.0f}
     });

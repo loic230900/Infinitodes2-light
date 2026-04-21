@@ -301,3 +301,181 @@ TEST_CASE("Enemy : base_stats_of synchro avec instance fraiche") {
     CHECK(s.reward == r.reward());
     CHECK(s.flying == r.is_flying());
 }
+
+TEST_CASE("Enemy : heal plafonne a max_hp") {
+    auto path = make_test_path();
+    Regular enemy(path);
+
+    enemy.heal(50.0f);
+    CHECK(enemy.hp() == doctest::Approx(100.0f));
+
+    enemy.take_damage(30.0f);
+    enemy.heal(1000.0f);
+    CHECK(enemy.hp() == doctest::Approx(100.0f));
+}
+
+TEST_CASE("Enemy : heal ne ressuscite pas un mort") {
+    auto path = make_test_path();
+    Regular enemy(path);
+
+    enemy.take_damage(200.0f);
+    REQUIRE_FALSE(enemy.is_alive());
+    enemy.heal(50.0f);
+    CHECK(enemy.hp() == doctest::Approx(0.0f));
+    CHECK_FALSE(enemy.is_alive());
+}
+
+TEST_CASE("Enemy : on_death par defaut ne spawne rien ni n'affecte voisins") {
+    auto path = make_test_path();
+    std::vector<std::unique_ptr<Enemy>> enemies;
+    enemies.push_back(std::make_unique<Regular>(path));
+    enemies.push_back(std::make_unique<Fast>(path));
+
+    enemies[0]->take_damage(200.0f);
+    enemies[1]->take_damage(20.0f);
+    const float fast_hp_before = enemies[1]->hp();
+
+    std::vector<std::unique_ptr<Enemy>> spawn_out;
+    enemies[0]->on_death(enemies, spawn_out);
+
+    CHECK(spawn_out.empty());
+    CHECK(enemies[1]->hp() == doctest::Approx(fast_hp_before));
+}
+
+TEST_CASE("Enemy : Strong::on_death -> 2 Regular a la position courante") {
+    auto path = make_test_path();  // (0,0) -> (100,0) -> (200,0)
+    Strong strong(path);
+    strong.update(1.0f);  // speed 50 -> position (50, 0), waypoint 1
+    strong.take_damage(1000.0f);
+    REQUIRE_FALSE(strong.is_alive());
+
+    std::vector<std::unique_ptr<Enemy>> enemies;
+    std::vector<std::unique_ptr<Enemy>> spawn_out;
+    strong.on_death(enemies, spawn_out);
+
+    REQUIRE(spawn_out.size() == 2);
+    for (const auto& s : spawn_out) {
+        CHECK(s->type() == EnemyType::Regular);
+        CHECK(s->position().x == doctest::Approx(50.0f));
+        CHECK(s->position().y == doctest::Approx(0.0f));
+        CHECK(s->is_alive());
+        CHECK(s->hp() == doctest::Approx(100.0f));
+    }
+}
+
+TEST_CASE("Enemy : Strong split continue sur le path depuis le waypoint courant") {
+    // Strong avance 2.5s a 50 px/s = 125 px -> position (125,0), waypoint 2
+    auto path = make_test_path();
+    Strong strong(path);
+    strong.update(2.5f);
+    strong.take_damage(1000.0f);
+
+    std::vector<std::unique_ptr<Enemy>> enemies;
+    std::vector<std::unique_ptr<Enemy>> spawn_out;
+    strong.on_death(enemies, spawn_out);
+    REQUIRE(spawn_out.size() == 2);
+
+    // Regular speed 80. 0.1s -> 8 px -> (133, 0), toujours en route.
+    spawn_out[0]->update(0.1f);
+    CHECK(spawn_out[0]->position().x == doctest::Approx(133.0f));
+    CHECK_FALSE(spawn_out[0]->has_reached_exit());
+
+    // 1s -> 80 px depuis (133). (125 a 200 = 75), atteint (200,0) puis sortie.
+    spawn_out[0]->update(1.0f);
+    CHECK(spawn_out[0]->has_reached_exit());
+}
+
+TEST_CASE("Enemy : Armored regen son hp au fil du temps") {
+    auto path = make_test_path();
+    Armored armored(path);
+
+    armored.take_damage(80.0f);  // effectif 40 -> hp 140
+    REQUIRE(armored.hp() == doctest::Approx(140.0f));
+
+    armored.update(1.0f);  // regen 3 hp
+    CHECK(armored.hp() == doctest::Approx(143.0f));
+}
+
+TEST_CASE("Enemy : Armored regen plafonne a max_hp") {
+    auto path = make_test_path();
+    Armored armored(path);
+
+    armored.take_damage(10.0f);  // effectif 5 -> hp 175
+    armored.update(5.0f);        // regen 40 demandes, plafonne a 180
+    CHECK(armored.hp() == doctest::Approx(180.0f));
+}
+
+TEST_CASE("Enemy : Armored mort ne regen plus") {
+    auto path = make_test_path();
+    Armored armored(path);
+
+    armored.take_damage(400.0f);  // effectif 200 > 180 -> mort
+    REQUIRE_FALSE(armored.is_alive());
+    armored.update(1.0f);
+    CHECK(armored.hp() == doctest::Approx(0.0f));
+    CHECK_FALSE(armored.is_alive());
+}
+
+TEST_CASE("Enemy : Heli::on_death soigne Heli/Jet voisins") {
+    auto path = make_test_path();
+    std::vector<std::unique_ptr<Enemy>> enemies;
+    enemies.push_back(std::make_unique<Heli>(path));  // mourant
+    enemies.push_back(std::make_unique<Heli>(path));  // voisin Heli
+    enemies.push_back(std::make_unique<Jet>(path));   // voisin Jet
+
+    enemies[0]->take_damage(200.0f);  // mort
+    enemies[1]->take_damage(40.0f);   // hp 40
+    enemies[2]->take_damage(30.0f);   // hp 20
+
+    REQUIRE_FALSE(enemies[0]->is_alive());
+
+    std::vector<std::unique_ptr<Enemy>> spawn_out;
+    enemies[0]->on_death(enemies, spawn_out);
+
+    CHECK(enemies[1]->hp() == doctest::Approx(70.0f));   // 40 + 30
+    CHECK(enemies[2]->hp() == doctest::Approx(50.0f));   // 20 + 30, plafonne a max 50
+    CHECK(spawn_out.empty());
+}
+
+TEST_CASE("Enemy : Heli::on_death ignore les ennemis au sol") {
+    auto path = make_test_path();
+    std::vector<std::unique_ptr<Enemy>> enemies;
+    enemies.push_back(std::make_unique<Heli>(path));
+    enemies.push_back(std::make_unique<Regular>(path));
+
+    enemies[0]->take_damage(200.0f);
+    enemies[1]->take_damage(40.0f);
+    const float reg_hp_before = enemies[1]->hp();
+
+    std::vector<std::unique_ptr<Enemy>> spawn_out;
+    enemies[0]->on_death(enemies, spawn_out);
+
+    CHECK(enemies[1]->hp() == doctest::Approx(reg_hp_before));
+}
+
+TEST_CASE("Enemy : Heli::on_death ignore les voisins hors portee") {
+    // path long : Heli a 300 px du mourant, au-dela du rayon 150 px
+    const std::vector<Vec2> long_path = {
+        Vec2(0.0f, 0.0f), Vec2(500.0f, 0.0f), Vec2(1000.0f, 0.0f)
+    };
+    auto dying = std::make_unique<Heli>(long_path);
+    auto far   = std::make_unique<Heli>(long_path);
+
+    far->update(3.0f);    // speed 100, 3s -> 300 px
+    far->take_damage(40.0f);
+    const float far_hp_before = far->hp();
+
+    dying->take_damage(200.0f);
+    REQUIRE_FALSE(dying->is_alive());
+    REQUIRE(dying->position().distance_squared_to(far->position()) > 150.0f * 150.0f);
+
+    Heli* raw = dying.get();
+    std::vector<std::unique_ptr<Enemy>> enemies;
+    enemies.push_back(std::move(dying));
+    enemies.push_back(std::move(far));
+
+    std::vector<std::unique_ptr<Enemy>> spawn_out;
+    raw->on_death(enemies, spawn_out);
+
+    CHECK(enemies[1]->hp() == doctest::Approx(far_hp_before));
+}

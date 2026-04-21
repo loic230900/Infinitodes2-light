@@ -31,7 +31,7 @@ struct EnemyStats {
 /// @brief Classe de base pour tous les ennemis, gere deplacement, HP, et rendu
 class Enemy {
 public:
-        /// @brief Constructeur de base, appele par chaque type derive
+    /// @brief Constructeur primaire: spawn au debut du path (position = path.front(), waypoint = 0).
     /// @param type Identifiant du type d'ennemi
     /// @param max_hp Points de vie maximum
     /// @param speed Vitesse en pixels par seconde
@@ -39,7 +39,7 @@ public:
     /// @param flying true si l'ennemi vole (ignore les tours non-antiair)
     /// @param reward Argent gagne par le joueur quand cet ennemi meurt
     /// @param path Reference vers le chemin ordonne de waypoints
-    Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying, int reward, 
+    Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying, int reward,
         const std::vector<Vec2>& path);
 
     /// @brief Destructueur virtuel pour polymorphisme
@@ -49,16 +49,17 @@ public:
     Enemy(const Enemy&) = delete;
     Enemy& operator=(const Enemy&) = delete;
 
-    /// @brief Met a jour la position le long du chemin
-    /// @param delta Temps ecoule depuuis la dernier frame en secondes
-    void update(float delta);
+    /// @brief Met a jour la position le long du chemin.
+    ///        Virtual pour permettre aux types derives d'ajouter un effet
+    ///        continu (Armored: regen passive).
+    /// @param delta Temps ecoule depuis la derniere frame en secondes
+    virtual void update(float delta);
 
     /// @brief Dessine l'ennemi et sa barre de vie
-    /// @param renderer Le renderer SDL
     virtual void render(Renderer& renderer) const;
 
     // accesseurs
-    
+
     bool is_alive() const;
     bool has_reached_exit() const;
     Vec2 position() const;
@@ -68,40 +69,66 @@ public:
     float armor() const;
     bool is_flying() const;
     int reward() const;
- 
-    /// @brief Angle d'orientation du sprite en radians( 0 = vers la droite)
-    ///         suit la direction du waypoint courant se fige quand l ennemi
-    ///         atteint la sorti ou meurt
-    float facing_angle() const;
 
+    /// @brief Angle d'orientation du sprite en radians (0 = vers la droite)
+    float facing_angle() const;
 
     /// @brief Applique des degats en tenant compte de l'armure
     /// @param amount Degats bruts AVANT reduction
     void take_damage(float amount);
 
+    /// @brief Ajoute des HP a l'ennemi, plafonne a max_hp. No-op si mort
+    ///        (pas de reanimation). Symetrique de take_damage, utilise par
+    ///        Armored (regen passive) et Heli::on_death (aura de soin).
+    /// @param amount Quantite a soigner (doit etre positive)
+    void heal(float amount);
+
     /// @brief Applique un effet de ralentissement
-    /// @param factor Multiplicateur de vitesse (de 0 a 1)
+    /// @param factor Multiplicateur de vitesse (0 a 1)
     /// @param duration Duree en secondes
     /// @note Virtuel : Jet override en no-operation (immunite au Freezing).
     virtual void apply_slow(float factor, float duration);
 
-    /// @brief Stats de base d'un type d'ennemi sans instance prealable.
-    ///        Pendant symetrique de Tower::base_stats_of pour le bestiaire HUD.
-    ///        Les valeurs retournees doivent rester synchrones avec les
-    ///        constructeurs derives (Regular, Fast, Strong, Armored, Heli, Jet).
-    /// @param type Type a interroger
+    /// @brief Hook appele par Game::update sur chaque ennemi mort, avant
+    ///        l'erase. Permet a chaque type de declencher un effet de mort :
+    ///        - Strong split en 2 Regular (pousse dans spawn_out)
+    ///        - Heli soigne les voisins Heli/Jet (ecrit dans enemies)
+    ///        - Jet / Fast / Regular / Armored : no-op par defaut
+    /// @param enemies   Liste courante des ennemis (lecture + mutation non-
+    ///                  destructive). Ne PAS push_back ici pour eviter
+    ///                  l'invalidation des references.
+    /// @param spawn_out Reservoir pour les ennemis produits par l'effet de
+    ///                  mort ; Game::update les insere apres la boucle.
+    virtual void on_death(std::vector<std::unique_ptr<Enemy>>& enemies,
+                          std::vector<std::unique_ptr<Enemy>>& spawn_out);
+
+    /// @brief Stats de base d'un type sans instance prealable
     static EnemyStats base_stats_of(EnemyType type);
 
-    /// @brief Associe un sprite a l'ennemi. Non-possessive : plusieurs ennemis
-    ///        du meme type partagent la meme texture.
+    /// @brief Associe un sprite a l'ennemi. Non-possessive.
     void set_sprite(std::shared_ptr<Texture> sprite);
+
+protected:
+    /// @brief Ctor d'apparition en plein chemin. Usage : split (Strong ->
+    ///        2 Regular), respawn. start_waypoint doit etre l'indice du
+    ///        prochain waypoint a atteindre depuis start_pos.
+    Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying, int reward,
+          const std::vector<Vec2>& path, Vec2 start_pos, int start_waypoint);
+
+    /// @brief Reference vers le path suivi. Protected : expose aux derives
+    ///        pour forwarder a un ennemi spawne (Strong::on_death -> Regular).
+    const std::vector<Vec2>& path() const;
+
+    /// @brief Index du prochain waypoint a atteindre. Protected : meme raison
+    ///        que path(), partage avec les splits pour continuer le chemin.
+    int current_waypoint() const;
 
 private:
     EnemyType type_;
     float hp_;
     float max_hp_;
     float speed_;
-    float base_speed_; ///< vitesse originale, on la prend pour restaurer apres slow
+    float base_speed_;
     float armor_;
     bool flying_;
     int reward_;
@@ -110,21 +137,23 @@ private:
     int current_waypoint_ = 0;
     bool reached_exit_ = false;
 
-    const std::vector<Vec2>& path_; ///< ref vers le chemin de la map
-    std::shared_ptr<Texture> sprite_;   ///< nullable : fallback rectangle si nul
+    const std::vector<Vec2>& path_;
+    std::shared_ptr<Texture> sprite_;
 
-    // effet de ralentissement
-    float slow_factor_ = 1.0f;   ///< 1.0 = pas de slow
-    float slow_timer_ = 0.0f;    ///< temps restant du slow
+    float slow_factor_ = 1.0f;
+    float slow_timer_ = 0.0f;
 
-    //oreintation
-    float facing_angle_ = 0.0f;  ///< recalcule en fin d'update selon le waypoint
+    float facing_angle_ = 0.0f;
 };
 
 /// @brief Ennemi equilibre, stats de reference
 class Regular : public Enemy {
 public:
     explicit Regular(const std::vector<Vec2>& path);
+
+    /// @brief Ctor de split : apparait en plein chemin, continue le path
+    ///        a partir de start_waypoint. Utilise par Strong::on_death.
+    Regular(const std::vector<Vec2>& path, Vec2 start_pos, int start_waypoint);
 };
 
 /// @brief Ennemi rapide mais fragile
@@ -133,22 +162,34 @@ public:
     explicit Fast(const std::vector<Vec2>& path);
 };
 
-/// @brief Ennemi lent avec beaucoup de HP
+/// @brief Ennemi lent avec beaucoup de HP. A sa mort, se scinde en 2 Regular
+///        sur la position courante (split).
 class Strong : public Enemy {
 public:
     explicit Strong(const std::vector<Vec2>& path);
+
+    /// @brief Split : pousse 2 Regular sur (position, waypoint) courants.
+    void on_death(std::vector<std::unique_ptr<Enemy>>& enemies,
+                  std::vector<std::unique_ptr<Enemy>>& spawn_out) override;
 };
 
-/// @brief Ennemi avec forte reduction de degats
+/// @brief Ennemi a forte armure. Regenere passivement ses HP.
 class Armored : public Enemy {
 public:
     explicit Armored(const std::vector<Vec2>& path);
+
+    /// @brief Override : regen passive avant le deplacement, puis Enemy::update.
+    void update(float delta) override;
 };
 
-/// @brief Ennemi volant, moderement rapide
+/// @brief Ennemi volant moderement rapide. A sa mort, soigne les Heli/Jet voisins.
 class Heli : public Enemy {
 public:
     explicit Heli(const std::vector<Vec2>& path);
+
+    /// @brief Aura de soin : +30 HP aux Heli/Jet vivants a moins de 150 px.
+    void on_death(std::vector<std::unique_ptr<Enemy>>& enemies,
+                  std::vector<std::unique_ptr<Enemy>>& spawn_out) override;
 };
 
 /// @brief Ennemi volant tres rapide mais fragile, immune au Freezing
