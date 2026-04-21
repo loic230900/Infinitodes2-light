@@ -58,6 +58,12 @@ public:
     float armor() const;
     bool is_flying() const;
     int reward() const;
+ 
+    /// @brief Angle d'orientation du sprite en radians( 0 = vers la droite)
+    ///         suit la direction du waypoint courant se fige quand l ennemi
+    ///         atteint la sorti ou meurt
+    float facing_angle() const;
+
 
     /// @brief Applique des degats en tenant compte de l'armure
     /// @param amount Degats bruts AVANT reduction
@@ -92,6 +98,9 @@ private:
     // effet de ralentissement
     float slow_factor_ = 1.0f;   ///< 1.0 = pas de slow
     float slow_timer_ = 0.0f;    ///< temps restant du slow
+
+    //oreintation
+    float facing_angle_ = 0.0f;  ///< recalcule en fin d'update selon le waypoint
 };
 
 /// @brief Ennemi equilibre, stats de reference

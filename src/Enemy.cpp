@@ -3,6 +3,10 @@
 #include <SDL2/SDL.h>
 #include "Texture.hpp"
 
+namespace {
+    constexpr float PI = 3.14159265358979323846f;
+}
+
 //constructeur de base 
 
 Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying,
@@ -17,7 +21,13 @@ Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying
     , reward_(reward)
     , position_(path.front())
     , path_(path)
-{}
+{
+    // orientation initiale : direction vers le premier waypoint significatif
+    // (position_ == path[0] au depart, donc on saute a path[1])
+    if (path.size() >= 2) {
+        facing_angle_ = (path[1] - path[0]).angle();
+    }
+}
 
 // deplacement
 
@@ -56,6 +66,16 @@ void Enemy::update(float delta) {
     if (current_waypoint_ >= static_cast<int>(path_.size())) {
         reached_exit_ = true;
     }
+
+    // orientation : direction vers le waypoint courant en fin d'update
+    // (position_ et current_waypoint_ sont a jour apres le mouvement).
+    // Si sorti, on garde le dernier facing_angle_ (pas de div par zero).
+    if (!reached_exit_) {
+        const Vec2 direction = path_[current_waypoint_] - position_;
+        if (direction.length_squared() > 1e-6f) {
+            facing_angle_ = direction.angle();
+        }
+    }
 }
 
 //accesseurs
@@ -68,6 +88,7 @@ float Enemy::max_hp() const { return max_hp_; }
 float Enemy::armor() const { return armor_; }
 bool Enemy::is_flying() const { return flying_; }
 int Enemy::reward() const { return reward_; }
+float Enemy::facing_angle() const { return facing_angle_; }
 
 // interaction combat
 
@@ -95,8 +116,10 @@ void Enemy::render(Renderer& renderer) const {
     };
 
     if (sprite_) {
-        // pas de rotation: facing_angle_ viendra plus tard
-        SDL_RenderCopy(renderer.get(), sprite_->get(), nullptr, &rect);
+        const double angle_deg = static_cast<double>(facing_angle_) * 180.0 / PI;
+        SDL_RenderCopyEx(renderer.get(), sprite_->get(),
+                         nullptr, &rect,
+                         angle_deg, nullptr, SDL_FLIP_NONE);
     } else {
         switch (type_) {
             case EnemyType::Regular: SDL_SetRenderDrawColor(renderer.get(),   0, 200,   0, 255); break;

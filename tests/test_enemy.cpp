@@ -165,3 +165,52 @@ TEST_CASE("Enemy : reward par type") {
     CHECK(h.reward() == 15);
     CHECK(s.reward() > r.reward());
 }
+
+TEST_CASE("Enemy : orientation initiale horizontale depuis path") {
+    auto path = make_test_path();  // (0,0) -> (100,0) -> (200,0)
+    Regular enemy(path);
+
+    // direction initiale : (100,0) - (0,0) = (100,0), atan2(0,100) = 0
+    CHECK(enemy.facing_angle() == doctest::Approx(0.0f));
+}
+
+TEST_CASE("Enemy : orientation verticale vers le bas") {
+    const std::vector<Vec2> path = {Vec2(0.0f, 0.0f), Vec2(0.0f, 100.0f)};
+    Regular enemy(path);
+
+    // direction (0,100), atan2(100, 0) = +PI/2 (repere SDL, y vers le bas)
+    CHECK(enemy.facing_angle() == doctest::Approx(1.5707963f));
+}
+
+TEST_CASE("Enemy : orientation mise a jour au passage d'un waypoint") {
+    // L-path : droite puis bas
+    const std::vector<Vec2> path = {
+        Vec2(0.0f, 0.0f), Vec2(100.0f, 0.0f), Vec2(100.0f, 100.0f)
+    };
+    Fast enemy(path);  // speed = 150 px/s
+
+    // facing initial : horizontal droite (0 rad)
+    CHECK(enemy.facing_angle() == doctest::Approx(0.0f));
+
+    // 1s a 150 px/s : atteint (100,0) apres 100px, avance de 50 px vers (100,100)
+    // position finale (100,50), direction (0,50), atan2(50,0) = +PI/2
+    enemy.update(1.0f);
+
+    CHECK(enemy.position().x == doctest::Approx(100.0f));
+    CHECK(enemy.position().y == doctest::Approx(50.0f));
+    CHECK(enemy.facing_angle() == doctest::Approx(1.5707963f));
+}
+
+TEST_CASE("Enemy : orientation figee a la sortie") {
+    auto path = make_test_path();  // horizontal, 200px au total
+    Regular enemy(path);
+
+    enemy.update(5.0f);  // largement plus que necessaire
+    REQUIRE(enemy.has_reached_exit());
+
+    const float last_facing = enemy.facing_angle();
+
+    // update apres sortie : facing_angle_ ne doit plus bouger (early return)
+    enemy.update(1.0f);
+    CHECK(enemy.facing_angle() == doctest::Approx(last_facing));
+}
