@@ -84,8 +84,8 @@ private:
     static constexpr int WINDOW_WIDTH  = MAP_WIDTH  + HUD::SIDEBAR_W;
     static constexpr int WINDOW_HEIGHT = MAP_HEIGHT + HUD::TOPBAR_H + HUD::BOTTOMBAR_H;
 
-    static constexpr int STARTING_MONEY = 300;
-    static constexpr int STARTING_LIVES = 20;
+    static constexpr int STARTING_MONEY = 350;
+    static constexpr int STARTING_LIVES = 30;
     static constexpr const char* FONT_PATH             = "assets/fonts/DejaVuSans.ttf";
     static constexpr int         TOWER_LABEL_FONT_SIZE = 10;
 
