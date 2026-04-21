@@ -10,6 +10,7 @@
 
 class Renderer;
 class Game;
+class Texture;
 
 /// @brief Overlay argent/vies/vague + panneau spot + legende + boutons
 ///        contextuels (pose, upgrade, rejouer, niveau suivant).
@@ -44,10 +45,16 @@ private:
         ///        contenu relatif au bouton sans dupliquer le layout.
         SDL_Rect rect() const { return rect_; }
 
+        /// @brief Attache une icone a afficher a gauche du libelle.
+        ///        Non-proprietaire ; la duree de vie est garantie par l'appelant
+        ///        (cache sprite de Game). nullptr = pas d'icone.
+        void set_icon(const Texture* icon) { icon_ = icon; }
+
     private:
         SDL_Rect rect_ = {0, 0, 0, 0};
         std::string label_;
         std::function<void()> callback_;
+        const Texture* icon_ = nullptr; ///< nullable, non-proprietaire
     };
 
     void draw_panel      (Renderer&, SDL_Rect, SDL_Color) const;
@@ -59,6 +66,11 @@ private:
     void draw_right_panel (Renderer&, const Game&, Vec2 mouse, int win_w, int win_h) const;
     void draw_bottom_bar  (Renderer&,                          int win_w, int win_h) const;
     void draw_end_screen  (Renderer&, const Game&, Vec2 mouse, int win_w, int win_h) const;
+
+    /// @brief Bloc bestiaire: 6 lignes (icone + nom + PV/Vit),
+    ///        ancre en bas du panneau.
+    void draw_bestiary(Renderer&, const Game&,
+                       int panel_x, int panel_y, int panel_w, int panel_h) const;
 
     static constexpr int FONT_SIZE        = 14;
     static constexpr int FONT_SIZE_SMALL  = 11;

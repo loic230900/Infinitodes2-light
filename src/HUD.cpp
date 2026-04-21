@@ -4,6 +4,8 @@
 #include "Map.hpp"
 #include "Tower.hpp"
 #include "Wave.hpp"
+#include "Texture.hpp"
+#include "Enemy.hpp"
 
 #include <SDL2/SDL_ttf.h>
 #include <algorithm>
@@ -55,6 +57,19 @@ std::string tower_label(TowerType t) {
         case TowerType::Cannon:   return "Cannon";
         case TowerType::Freezing: return "Freezing";
         case TowerType::Antiair:  return "Antiair";
+    }
+    return "?";
+}
+
+// libelle d'un EnemyType pour l'affichage dans le bestiaire
+std::string enemy_label(EnemyType t) {
+    switch (t) {
+        case EnemyType::Regular: return "Regular";
+        case EnemyType::Fast:    return "Fast";
+        case EnemyType::Strong:  return "Strong";
+        case EnemyType::Armored: return "Armored";
+        case EnemyType::Heli:    return "Heli";
+        case EnemyType::Jet:     return "Jet";
     }
     return "?";
 }
@@ -126,13 +141,26 @@ void HUD::Button::render(Renderer& renderer, Font& font, bool hovered, bool enab
         COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, COLOR_BORDER.a);
     SDL_RenderDrawRect(renderer.get(), &rect_);
 
-    // texte: aligne a gauche, centre verticalement
+    // icone optionnelle 20x20 a gauche: pousse le texte a droite.
+    constexpr int ICON_SIZE    = 20;
+    constexpr int ICON_PADDING = 4;
+    int text_left = rect_.x + 6;
+    if (icon_) {
+        SDL_Rect dst{
+            rect_.x + ICON_PADDING,
+            rect_.y + (rect_.h - ICON_SIZE) / 2,
+            ICON_SIZE, ICON_SIZE
+        };
+        SDL_RenderCopy(renderer.get(), icon_->get(), nullptr, &dst);
+        text_left = dst.x + ICON_SIZE + ICON_PADDING;
+    }
+
+    // texte: aligne apres l'icone (ou a gauche si pas d'icone), centre verticalement
     int tw = 0, th = 0;
     TTF_SizeUTF8(font.get(), label_.c_str(), &tw, &th);
-    const int tx = rect_.x + 6;
     const int ty = rect_.y + (rect_.h - th) / 2;
     const SDL_Color text_color = enabled ? COLOR_TEXT : COLOR_DIM;
-    render_text(renderer, font.get(), label_, tx, ty, text_color);
+    render_text(renderer, font.get(), label_, text_left, ty, text_color);
 }
 
 //HUD principal
@@ -160,6 +188,7 @@ void HUD::bind(Game& game, int window_width, int window_height) {
         label << (i + 1) << ". " << tower_label(type) << " : " << Tower::cost_of(type) << " $";
         place_buttons_[i] = Button(rect, label.str(),
             [&game, type] { game.try_place_tower(type); });
+        place_buttons_[i].set_icon(game.tower_sprite(type));
     }
 
     // 4 stats + 2 lignes XP (kills + palier) => bouton pousse a 9*LH
@@ -317,6 +346,18 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
                    + static_cast<int>(place_buttons_.size())
                      * (BUTTON_H + BUTTON_SPACING) + PADDING;
 
+            // grande icone 48x48 centree horizontalement avant le texte
+            if (const Texture* icon = game.tower_sprite(ht)) {
+                constexpr int ICON_BIG = 48;
+                SDL_Rect dst{
+                    panel.x + (SIDEBAR_W - ICON_BIG) / 2,
+                    py,
+                    ICON_BIG, ICON_BIG
+                };
+                SDL_RenderCopy(renderer.get(), icon->get(), nullptr, &dst);
+                py += ICON_BIG + PADDING;
+            }
+
             draw_text(renderer, "Apercu : " + tower_label(ht),
                       x, py, COLOR_WARN);                                  py += LINE_HEIGHT;
             draw_text(renderer, "Degats : "     + fmt_int(hs.damage),
@@ -427,6 +468,60 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
         } else {
             draw_text(renderer, "Niveau max", x, y, COLOR_WARN);
         }
+    }
+
+    draw_bestiary(renderer, game, panel.x, panel.y, SIDEBAR_W, panel.h);
+}
+
+void HUD::draw_bestiary(Renderer& renderer, const Game& game,
+                        int panel_x, int panel_y,
+                        int panel_w, int panel_h) const {
+    constexpr std::array<EnemyType, 6> ORDER = {
+        EnemyType::Regular,
+        EnemyType::Fast,
+        EnemyType::Strong,
+        EnemyType::Armored,
+        EnemyType::Heli,
+        EnemyType::Jet,
+    };
+    constexpr int ICON_SIZE = 24;
+    constexpr int ROW_H     = ICON_SIZE + 4;
+
+    // bloc ancre en bas du panneau: toujours au meme endroit, jamais en conflit
+    // avec les boutons et stats au-dessus
+    const int block_h = LINE_HEIGHT + PADDING
+                      + static_cast<int>(ORDER.size()) * ROW_H;
+    const int y0 = panel_y + panel_h - block_h - PADDING;
+    const int x  = panel_x + PADDING;
+
+    draw_text(renderer, "Bestiaire :", x, y0, COLOR_WARN);
+
+    SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer.get(),
+        COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, COLOR_BORDER.a);
+    const int sep_y = y0 + LINE_HEIGHT + 1;
+    SDL_RenderDrawLine(renderer.get(),
+        panel_x + PADDING, sep_y, panel_x + panel_w - PADDING, sep_y);
+
+    int row_y = y0 + LINE_HEIGHT + PADDING;
+    for (const EnemyType type : ORDER) {
+        if (const Texture* icon = game.enemy_sprite(type)) {
+            SDL_Rect dst{x, row_y, ICON_SIZE, ICON_SIZE};
+            SDL_RenderCopy(renderer.get(), icon->get(), nullptr, &dst);
+        }
+
+        const EnemyStats es  = Enemy::base_stats_of(type);
+        const int        ty  = row_y + (ICON_SIZE - FONT_SIZE_SMALL) / 2;
+        const int        name_x  = x + ICON_SIZE + PADDING;
+        const int        stats_x = name_x + 54;
+
+        std::ostringstream stats_line;
+        stats_line << "PV " << fmt_int(es.hp) << "  " << fmt_int(es.speed) << "v";
+
+        draw_text_small(renderer, enemy_label(type), name_x,  ty, COLOR_TEXT);
+        draw_text_small(renderer, stats_line.str(),  stats_x, ty, COLOR_DIM);
+
+        row_y += ROW_H;
     }
 }
 

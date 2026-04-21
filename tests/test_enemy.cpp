@@ -239,3 +239,65 @@ TEST_CASE("Enemy : Heli reste ralenti par le Freezing") {
     // Heli speed = 100 px/s, ralenti a 10% -> 10 px apres 1s.
     CHECK(heli.position().y == doctest::Approx(10.0f));
 }
+
+// ── Tests base_stats_of (bestiaire HUD) ──────────────────────────────────────
+
+TEST_CASE("Enemy : base_stats_of Regular") {
+    const EnemyStats s = Enemy::base_stats_of(EnemyType::Regular);
+    CHECK(s.hp     == doctest::Approx(100.0f));
+    CHECK(s.speed  == doctest::Approx( 80.0f));
+    CHECK(s.reward == 10);
+    CHECK_FALSE(s.flying);
+}
+
+TEST_CASE("Enemy : base_stats_of Fast") {
+    const EnemyStats s = Enemy::base_stats_of(EnemyType::Fast);
+    CHECK(s.hp     == doctest::Approx( 60.0f));
+    CHECK(s.speed  == doctest::Approx(150.0f));
+    CHECK(s.reward == 12);
+    CHECK_FALSE(s.flying);
+}
+
+TEST_CASE("Enemy : base_stats_of Strong") {
+    const EnemyStats s = Enemy::base_stats_of(EnemyType::Strong);
+    CHECK(s.hp     == doctest::Approx(250.0f));
+    CHECK(s.speed  == doctest::Approx( 50.0f));
+    CHECK(s.reward == 25);
+    CHECK_FALSE(s.flying);
+}
+
+TEST_CASE("Enemy : base_stats_of Armored") {
+    const EnemyStats s = Enemy::base_stats_of(EnemyType::Armored);
+    CHECK(s.hp     == doctest::Approx(180.0f));
+    CHECK(s.speed  == doctest::Approx( 60.0f));
+    CHECK(s.reward == 20);
+    CHECK_FALSE(s.flying);
+}
+
+TEST_CASE("Enemy : base_stats_of Heli volant") {
+    const EnemyStats s = Enemy::base_stats_of(EnemyType::Heli);
+    CHECK(s.hp     == doctest::Approx( 80.0f));
+    CHECK(s.speed  == doctest::Approx(100.0f));
+    CHECK(s.reward == 15);
+    CHECK(s.flying);
+}
+
+TEST_CASE("Enemy : base_stats_of Jet volant") {
+    const EnemyStats s = Enemy::base_stats_of(EnemyType::Jet);
+    CHECK(s.hp     == doctest::Approx( 50.0f));
+    CHECK(s.speed  == doctest::Approx(200.0f));
+    CHECK(s.reward == 18);
+    CHECK(s.flying);
+}
+
+TEST_CASE("Enemy : base_stats_of synchro avec instance fraiche") {
+    // Garde-fou anti-drift : si un ctor derive diverge du switch base_stats_of,
+    // ce test casse en premier et indique precisement le type fautif.
+    auto path = make_test_path();
+    Regular r(path);
+
+    const EnemyStats s = Enemy::base_stats_of(EnemyType::Regular);
+    CHECK(s.hp     == doctest::Approx(r.max_hp()));
+    CHECK(s.reward == r.reward());
+    CHECK(s.flying == r.is_flying());
+}

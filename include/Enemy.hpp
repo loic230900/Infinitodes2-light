@@ -18,6 +18,16 @@ enum class EnemyType {
     Jet
 };
 
+/// @brief Stats observables d'un type d'ennemi: exposees a la HUD pour
+///        afficher le bestiaire sans instancier d'ennemi (pas de path dummy).
+///        Agregat sans invariants, retourne par valeur.
+struct EnemyStats {
+    float hp;     ///< HP maximum a l'apparition
+    float speed;  ///< vitesse de deplacement en px/s
+    int   reward; ///< argent credite au joueur a la mort
+    bool  flying; ///< vrai si l'ennemi est volant
+};
+
 /// @brief Classe de base pour tous les ennemis, gere deplacement, HP, et rendu
 class Enemy {
 public:
@@ -74,6 +84,13 @@ public:
     /// @param duration Duree en secondes
     /// @note Virtuel : Jet override en no-operation (immunite au Freezing).
     virtual void apply_slow(float factor, float duration);
+
+    /// @brief Stats de base d'un type d'ennemi sans instance prealable.
+    ///        Pendant symetrique de Tower::base_stats_of pour le bestiaire HUD.
+    ///        Les valeurs retournees doivent rester synchrones avec les
+    ///        constructeurs derives (Regular, Fast, Strong, Armored, Heli, Jet).
+    /// @param type Type a interroger
+    static EnemyStats base_stats_of(EnemyType type);
 
     /// @brief Associe un sprite a l'ennemi. Non-possessive : plusieurs ennemis
     ///        du meme type partagent la meme texture.

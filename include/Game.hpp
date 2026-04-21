@@ -48,6 +48,15 @@ public:
     /// @brief Phase de jeu : observee par la HUD pour commuter rendu et clics
     GameState state() const;
 
+    /// @brief Sprite cache pour un type de tour. Non-proprietaire : la
+    ///        duree de vie est garantie par tower_sprites_ (shared_ptr).
+    ///        Retourne nullptr si le type est absent du cache.
+    const Texture* tower_sprite(TowerType type) const;
+
+    /// @brief Sprite cache pour un type d'ennemi. Voir tower_sprite().
+    ///        Retourne nullptr si le type est absent du cache.
+    const Texture* enemy_sprite(EnemyType type) const;
+
     /// @brief Vrai si un niveau succede au niveau courant dans la liste fournie au ctor
     bool has_next_level() const;
 

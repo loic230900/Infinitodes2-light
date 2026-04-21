@@ -180,3 +180,17 @@ void Jet::apply_slow(float /*factor*/, float /*duration*/) {
 void Enemy::set_sprite(std::shared_ptr<Texture> sprite) {
     sprite_ = std::move(sprite);
 }
+
+// Stats de base par type: duplication assumee avec les ctors derives.
+// Tout changement de hp/speed/reward/flying doit etre repercute ici aussi
+EnemyStats Enemy::base_stats_of(EnemyType type) {
+    switch (type) {
+        case EnemyType::Regular: return {100.0f,  80.0f, 10, false};
+        case EnemyType::Fast:    return { 60.0f, 150.0f, 12, false};
+        case EnemyType::Strong:  return {250.0f,  50.0f, 25, false};
+        case EnemyType::Armored: return {180.0f,  60.0f, 20, false};
+        case EnemyType::Heli:    return { 80.0f, 100.0f, 15, true};
+        case EnemyType::Jet:     return { 50.0f, 200.0f, 18, true};
+    }
+    return {}; 
+}

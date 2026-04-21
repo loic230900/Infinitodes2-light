@@ -18,9 +18,9 @@ Game::Game(std::vector<std::string> level_paths)
 {
     assert(!level_paths_.empty() && "Game necessite au moins un niveau");
 
-    hud_.bind(*this, WINDOW_WIDTH, WINDOW_HEIGHT);
     tower_label_font_ = std::make_shared<Font>(FONT_PATH, TOWER_LABEL_FONT_SIZE);
-    load_sprites();
+    load_sprites();                               // sprites charges avant bind()
+    hud_.bind(*this, WINDOW_WIDTH, WINDOW_HEIGHT); // bind() voit les sprites pour les icones
     restart(0);
 
     std::cout << " Infinitode 2 " << std::endl;
@@ -297,6 +297,16 @@ const WaveManager& Game::wave_manager()   const { return *wave_manager_; }
 const std::vector<std::unique_ptr<Tower>>& Game::towers() const { return towers_; }
 Game::GameState    Game::state()          const { return state_; }
 bool               Game::has_next_level() const { return current_level_ + 1 < level_paths_.size(); }
+
+const Texture* Game::tower_sprite(TowerType type) const {
+    const auto it = tower_sprites_.find(type);
+    return (it == tower_sprites_.end()) ? nullptr : it->second.get();
+}
+
+const Texture* Game::enemy_sprite(EnemyType type) const {
+    const auto it = enemy_sprites_.find(type);
+    return (it == enemy_sprites_.end()) ? nullptr : it->second.get();
+}
 
 void Game::render() {
     renderer_.clear();
