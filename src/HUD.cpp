@@ -162,8 +162,8 @@ void HUD::bind(Game& game, int window_width, int window_height) {
             [&game, type] { game.try_place_tower(type); });
     }
 
-    // 4 stats (Deg/Por/Cad/Vit) + header + separator => bouton pousse 2 LH plus bas
-    const int upgrade_y = TOPBAR_H + PADDING + 7 * LINE_HEIGHT + PADDING;
+    // 4 stats + 2 lignes XP (kills + palier) => bouton pousse a 9*LH
+    const int upgrade_y = TOPBAR_H + PADDING + 9 * LINE_HEIGHT + PADDING;
     SDL_Rect up_rect{btn_x, upgrade_y, btn_w, BUTTON_H};
     upgrade_button_ = Button(up_rect, "U : upgrade",
         [&game] { game.try_upgrade_tower(); });
@@ -364,6 +364,49 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
         draw_stat("Vit. proj.", fmt_int(cur.projectile_speed),
                                 fmt_int(nx.projectile_speed),
                                 cur.projectile_speed != nx.projectile_speed);
+
+        // bloc XP : compteur kills + barre de progression + label prochain palier
+        {
+            const int   xp_cur = tower->xp();
+            const int   tier   = tower->current_tier();
+
+            std::ostringstream xp_line;
+            xp_line << "Kills : " << xp_cur;
+            draw_text(renderer, xp_line.str(), x, y, COLOR_DIM);
+
+            if (tier < Tower::MAX_TIER) {
+                const int next_seuil = Tower::XP_TIER_THRESHOLDS[tier];
+                const int prev_seuil = (tier == 0)
+                                       ? 0
+                                       : Tower::XP_TIER_THRESHOLDS[tier - 1];
+                const int   seg_total = next_seuil - prev_seuil;
+                const int   seg_done  = xp_cur - prev_seuil;
+                const float ratio     = static_cast<float>(seg_done)
+                                      / static_cast<float>(seg_total);
+
+                const int bar_x = panel.x + SIDEBAR_W - PADDING - 80;
+                const int bar_y = y + (LINE_HEIGHT - 6) / 2;
+                SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
+                SDL_SetRenderDrawColor(renderer.get(),
+                    COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, 200);
+                SDL_Rect bg{bar_x, bar_y, 80, 6};
+                SDL_RenderFillRect(renderer.get(), &bg);
+                SDL_SetRenderDrawColor(renderer.get(),
+                    COLOR_WARN.r, COLOR_WARN.g, COLOR_WARN.b, 220);
+                SDL_Rect fg{bar_x, bar_y, static_cast<int>(80.0f * ratio), 6};
+                SDL_RenderFillRect(renderer.get(), &fg);
+                y += LINE_HEIGHT;
+
+                std::ostringstream tier_line;
+                tier_line << "Palier " << (tier + 1) << " a " << next_seuil << " kills";
+                draw_text(renderer, tier_line.str(), x, y, COLOR_DIM);
+                y += LINE_HEIGHT;
+            } else {
+                y += LINE_HEIGHT;
+                draw_text(renderer, "Palier max", x, y, COLOR_WARN);
+                y += LINE_HEIGHT;
+            }
+        }
 
         if (upg) {
             const bool enabled = money >= tower->upgrade_cost();

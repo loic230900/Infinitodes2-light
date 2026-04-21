@@ -85,6 +85,11 @@ struct Vec2 {
         return std::atan2(y, x);
     }
 
+    /// @brief Produit scalaire avec un autre vecteur
+    constexpr float dot(Vec2 other) const {
+        return x * other.x + y * other.y;
+    }
+
 };
 
 /// @brief Multiplication scalaire commutative : scalar * vec

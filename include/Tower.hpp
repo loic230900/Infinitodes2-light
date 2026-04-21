@@ -3,6 +3,7 @@
 
 #include "Vec2.hpp"
 #include "Enemy.hpp"
+#include <array>
 #include <vector>
 #include <memory>
 
@@ -21,9 +22,9 @@ enum class TowerType {
 };
 
 /// @brief Stats observables d'une tour: exposees a la HUD pour l'affichage
-///         courant, la preview upgrade, et la comparaison avant placement,
-///         Agregat sans invariants
-struct TowerStats{
+///         courant, la preview upgrade, et la comparaison avant placement.
+///         Agregat sans invariants.
+struct TowerStats {
     float damage;
     float range;
     float attack_speed;     ///< tirs par seconde
@@ -57,7 +58,7 @@ public:
     /// @brief Met a jour la rotation, le cooldown, et declenche le tir
     /// @param delta Temps ecoule depuis la derniere frame en secondes
     /// @param enemies Ennemis vivants presents sur la carte
-    /// @param projectiles Liste des projectiles en vol, dans laquelle la tour pousse ses nouveaux tirs
+    /// @param projectiles Liste des projectiles en vol
     virtual void update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies,
                         std::vector<std::unique_ptr<Projectile>>& projectiles);
 
@@ -69,10 +70,11 @@ public:
     /// @param enemy Ennemi candidat
     virtual bool can_target(const Enemy& enemy) const;
 
-    /// @brief Construit le projectile emis par cette tour vers une cible
-    ///        Override par les dérivées pour des projectiles speciaux
+    /// @brief Construit le projectile emis par cette tour vers une cible.
+    ///        Non-const: passe this (mutable) au projectile pour que
+    ///        apply_impact puisse crediter l'XP via grant_xp (non-const).
     /// @param target Ennemi cible observe
-    virtual std::unique_ptr<Projectile> emit_projectile(Enemy* target) const;
+    virtual std::unique_ptr<Projectile> emit_projectile(Enemy* target);
 
     // accesseurs
 
@@ -82,105 +84,144 @@ public:
     float damage() const;
     int cost() const;
 
-    /// @brief Associe un sprite a la tour. Non-possessive: plusieurs tours
-    ///        peuvent partager la meme texture via le TextureManager.
+    /// @brief Associe un sprite a la tour. Non-possessive.
     void set_sprite(std::shared_ptr<Texture> sprite);
 
-    /// @brief Associe la police pour le label "Niv .X". Nullable : pas de texte si nulle.
-    ///        Partagee entre toutes les tours (meme shared_ptr depuis Game).
+    /// @brief Associe la police pour le label "Niv .X". Nullable.
     void set_font(std::shared_ptr<Font> font);
 
     /// @brief Fabrique une tour du type demande
-    /// @param type Type de tour a construire
-    /// @param position Centre de la tour en coordonnees pixel
     static std::unique_ptr<Tower> create(TowerType type, Vec2 position);
 
     /// @brief Cout de construction associe a un type (consultable sans instance)
-    /// @param type Type dont on veut le cout
     static int cost_of(TowerType type);
 
-    /// @brief Niveau maximum d'amelioration atteignable
+    /// @brief Niveau maximum d'amelioration atteignable par argent
     static constexpr int MAX_UPGRADE_LEVEL = 3;
 
-    /// @brief Vrai si la tour peut encore etre amelioree
+    /// @brief Nombre de paliers XP ; seuils cumules dans XP_TIER_THRESHOLDS.
+    ///        Public pour permettre a la HUD de tracer la barre de progression
+    ///        sans dupliquer les seuils.
+    static constexpr int MAX_TIER = 3;
+    static constexpr std::array<int, MAX_TIER> XP_TIER_THRESHOLDS = {4, 7, 10};
+
     bool can_upgrade() const;
-
-    /// @brief Niveau d'amelioration courant (0 a MAX_UPGRADE_LEVEL)
     int upgrade_level() const;
-
-    /// @brief Cout du prochain upgrade ; 0 si deja au niveau max
     int upgrade_cost() const;
-
-    /// @brief Applique un niveau d'amelioration : stats multipliees, niveau++
-    ///        Ne fait rien si la tour est deja au niveau max.
     void upgrade();
 
     /// @brief Snapshot des stats courantes (apres tous les upgrades appliques)
     TowerStats stats() const;
 
     /// @brief Stats qu'aurait la tour apres un upgrade supplementaire.
-    ///         Pas d'operation safe: retourne stats() si deja au niveau max,
-    ///         pas d'assert pour rester appelable sans pre-condition.
+    ///        No-op safe : retourne stats() si deja au niveau max.
     TowerStats next_level_stats() const;
 
     /// @brief Stats de base d'un type sans instance prealable
-    ///         (miroir de cost_of, utilise par la preview avant placement)
     static TowerStats base_stats_of(TowerType type);
+
+    /// @brief Cumul d'XP gagne par cette tour (1 XP = 1 kill credite)
+    int xp() const;
+
+    /// @brief Tier courant : 0 a MAX_TIER selon les seuils franchis
+    int current_tier() const;
+
+    /// @brief Kills restants avant le prochain palier ; 0 si deja au max
+    int xp_to_next_tier() const;
+
+    /// @brief Credite de l'XP a la tour et declenche apply_tier_bonus()
+    ///        autant de fois que de seuils franchis par cet appel.
+    /// @param amount Nombre de points d'XP (typiquement 1 par kill)
+    void grant_xp(int amount);
 
 protected:
     TowerType type_;
     Vec2 position_;
     float range_;
     float damage_;
-    float attack_speed_;      ///< tirs par seconde
-    float rotation_speed_;    ///< radians par seconde
-    float projectile_speed_;  ///< px/s, servira a l'etape Projectile
+    float attack_speed_;
+    float rotation_speed_;
+    float projectile_speed_;
     int cost_;
     int upgrade_level_ = 0;
+    int xp_            = 0;
 
-    float attack_cooldown_ = 0.0f;  ///< secondes restantes avant le prochain tir
-    float current_angle_ = 0.0f;    ///< orientation courante en radians
+    float attack_cooldown_ = 0.0f;
+    float current_angle_   = 0.0f;
 
-    std::shared_ptr<Texture> sprite_;   ///< nullable: fallback rectangle si nul
-    std::shared_ptr<Font>    font_;     ///< nullable: pas de label Niv si nul
+    std::shared_ptr<Texture> sprite_;
+    std::shared_ptr<Font>    font_;
 
-
-    // multiplicateurs appliques a chaque upgrade
+    // multiplicateurs appliques a chaque upgrade argent
     static constexpr float UPGRADE_DAMAGE_MULT       = 1.25f;
     static constexpr float UPGRADE_RANGE_MULT        = 1.15f;
     static constexpr float UPGRADE_ATTACK_SPEED_MULT = 1.10f;
+
+    /// @brief Bonus applique au passage d'un tier XP.
+    ///        La base applique un boost generique (damage *1.10, range *1.05).
+    ///        Les derivees chainenttower::apply_tier_bonus puis ajoutent leur
+    ///        specialisation comportementale.
+    /// @param tier Numero du tier nouvellement atteint (1..MAX_TIER)
+    virtual void apply_tier_bonus(int tier);
 };
 
-/// @brief Tour equilibree, stats de reference
+/// @brief Tour equilibree, stats de reference, pas de specialisation XP
 class Basic : public Tower {
 public:
     explicit Basic(Vec2 position);
+protected:
+    void apply_tier_bonus(int tier) override;
 };
 
-/// @brief Tour longue portee, cadence faible, gros degats
+/// @brief Tour longue portee, cadence faible, gros degats.
+///        Tier XP : projectile penetrant (traverse 1/2/3 ennemis supp.)
 class Sniper : public Tower {
 public:
     explicit Sniper(Vec2 position);
+    std::unique_ptr<Projectile> emit_projectile(Enemy* target) override;
+protected:
+    void apply_tier_bonus(int tier) override;
+private:
+    int penetration_ = 0;  ///< nb d'ennemis supp. traverses (0 = classique)
 };
 
-/// @brief Tour portee courte, gros degats
+/// @brief Tour portee courte, gros degats.
+///        Tier XP : splash AOE autour de la cible (rayon 30/50/70 px)
 class Cannon : public Tower {
 public:
     explicit Cannon(Vec2 position);
+    std::unique_ptr<Projectile> emit_projectile(Enemy* target) override;
+protected:
+    void apply_tier_bonus(int tier) override;
+private:
+    float aoe_radius_ = 0.0f;  ///< rayon de splash (0 = pas d'AOE)
 };
 
-/// @brief Tour qui ralentit les ennemis via un SlowProjectile
+/// @brief Tour qui ralentit les ennemis.
+///        Tier XP : slow_factor renforce a chaque palier
 class Freezing : public Tower {
 public:
     explicit Freezing(Vec2 position);
-    std::unique_ptr<Projectile> emit_projectile(Enemy* target) const override;
+    std::unique_ptr<Projectile> emit_projectile(Enemy* target) override;
+protected:
+    void apply_tier_bonus(int tier) override;
+private:
+    float slow_factor_   = 0.5f;
+    float slow_duration_ = 2.0f;
 };
 
-/// @brief Tour qui ne cible que les ennemis volants
+/// @brief Tour qui ne cible que les ennemis volants.
+///        Tier XP : multi-cible (2/3/4 cibles par cycle de tir)
 class Antiair : public Tower {
 public:
     explicit Antiair(Vec2 position);
     bool can_target(const Enemy& enemy) const override;
+    void update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies,
+                std::vector<std::unique_ptr<Projectile>>& projectiles) override;
+protected:
+    void apply_tier_bonus(int tier) override;
+private:
+    int max_targets_ = 1;  ///< cibles tirees par cycle de cooldown
 };
 
 #endif
