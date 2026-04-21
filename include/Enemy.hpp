@@ -69,10 +69,11 @@ public:
     /// @param amount Degats bruts AVANT reduction
     void take_damage(float amount);
 
-    /// @brief Applique un effet de ralentissemennt
-    /// @param factor Mulitplicateur de vitesses (de 0 a 1)
+    /// @brief Applique un effet de ralentissement
+    /// @param factor Multiplicateur de vitesse (de 0 a 1)
     /// @param duration Duree en secondes
-    void apply_slow(float factor, float duration);
+    /// @note Virtuel : Jet override en no-operation (immunite au Freezing).
+    virtual void apply_slow(float factor, float duration);
 
     /// @brief Associe un sprite a l'ennemi. Non-possessive : plusieurs ennemis
     ///        du meme type partagent la meme texture.
@@ -133,10 +134,13 @@ public:
     explicit Heli(const std::vector<Vec2>& path);
 };
 
-/// @brief Ennemi volant tres rapide mais fragile
+/// @brief Ennemi volant tres rapide mais fragile, immune au Freezing
 class Jet : public Enemy {
 public:
     explicit Jet(const std::vector<Vec2>& path);
+
+    /// @brief No-operation: le Jet ignore les ralentissements.
+    void apply_slow(float factor, float duration) override;
 };
 
 #endif

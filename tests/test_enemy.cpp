@@ -214,3 +214,28 @@ TEST_CASE("Enemy : orientation figee a la sortie") {
     enemy.update(1.0f);
     CHECK(enemy.facing_angle() == doctest::Approx(last_facing));
 }
+
+TEST_CASE("Enemy : Jet immune au Freezing") {
+    // Path vertical de 1000 px : largement assez pour que Jet (200 px/s)
+    // ne touche pas le bord en 1s, evite les conditions de bord de l'update.
+    const std::vector<Vec2> path = {Vec2(0.0f, 0.0f), Vec2(0.0f, 1000.0f)};
+    Jet jet(path);
+
+    // A 10% de vitesse, Jet aurait parcouru 20 px. A vitesse pleine : 200 px.
+    jet.apply_slow(0.1f, 2.0f);
+    jet.update(1.0f);
+
+    CHECK(jet.position().y == doctest::Approx(200.0f));
+}
+
+TEST_CASE("Enemy : Heli reste ralenti par le Freezing") {
+    // Garde-fou : l'immunite est propre au Jet, pas a tous les volants.
+    const std::vector<Vec2> path = {Vec2(0.0f, 0.0f), Vec2(0.0f, 1000.0f)};
+    Heli heli(path);
+
+    heli.apply_slow(0.1f, 2.0f);
+    heli.update(1.0f);
+
+    // Heli speed = 100 px/s, ralenti a 10% -> 10 px apres 1s.
+    CHECK(heli.position().y == doctest::Approx(10.0f));
+}

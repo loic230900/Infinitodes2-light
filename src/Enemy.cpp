@@ -172,6 +172,11 @@ Heli::Heli(const std::vector<Vec2>& path)
 Jet::Jet(const std::vector<Vec2>& path)
     : Enemy(EnemyType::Jet, 50.0f, 200.0f, 0.0f, true, 18, path) {}
 
+// Jet: immune au Freezing d apres wiki .
+// On absorbe l'appel sans toucher a slow_factor_ ni slow_timer_.
+void Jet::apply_slow(float /*factor*/, float /*duration*/) {
+}
+
 void Enemy::set_sprite(std::shared_ptr<Texture> sprite) {
     sprite_ = std::move(sprite);
 }
