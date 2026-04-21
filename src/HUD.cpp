@@ -2,6 +2,7 @@
 #include "Renderer.hpp"
 #include "Game.hpp"
 #include "Map.hpp"
+#include "Modifier.hpp"
 #include "Tower.hpp"
 #include "Wave.hpp"
 #include "Texture.hpp"
@@ -49,6 +50,13 @@ constexpr std::array<TowerType, 5> PLACE_ORDER = {
     TowerType::Antiair
 };
 
+// ordre d'affichage des 3 boutons de modificateur (aligne avec les raccourcis 6..8)
+constexpr std::array<ModifierType, 3> MODIFIER_ORDER = {
+    ModifierType::Damage,
+    ModifierType::Range,
+    ModifierType::AttackSpeed
+};
+
 // libelle d'un TowerType pour l'affichage
 std::string tower_label(TowerType t) {
     switch (t) {
@@ -57,6 +65,16 @@ std::string tower_label(TowerType t) {
         case TowerType::Cannon:   return "Cannon";
         case TowerType::Freezing: return "Freezing";
         case TowerType::Antiair:  return "Antiair";
+    }
+    return "?";
+}
+
+// libelle d'un ModifierType pour l'affichage dans le bloc modificateurs
+std::string modifier_label(ModifierType t) {
+    switch (t) {
+        case ModifierType::Damage:      return "Boost Degats";
+        case ModifierType::Range:       return "Boost Portee";
+        case ModifierType::AttackSpeed: return "Boost Cadence";
     }
     return "?";
 }
@@ -196,6 +214,25 @@ void HUD::bind(Game& game, int window_width, int window_height) {
     SDL_Rect up_rect{btn_x, upgrade_y, btn_w, BUTTON_H};
     upgrade_button_ = Button(up_rect, "U : upgrade",
         [&game] { game.try_upgrade_tower(); });
+
+    // boutons modificateurs: ancres juste au-dessus du bestiaire
+    const int panel_y      = TOPBAR_H;
+    const int panel_h      = window_height - TOPBAR_H - BOTTOMBAR_H;
+    const int bestiary_y0  = panel_y + panel_h - BESTIARY_BLOCK_H - PADDING;
+    const int mods_y_base  = bestiary_y0 - MODIFIER_BLOCK_H - PADDING;
+    for (std::size_t i = 0; i < MODIFIER_ORDER.size(); ++i) {
+        const ModifierType type = MODIFIER_ORDER[i];
+        SDL_Rect rect{
+            btn_x,
+            mods_y_base + LINE_HEIGHT + PADDING
+                + static_cast<int>(i) * (BUTTON_H + BUTTON_SPACING),
+            btn_w, BUTTON_H
+        };
+        std::ostringstream label;
+        label << (i + 6) << ". " << modifier_label(type);   // cout dessine dynamiquement
+        modifier_buttons_[i] = Button(rect, label.str(),
+            [&game, type] { game.try_start_placing_modifier(type); });
+    }
 
     // boutons d'ecran de fin: centres dans la zone de jeu (hors sidebar/bars).
     // taille plus genereuse que les boutons du panneau pour lisibilite.
@@ -346,18 +383,6 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
                    + static_cast<int>(place_buttons_.size())
                      * (BUTTON_H + BUTTON_SPACING) + PADDING;
 
-            // grande icone 48x48 centree horizontalement avant le texte
-            if (const Texture* icon = game.tower_sprite(ht)) {
-                constexpr int ICON_BIG = 48;
-                SDL_Rect dst{
-                    panel.x + (SIDEBAR_W - ICON_BIG) / 2,
-                    py,
-                    ICON_BIG, ICON_BIG
-                };
-                SDL_RenderCopy(renderer.get(), icon->get(), nullptr, &dst);
-                py += ICON_BIG + PADDING;
-            }
-
             draw_text(renderer, "Apercu : " + tower_label(ht),
                       x, py, COLOR_WARN);                                  py += LINE_HEIGHT;
             draw_text(renderer, "Degats : "     + fmt_int(hs.damage),
@@ -374,9 +399,9 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
         header << tower_label(tower->type()) << "  niv." << tower->upgrade_level();
         draw_text(renderer, header.str(), x, y, COLOR_TEXT); y += LINE_HEIGHT;
 
-        const TowerStats cur = tower->stats();
+        const TowerStats cur = tower->effective_stats();
         const bool       upg = tower->can_upgrade();
-        const TowerStats nx  = upg ? tower->next_level_stats() : cur;
+        const TowerStats nx  = upg ? tower->next_level_effective_stats() : cur;
 
         // colonne preview : "-> N" aligne a droite du panneau,
         // COLOR_WARN pour attirer l'oeil sur le gain apporte
@@ -405,6 +430,29 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
         draw_stat("Vit. proj.", fmt_int(cur.projectile_speed),
                                 fmt_int(nx.projectile_speed),
                                 cur.projectile_speed != nx.projectile_speed);
+
+        // (#4) boosts actifs : affiche les multiplicateurs modificateurs > 1
+        {
+            const TowerStats base = tower->stats();
+            const float dm = cur.damage       / base.damage;
+            const float rm = cur.range        / base.range;
+            const float am = cur.attack_speed / base.attack_speed;
+            if (dm > 1.001f || rm > 1.001f || am > 1.001f) {
+                auto fmt_mult = [](float m) {
+                    std::ostringstream o;
+                    o.precision(2);
+                    o << std::fixed << m;
+                    return o.str();
+                };
+                std::ostringstream line;
+                line << "Boosts :";
+                if (dm > 1.001f) line << "  D x" << fmt_mult(dm);
+                if (rm > 1.001f) line << "  P x" << fmt_mult(rm);
+                if (am > 1.001f) line << "  C x" << fmt_mult(am);
+                draw_text(renderer, line.str(), x, y, COLOR_MONEY);
+                y += LINE_HEIGHT;
+            }
+        }
 
         // bloc XP : compteur kills + barre de progression + label prochain palier
         {
@@ -470,6 +518,7 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
         }
     }
 
+    draw_modifier_block(renderer, game, mouse, panel.x, panel.y, SIDEBAR_W, panel.h);
     draw_bestiary(renderer, game, panel.x, panel.y, SIDEBAR_W, panel.h);
 }
 
@@ -525,12 +574,58 @@ void HUD::draw_bestiary(Renderer& renderer, const Game& game,
     }
 }
 
+void HUD::draw_modifier_block(Renderer& renderer, const Game& game, Vec2 mouse,
+                              int panel_x, int panel_y, int panel_w, int panel_h) const {
+    // meme ancrage que dans bind()
+    const int bestiary_y0 = panel_y + panel_h - BESTIARY_BLOCK_H - PADDING;
+    const int y0          = bestiary_y0 - MODIFIER_BLOCK_H - PADDING;
+    const int x           = panel_x + PADDING;
+
+    // header : indique le mode courant
+    const auto placing = game.placing_modifier();
+    if (placing.has_value()) {
+        draw_text(renderer,
+                  "Pose " + modifier_label(*placing) + " :",
+                  x, y0, COLOR_WARN);
+        draw_text_small(renderer, "(clic-droit: annule)",
+                        x, y0 + LINE_HEIGHT - 4, COLOR_DIM);
+    } else {
+        draw_text(renderer, "Modificateurs :", x, y0, COLOR_WARN);
+    }
+
+    SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer.get(),
+        COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, COLOR_BORDER.a);
+    const int sep_y = y0 + LINE_HEIGHT + 1;
+    SDL_RenderDrawLine(renderer.get(),
+        panel_x + PADDING, sep_y, panel_x + panel_w - PADDING, sep_y);
+
+    for (std::size_t i = 0; i < modifier_buttons_.size(); ++i) {
+        const Button&      btn     = modifier_buttons_[i];
+        const ModifierType type    = MODIFIER_ORDER[i];
+        const int          cost    = game.next_modifier_cost(type);
+        const bool         enabled = game.money() >= cost;
+        const bool         hovered = btn.contains(mouse);
+        btn.render(renderer, const_cast<Font&>(font_), hovered, enabled);
+
+        // cout progressif affiche a droite du bouton (comme upgrade_button_)
+        const SDL_Rect    r        = btn.rect();
+        const std::string cost_str = std::to_string(cost) + " $";
+        int cw = 0, ch = 0;
+        TTF_SizeUTF8(font_.get(), cost_str.c_str(), &cw, &ch);
+        draw_text(renderer, cost_str,
+                  r.x + r.w - 6 - cw,
+                  r.y + (r.h - ch) / 2,
+                  enabled ? COLOR_WARN : COLOR_DIM);
+    }
+}
+
 void HUD::draw_bottom_bar(Renderer& renderer, int win_w, int win_h) const {
     SDL_Rect bar{0, win_h - BOTTOMBAR_H, win_w, BOTTOMBAR_H};
     draw_panel(renderer, bar, COLOR_PANEL);
 
     const std::string legend =
-        "CLIC spot/bouton   FLECHES: spot   1-5: poser   U: upgrade   "
+        "CLIC spot/bouton   FLECHES: spot   1-5: poser   6-8: modificateur   U: upgrade   "
         "ENTREE: vague   ESPACE: pause   ECHAP: quitter";
     draw_text_small(renderer, legend,
                     PADDING, win_h - BOTTOMBAR_H + PADDING, COLOR_DIM);
@@ -596,6 +691,14 @@ bool HUD::handle_click(Vec2 mouse_pos, const Game& game) {
         } else if (next_level_button_.contains(mouse_pos)) {
             if (game.has_next_level()) next_level_button_.trigger();
         }
+        return true;
+    }
+
+    // boutons modificateurs : toujours accessibles, independants du spot selectionne
+    for (std::size_t i = 0; i < modifier_buttons_.size(); ++i) {
+        const Button& btn = modifier_buttons_[i];
+        if (!btn.contains(mouse_pos)) continue;
+        if (game.money() >= game.next_modifier_cost(MODIFIER_ORDER[i])) btn.trigger();
         return true;
     }
 

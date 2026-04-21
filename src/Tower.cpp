@@ -1,4 +1,5 @@
 #include "Tower.hpp"
+#include "Modifier.hpp"
 #include "Projectile.hpp"
 #include "Renderer.hpp"
 #include "Texture.hpp"
@@ -35,7 +36,8 @@ void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemi
         attack_cooldown_ -= delta;
     }
 
-    const float range_sq = range_ * range_;
+    const float eff_range    = range_ * mod_range_mult_;
+    const float range_sq     = eff_range * eff_range;
     auto it = std::find_if(enemies.begin(), enemies.end(),
         [this, range_sq](const std::unique_ptr<Enemy>& e) {
             if (!e->is_alive() || e->has_reached_exit()) return false;
@@ -62,9 +64,10 @@ void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemi
         current_angle_ += (diff > 0.0f ? max_step : -max_step);
     }
 
+    const float eff_attack_speed = attack_speed_ * mod_attack_speed_mult_;
     if (aligned && attack_cooldown_ <= 0.0f) {
         projectiles.push_back(emit_projectile(target));
-        attack_cooldown_ = 1.0f / attack_speed_;
+        attack_cooldown_ = 1.0f / eff_attack_speed;
     }
 }
 
@@ -165,7 +168,8 @@ int Tower::cost_of(TowerType type) {
 // emission du projectile par defaut
 
 std::unique_ptr<Projectile> Tower::emit_projectile(Enemy* target) {
-    return std::make_unique<Projectile>(position_, target, projectile_speed_, damage_, this);
+    const float eff_damage = damage_ * mod_damage_mult_;
+    return std::make_unique<Projectile>(position_, target, projectile_speed_, eff_damage, this);
 }
 
 // upgrade par argent
@@ -271,26 +275,29 @@ bool Antiair::can_target(const Enemy& enemy) const {
 // emit_projectile des derives : type concret selon le tier courant
 
 std::unique_ptr<Projectile> Sniper::emit_projectile(Enemy* target) {
+    const float eff_damage = damage_ * mod_damage_mult_;
     if (penetration_ > 0) {
         return std::make_unique<PenetrationProjectile>(
-            position_, target, projectile_speed_, damage_, penetration_, this);
+            position_, target, projectile_speed_, eff_damage, penetration_, this);
     }
     return std::make_unique<Projectile>(
-        position_, target, projectile_speed_, damage_, this);
+        position_, target, projectile_speed_, eff_damage, this);
 }
 
 std::unique_ptr<Projectile> Cannon::emit_projectile(Enemy* target) {
+    const float eff_damage = damage_ * mod_damage_mult_;
     if (aoe_radius_ > 0.0f) {
         return std::make_unique<AoeProjectile>(
-            position_, target, projectile_speed_, damage_, aoe_radius_, this);
+            position_, target, projectile_speed_, eff_damage, aoe_radius_, this);
     }
     return std::make_unique<Projectile>(
-        position_, target, projectile_speed_, damage_, this);
+        position_, target, projectile_speed_, eff_damage, this);
 }
 
 std::unique_ptr<Projectile> Freezing::emit_projectile(Enemy* target) {
+    const float eff_damage = damage_ * mod_damage_mult_;
     return std::make_unique<SlowProjectile>(
-        position_, target, projectile_speed_, damage_,
+        position_, target, projectile_speed_, eff_damage,
         slow_factor_, slow_duration_, this);
 }
 
@@ -317,6 +324,38 @@ void Freezing::apply_tier_bonus(int tier) {
     slow_factor_ *= 0.85f;   // 0.50 -> 0.42 -> 0.36 -> 0.31
 }
 
+// modificateurs
+
+void Tower::refresh_modifiers(const std::vector<std::unique_ptr<Modifier>>& modifiers) {
+    mod_damage_mult_       = 1.0f;
+    mod_range_mult_        = 1.0f;
+    mod_attack_speed_mult_ = 1.0f;
+    for (const auto& m : modifiers) {
+        if (m && m->affects(*this)) {
+            m->apply(mod_damage_mult_, mod_range_mult_, mod_attack_speed_mult_);
+        }
+    }
+}
+
+TowerStats Tower::effective_stats() const {
+    return {
+        damage_       * mod_damage_mult_,
+        range_        * mod_range_mult_,
+        attack_speed_ * mod_attack_speed_mult_,
+        projectile_speed_
+    };
+}
+
+TowerStats Tower::next_level_effective_stats() const {
+    if (!can_upgrade()) return effective_stats();
+    return {
+        damage_       * UPGRADE_DAMAGE_MULT       * mod_damage_mult_,
+        range_        * UPGRADE_RANGE_MULT        * mod_range_mult_,
+        attack_speed_ * UPGRADE_ATTACK_SPEED_MULT * mod_attack_speed_mult_,
+        projectile_speed_
+    };
+}
+
 void Antiair::apply_tier_bonus(int tier) {
     Tower::apply_tier_bonus(tier);
     ++max_targets_;   // tier 1 -> 2 cibles, tier 2 -> 3, tier 3 -> 4
@@ -332,7 +371,8 @@ void Antiair::update(float delta,
     }
 
     // collecte jusqu'a max_targets_ ennemis eligibles
-    const float range_sq = range_ * range_;
+    const float eff_range = range_ * mod_range_mult_;
+    const float range_sq  = eff_range * eff_range;
     std::vector<Enemy*> targets;
     targets.reserve(static_cast<std::size_t>(max_targets_));
     for (const auto& e : enemies) {
@@ -362,10 +402,11 @@ void Antiair::update(float delta,
     }
 
     // tir : un projectile par cible, cooldown unique pour le cycle entier
+    const float eff_attack_speed = attack_speed_ * mod_attack_speed_mult_;
     if (aligned && attack_cooldown_ <= 0.0f) {
         for (Enemy* t : targets) {
             projectiles.push_back(emit_projectile(t));
         }
-        attack_cooldown_ = 1.0f / attack_speed_;
+        attack_cooldown_ = 1.0f / eff_attack_speed;
     }
 }

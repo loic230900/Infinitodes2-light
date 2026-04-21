@@ -11,6 +11,7 @@ class Renderer;
 class Projectile;
 class Texture;
 class Font;
+class Modifier;
 
 /// @brief Types de tours du jeu
 enum class TowerType {
@@ -110,12 +111,23 @@ public:
     int upgrade_cost() const;
     void upgrade();
 
-    /// @brief Snapshot des stats courantes (apres tous les upgrades appliques)
+    /// @brief Snapshot des stats courantes (apres tous les upgrades appliques, sans modificateurs)
     TowerStats stats() const;
 
-    /// @brief Stats qu'aurait la tour apres un upgrade supplementaire.
+    /// @brief Stats qu'aurait la tour apres un upgrade supplementaire (sans modificateurs).
     ///        No-op safe : retourne stats() si deja au niveau max.
     TowerStats next_level_stats() const;
+
+    /// @brief Recalcule les multiplicateurs de modificateurs pour cette tour.
+    ///        Doit etre appele en debut de frame, avant update().
+    void refresh_modifiers(const std::vector<std::unique_ptr<Modifier>>& modifiers);
+
+    /// @brief Stats effectives avec modificateurs appliques.
+    TowerStats effective_stats() const;
+
+    /// @brief Stats effectives apres un upgrade supplementaire (avec modificateurs).
+    ///        No-op safe : retourne effective_stats() si deja au niveau max.
+    TowerStats next_level_effective_stats() const;
 
     /// @brief Stats de base d'un type sans instance prealable
     static TowerStats base_stats_of(TowerType type);
@@ -148,6 +160,11 @@ protected:
 
     float attack_cooldown_ = 0.0f;
     float current_angle_   = 0.0f;
+
+    // multiplicateurs appliques par les modificateurs adjacents ; remis a 1.0 a chaque refresh
+    float mod_damage_mult_       = 1.0f;
+    float mod_range_mult_        = 1.0f;
+    float mod_attack_speed_mult_ = 1.0f;
 
     std::shared_ptr<Texture> sprite_;
     std::shared_ptr<Font>    font_;

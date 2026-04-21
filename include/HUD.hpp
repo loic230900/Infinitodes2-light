@@ -2,6 +2,7 @@
 #define HUD_HPP
 
 #include "Font.hpp"
+#include "Modifier.hpp"
 #include "Vec2.hpp"
 #include <SDL2/SDL.h>
 #include <array>
@@ -72,6 +73,11 @@ private:
     void draw_bestiary(Renderer&, const Game&,
                        int panel_x, int panel_y, int panel_w, int panel_h) const;
 
+    /// @brief Bloc modificateurs: 3 boutons de placement,
+    ///        ancre juste au-dessus du bestiaire.
+    void draw_modifier_block(Renderer&, const Game&, Vec2 mouse,
+                             int panel_x, int panel_y, int panel_w, int panel_h) const;
+
     static constexpr int FONT_SIZE        = 14;
     static constexpr int FONT_SIZE_SMALL  = 11;
     static constexpr int FONT_SIZE_TITLE  = 32;
@@ -81,14 +87,23 @@ private:
     static constexpr int BUTTON_H         = 22;
     static constexpr int BUTTON_SPACING   =  4;
 
+    // hauteurs des blocs ancres en bas du panneau (utilises dans bind() et draw_*)
+    static constexpr int BESTIARY_ROWS    = 6;
+    static constexpr int BESTIARY_ROW_H   = 28;   // ICON_SIZE(24) + 4
+    static constexpr int BESTIARY_BLOCK_H = LINE_HEIGHT + PADDING + BESTIARY_ROWS * BESTIARY_ROW_H;
+    static constexpr int MODIFIER_BUTTONS = 3;
+    static constexpr int MODIFIER_BLOCK_H = LINE_HEIGHT + PADDING
+                                          + MODIFIER_BUTTONS * (BUTTON_H + BUTTON_SPACING);
+
     Font font_;
     Font small_font_;
     Font title_font_;
 
-    std::array<Button, 5> place_buttons_;
-    Button                upgrade_button_;
-    Button                restart_button_;
-    Button                next_level_button_;
+    std::array<Button, 5>              place_buttons_;
+    std::array<Button, MODIFIER_BUTTONS> modifier_buttons_;
+    Button                             upgrade_button_;
+    Button                             restart_button_;
+    Button                             next_level_button_;
 };
 
 #endif

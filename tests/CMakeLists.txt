@@ -5,22 +5,24 @@ set(TEST_SOURCES
     test_enemy.cpp
     test_wave.cpp
     test_tower.cpp
+    test_modifier.cpp
     test_projectile.cpp
     test_font.cpp
     test_input_handler.cpp
-    test_texture.cpp               
-    test_texture_manager.cpp       
+    test_texture.cpp
+    test_texture_manager.cpp
     ../src/Map.cpp
     ../src/Enemy.cpp
     ../src/Wave.cpp
     ../src/Tower.cpp
+    ../src/Modifier.cpp
     ../src/Projectile.cpp
     ../src/Renderer.cpp
     ../src/Window.cpp
     ../src/Font.cpp
     ../src/InputHandler.cpp
-    ../src/Texture.cpp             
-    ../src/TextureManager.cpp      
+    ../src/Texture.cpp
+    ../src/TextureManager.cpp
 )
 
 add_executable(tests ${TEST_SOURCES})

@@ -21,13 +21,14 @@ set(GAME_SOURCES
     src/Map.cpp
     src/Enemy.cpp
     src/Tower.cpp
+    src/Modifier.cpp
     src/Projectile.cpp
     src/Wave.cpp
     src/Game.cpp
     src/InputHandler.cpp
     src/Font.cpp
     src/HUD.cpp
-    src/Texture.cpp             
+    src/Texture.cpp
     src/TextureManager.cpp
 )
 

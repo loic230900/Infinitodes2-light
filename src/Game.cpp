@@ -29,6 +29,7 @@ Game::Game(std::vector<std::string> level_paths)
               << map_->tower_spots().size() << " emplacements tour)" << std::endl;
     std::cout << "FLECHES       : selection emplacement de tour" << std::endl;
     std::cout << "1-5           : poser Basic / Sniper / Cannon / Freezing / Antiair" << std::endl;
+    std::cout << "6-8           : modificateur Degats / Portee / Cadence (clic sur la carte)" << std::endl;
     std::cout << "ENTREE        : lancer la vague / sauter le delai" << std::endl;
     std::cout << "ESPACE        : play / pause" << std::endl;
     std::cout << "R / N         : rejouer / niveau suivant (ecran de fin)" << std::endl;
@@ -91,8 +92,15 @@ void Game::handle_input() {
     if (input_.mouse_clicked()) {
         const Vec2 mouse = input_.mouse_position();
         if (!hud_.handle_click(mouse, *this)) {
-            select_spot_at(mouse);
+            if (placing_modifier_.has_value()) {
+                try_place_modifier_at(mouse);
+            } else {
+                select_spot_at(mouse);
+            }
         }
+    }
+    if (input_.mouse_right_clicked()) {
+        cancel_placing_modifier();
     }
 
     if (input_.pressed(SDL_SCANCODE_1)) try_place_tower(TowerType::Basic);
@@ -100,6 +108,10 @@ void Game::handle_input() {
     if (input_.pressed(SDL_SCANCODE_3)) try_place_tower(TowerType::Cannon);
     if (input_.pressed(SDL_SCANCODE_4)) try_place_tower(TowerType::Freezing);
     if (input_.pressed(SDL_SCANCODE_5)) try_place_tower(TowerType::Antiair);
+
+    if (input_.pressed(SDL_SCANCODE_6)) try_start_placing_modifier(ModifierType::Damage);
+    if (input_.pressed(SDL_SCANCODE_7)) try_start_placing_modifier(ModifierType::Range);
+    if (input_.pressed(SDL_SCANCODE_8)) try_start_placing_modifier(ModifierType::AttackSpeed);
 
     if (input_.pressed(SDL_SCANCODE_U)) try_upgrade_tower();
 
@@ -201,6 +213,8 @@ void Game::restart(std::size_t level_index) {
     enemies_.clear();
     towers_.clear();
     projectiles_.clear();
+    modifiers_.clear();
+    placing_modifier_.reset();
 
     map_ = std::make_unique<Map>(level_paths_[level_index]);
     map_->set_sprites(grass_tile_, path_tile_, spot_tile_);
@@ -228,6 +242,11 @@ void Game::update(float delta) {
     for (auto& enemy : enemies_) {
         enemy->update(delta);
     }
+    // passe 1 : recalcule les multiplicateurs modificateurs avant le tir
+    for (auto& tower : towers_) {
+        tower->refresh_modifiers(modifiers_);
+    }
+    // passe 2 : mise a jour (ciblage + tir avec stats effectives)
     for (auto& tower : towers_) {
         tower->update(delta, enemies_, projectiles_);
     }
@@ -330,6 +349,33 @@ void Game::render() {
         SDL_RenderFillRect(renderer_.get(), &rect);
     }
 
+    for (const auto& modifier : modifiers_) modifier->render(renderer_);
+
+    // (#1 #2) apercu de placement : ghost carre + cercle de portee a la souris
+    if (placing_modifier_.has_value()) {
+        const Vec2 ms = input_.mouse_position();
+        const Vec2 ml{ms.x, ms.y - static_cast<float>(HUD::TOPBAR_H)};
+        if (ml.x >= 0.0f && ml.y >= 0.0f &&
+            ml.x < static_cast<float>(MAP_WIDTH) &&
+            ml.y < static_cast<float>(MAP_HEIGHT)) {
+            Modifier::draw_ghost        (renderer_, ml, *placing_modifier_);
+            Modifier::draw_radius_circle(renderer_, ml, *placing_modifier_);
+        }
+    }
+
+    // (#3) cercle de portee au survol d'un modificateur pose
+    {
+        const Vec2  ms      = input_.mouse_position();
+        const Vec2  ml{ms.x, ms.y - static_cast<float>(HUD::TOPBAR_H)};
+        const float half_sq = static_cast<float>(Modifier::SIZE * Modifier::SIZE) / 4.0f;
+        for (const auto& modifier : modifiers_) {
+            if (modifier->position().distance_squared_to(ml) <= half_sq) {
+                Modifier::draw_radius_circle(renderer_, modifier->position(), modifier->type());
+                break;
+            }
+        }
+    }
+
     for (const auto& tower      : towers_)      tower     ->render(renderer_);
     for (const auto& enemy      : enemies_)     enemy     ->render(renderer_);
     for (const auto& projectile : projectiles_) projectile->render(renderer_);
@@ -337,6 +383,97 @@ void Game::render() {
     SDL_RenderSetViewport(renderer_.get(), nullptr);
     hud_.render(renderer_, *this, input_.mouse_position());
     renderer_.present();
+}
+
+void Game::try_start_placing_modifier(ModifierType type) {
+    const int cost = next_modifier_cost(type);
+    if (money_ < cost) {
+        std::cout << "Pas assez d'argent (cout: " << cost
+                  << ", argent: " << money_ << ")" << std::endl;
+        return;
+    }
+    placing_modifier_ = type;
+    std::cout << "Mode placement modificateur. Clic sur la carte, clic-droit pour annuler."
+              << std::endl;
+}
+
+void Game::try_place_modifier_at(Vec2 screen_pos) {
+    if (!placing_modifier_.has_value()) return;
+    const ModifierType type = *placing_modifier_;
+    placing_modifier_.reset();
+
+    const float mx = screen_pos.x;
+    const float my = screen_pos.y - static_cast<float>(HUD::TOPBAR_H);
+    if (mx < 0.0f || my < 0.0f ||
+        mx >= static_cast<float>(MAP_WIDTH) ||
+        my >= static_cast<float>(MAP_HEIGHT)) return;
+
+    const Vec2 pos{mx, my};
+
+    // (#5) uniquement sur case herbe : chemin/spawn/exit/spot seraient confus
+    const auto [row, col] = map_->pixel_to_grid(pos);
+    if (map_->case_at(row, col) != CaseType::Empty) {
+        std::cout << "Case invalide : uniquement sur herbe" << std::endl;
+        return;
+    }
+
+    // pas de doublon visuel dans un rayon SIZE px
+    const float min_dist_sq = static_cast<float>(Modifier::SIZE * Modifier::SIZE);
+    const bool duplicate = std::any_of(modifiers_.begin(), modifiers_.end(),
+        [&pos, min_dist_sq](const std::unique_ptr<Modifier>& m) {
+            return m->position().distance_squared_to(pos) < min_dist_sq;
+        });
+    if (duplicate) {
+        std::cout << "Modificateur deja present ici" << std::endl;
+        return;
+    }
+
+    // (#6) cap de stacking : aucune tour dans RADIUS ne doit avoir
+    // >= 2 modificateurs du meme type qui l'affectent
+    constexpr int MAX_SAME_TYPE_PER_TOWER = 2;
+    const float radius_sq = Modifier::RADIUS * Modifier::RADIUS;
+    for (const auto& tower : towers_) {
+        if (tower->position().distance_squared_to(pos) > radius_sq) continue;
+        const int count = static_cast<int>(std::count_if(
+            modifiers_.begin(), modifiers_.end(),
+            [&tower, type](const std::unique_ptr<Modifier>& m) {
+                return m->type() == type && m->affects(*tower);
+            }));
+        if (count >= MAX_SAME_TYPE_PER_TOWER) {
+            std::cout << "Cap atteint : max " << MAX_SAME_TYPE_PER_TOWER
+                      << " boosts du meme type par tour" << std::endl;
+            return;
+        }
+    }
+
+    // (#7) cout progressif : N-ieme du meme type coute N * base
+    const int cost = next_modifier_cost(type);
+    if (money_ < cost) {
+        std::cout << "Pas assez d'argent" << std::endl;
+        return;
+    }
+
+    money_ -= cost;
+    modifiers_.push_back(Modifier::create(type, pos));
+    std::cout << "Modificateur place (" << cost << " $). Argent restant: "
+              << money_ << std::endl;
+}
+
+void Game::cancel_placing_modifier() {
+    if (placing_modifier_.has_value()) {
+        placing_modifier_.reset();
+        std::cout << "Placement annule" << std::endl;
+    }
+}
+
+std::optional<ModifierType> Game::placing_modifier() const { return placing_modifier_; }
+const std::vector<std::unique_ptr<Modifier>>& Game::modifiers() const { return modifiers_; }
+
+int Game::next_modifier_cost(ModifierType type) const {
+    const int already = static_cast<int>(std::count_if(
+        modifiers_.begin(), modifiers_.end(),
+        [type](const std::unique_ptr<Modifier>& m) { return m->type() == type; }));
+    return Modifier::cost_of(type) * (1 + already);
 }
 
 void Game::load_sprites() {

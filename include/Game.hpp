@@ -9,11 +9,13 @@
 #include "Wave.hpp"
 #include "Tower.hpp"
 #include "Projectile.hpp"
+#include "Modifier.hpp"
 #include "HUD.hpp"
 #include "TextureManager.hpp"
 #include "Font.hpp"
 #include <vector>
 #include <memory>
+#include <optional>
 #include <string>
 #include <cstddef>
 #include <unordered_map>
@@ -63,6 +65,27 @@ public:
     /// @brief Actions joueur (public : declenchables depuis clavier ou HUD)
     void try_place_tower(TowerType type);
     void try_upgrade_tower();
+
+    /// @brief Entre en mode placement de modificateur (argent verifie mais pas debite).
+    ///        No-operation si pas assez d'argent.
+    void try_start_placing_modifier(ModifierType type);
+
+    /// @brief Place le modificateur courant aux coordonnees ecran donnees.
+    ///        Quitte le mode placement dans tous les cas (valide ou non).
+    void try_place_modifier_at(Vec2 screen_pos);
+
+    /// @brief Annule le mode placement de modificateur.
+    void cancel_placing_modifier();
+
+    /// @brief Type de modificateur en cours de placement, vide sinon.
+    std::optional<ModifierType> placing_modifier() const;
+
+    /// @brief Liste des modificateurs poses sur la carte.
+    const std::vector<std::unique_ptr<Modifier>>& modifiers() const;
+
+    /// @brief Cout du prochain modificateur du type donne.
+    ///        Formule : cost_of(type) * (1 + nb_deja_poses_de_ce_type).
+    int next_modifier_cost(ModifierType type) const;
 
     /// @brief Recharge le niveau courant from scratch (argent, vies, entites)
     void try_restart_current();
@@ -115,6 +138,8 @@ private:
     std::vector<std::unique_ptr<Enemy>>      enemies_;
     std::vector<std::unique_ptr<Tower>>      towers_;
     std::vector<std::unique_ptr<Projectile>> projectiles_;
+    std::vector<std::unique_ptr<Modifier>>   modifiers_;
+    std::optional<ModifierType>              placing_modifier_;
     std::unordered_map<TowerType, std::shared_ptr<Texture>> tower_sprites_;
     std::unordered_map<EnemyType, std::shared_ptr<Texture>> enemy_sprites_;
 
