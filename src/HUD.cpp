@@ -81,6 +81,18 @@ void render_text(Renderer& renderer, TTF_Font* font,
     SDL_RenderCopy(renderer.get(), tex.get(), nullptr, &dst);
 }
 
+// formatage des stats: entier arrodni pour dmg/rng/proj_speed, 1 decimale pour attck_speed
+std::string fmt_int(float v) {
+    return std::to_string(static_cast<int>(v + 0.5f));
+}
+
+std::string fmt_rate(float v) {
+    std::ostringstream o;
+    o.precision(1);
+    o << std::fixed << v;
+    return o.str();
+}
+
 } // namespace
 
 //HUD button
@@ -145,12 +157,13 @@ void HUD::bind(Game& game, int window_width, int window_height) {
             btn_w, BUTTON_H
         };
         std::ostringstream label;
-        label << (i + 1) << ". " << tower_label(type) << " : " << Tower::cost_of(type);
+        label << (i + 1) << ". " << tower_label(type) << " : " << Tower::cost_of(type) << " $";
         place_buttons_[i] = Button(rect, label.str(),
             [&game, type] { game.try_place_tower(type); });
     }
 
-    const int upgrade_y = TOPBAR_H + PADDING + 5 * LINE_HEIGHT + PADDING;
+    // 4 stats (Deg/Por/Cad/Vit) + header + separator => bouton pousse 2 LH plus bas
+    const int upgrade_y = TOPBAR_H + PADDING + 7 * LINE_HEIGHT + PADDING;
     SDL_Rect up_rect{btn_x, upgrade_y, btn_w, BUTTON_H};
     upgrade_button_ = Button(up_rect, "U : upgrade",
         [&game] { game.try_upgrade_tower(); });
@@ -223,7 +236,7 @@ void HUD::draw_top_bar(Renderer& renderer, const Game& game, int win_w) const {
 
     const SDL_Color lives_color = (game.lives() <= LIVES_LOW_THRESHOLD)
                                   ? COLOR_LIVES_LOW : COLOR_TEXT;
-    draw_labeled("Argent : ", std::to_string(game.money()), COLOR_MONEY);
+    draw_labeled("Argent : ", std::to_string(game.money()) + " $", COLOR_MONEY);
     draw_labeled("   Vies : ", std::to_string(game.lives()), lives_color);
 
     // etat de la vague, centre-droite
@@ -279,7 +292,6 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
 
     if (tower == nullptr) {
         draw_text(renderer, "Vide - couts :", x, y, COLOR_DIM);
-        // y non utilise ensuite: les boutons ont leur position fixee dans bind()
 
         for (std::size_t i = 0; i < place_buttons_.size(); ++i) {
             const Button& btn     = place_buttons_[i];
@@ -287,29 +299,90 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
             const bool    hovered = btn.contains(mouse);
             btn.render(renderer, const_cast<Font&>(font_), hovered, enabled);
         }
-    } else {
-    std::ostringstream header;
-    header << tower_label(tower->type()) << "  niv." << tower->upgrade_level();
-    draw_text(renderer, header.str(), x, y, COLOR_TEXT); y += LINE_HEIGHT;
 
-    std::ostringstream dmg, rng;
-    dmg << "Degats : " << static_cast<int>(tower->damage() + 0.5f);
-    rng << "Portee : " << static_cast<int>(tower->range()  + 0.5f);
-    draw_text(renderer, dmg.str(), x, y, COLOR_DIM); y += LINE_HEIGHT;
-    draw_text(renderer, rng.str(), x, y, COLOR_DIM); y += LINE_HEIGHT;
+        // preview des stats du type survole, sous les boutons.
+        // Apparait uniquement au hover pour ne pas bruiter quand la
+        // souris n'est nulle part.
+        const auto hovered_it = std::find_if(place_buttons_.begin(), place_buttons_.end(),
+            [mouse](const Button& b) { return b.contains(mouse); });
+        if (hovered_it != place_buttons_.end()) {
+            const std::size_t hi = static_cast<std::size_t>(
+                std::distance(place_buttons_.begin(), hovered_it));
+            const TowerType   ht = PLACE_ORDER[hi];
+            const TowerStats  hs = Tower::base_stats_of(ht);
 
-    if (tower->can_upgrade()) {
-        const bool enabled = money >= tower->upgrade_cost();
-        const bool hovered = upgrade_button_.contains(mouse);
-        upgrade_button_.render(renderer, const_cast<Font&>(font_), hovered, enabled);
-        // indique le cout a droite du libelle "U : upgrade"
-        std::ostringstream cost;
-        cost << "(" << tower->upgrade_cost() << ")";
-        draw_text(renderer, cost.str(),
-                  x + SIDEBAR_W - 2 * PADDING - 60, y + 2,
-                  enabled ? COLOR_WARN : COLOR_DIM);
+            // y-base = juste sous les 5 boutons de pose, aligne avec
+            // les positions figees dans bind()
+            int py = TOPBAR_H + PADDING + 3 * LINE_HEIGHT
+                   + static_cast<int>(place_buttons_.size())
+                     * (BUTTON_H + BUTTON_SPACING) + PADDING;
+
+            draw_text(renderer, "Apercu : " + tower_label(ht),
+                      x, py, COLOR_WARN);                                  py += LINE_HEIGHT;
+            draw_text(renderer, "Degats : "     + fmt_int(hs.damage),
+                      x, py, COLOR_DIM);                                   py += LINE_HEIGHT;
+            draw_text(renderer, "Portee : "     + fmt_int(hs.range),
+                      x, py, COLOR_DIM);                                   py += LINE_HEIGHT;
+            draw_text(renderer, "Cadence : "    + fmt_rate(hs.attack_speed) + "/s",
+                      x, py, COLOR_DIM);                                   py += LINE_HEIGHT;
+            draw_text(renderer, "Vit. proj. : " + fmt_int(hs.projectile_speed),
+                      x, py, COLOR_DIM);
+        }
     } else {
-        draw_text(renderer, "niveau max", x, y, COLOR_WARN);
+        std::ostringstream header;
+        header << tower_label(tower->type()) << "  niv." << tower->upgrade_level();
+        draw_text(renderer, header.str(), x, y, COLOR_TEXT); y += LINE_HEIGHT;
+
+        const TowerStats cur = tower->stats();
+        const bool       upg = tower->can_upgrade();
+        const TowerStats nx  = upg ? tower->next_level_stats() : cur;
+
+        // colonne preview : "-> N" aligne a droite du panneau,
+        // COLOR_WARN pour attirer l'oeil sur le gain apporte
+        const int preview_x = panel.x + SIDEBAR_W - PADDING - 70;
+
+        auto draw_stat = [&](const std::string& label,
+                             const std::string& cur_val,
+                             const std::string& nx_val,
+                             bool changed) {
+            draw_text(renderer, label + " : " + cur_val, x, y, COLOR_DIM);
+            if (upg && changed) {
+                draw_text(renderer, "-> " + nx_val, preview_x, y, COLOR_WARN);
+            }
+            y += LINE_HEIGHT;
+        };
+
+        draw_stat("Degats",     fmt_int(cur.damage),
+                                fmt_int(nx.damage),
+                                cur.damage != nx.damage);
+        draw_stat("Portee",     fmt_int(cur.range),
+                                fmt_int(nx.range),
+                                cur.range != nx.range);
+        draw_stat("Cadence",    fmt_rate(cur.attack_speed) + "/s",
+                                fmt_rate(nx.attack_speed) + "/s",
+                                cur.attack_speed != nx.attack_speed);
+        draw_stat("Vit. proj.", fmt_int(cur.projectile_speed),
+                                fmt_int(nx.projectile_speed),
+                                cur.projectile_speed != nx.projectile_speed);
+
+        if (upg) {
+            const bool enabled = money >= tower->upgrade_cost();
+            const bool hovered = upgrade_button_.contains(mouse);
+            upgrade_button_.render(renderer, const_cast<Font&>(font_), hovered, enabled);
+
+            // cout a droite dans le rect du bouton, centre verticalement.
+            // Superpose le rendu standard : libelle a gauche en TEXT/DIM,
+            // cout en WARN/DIM selon si le joueur peut se le permettre.
+            const SDL_Rect ub = upgrade_button_.rect();
+            const std::string cost_str = std::to_string(tower->upgrade_cost()) + " $";
+            int cw = 0, ch = 0;
+            TTF_SizeUTF8(font_.get(), cost_str.c_str(), &cw, &ch);
+            draw_text(renderer, cost_str,
+                      ub.x + ub.w - 6 - cw,
+                      ub.y + (ub.h - ch) / 2,
+                      enabled ? COLOR_WARN : COLOR_DIM);
+        } else {
+            draw_text(renderer, "Niveau max", x, y, COLOR_WARN);
         }
     }
 }

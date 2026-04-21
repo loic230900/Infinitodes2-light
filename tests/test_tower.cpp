@@ -211,3 +211,65 @@ TEST_CASE("Tower : upgrade polymorphe sur tous les types") {
     CHECK(sniper->range() > r);
     CHECK(sniper->upgrade_level() == 1);
 }
+
+TEST_CASE("Tower : stats() reflete l'etat interne courant") {
+    Basic b({0.0f, 0.0f});
+    const TowerStats s = b.stats();
+    CHECK(s.damage           == doctest::Approx(b.damage()));
+    CHECK(s.range            == doctest::Approx(b.range()));
+    CHECK(s.attack_speed     == doctest::Approx(1.0f));
+    CHECK(s.projectile_speed == doctest::Approx(300.0f));
+}
+
+TEST_CASE("Tower : stats() suit chaque upgrade applique") {
+    Basic b({0.0f, 0.0f});
+    const TowerStats s0 = b.stats();
+
+    b.upgrade();
+    const TowerStats s1 = b.stats();
+
+    CHECK(s1.damage       > s0.damage);
+    CHECK(s1.range        > s0.range);
+    CHECK(s1.attack_speed > s0.attack_speed);
+    CHECK(s1.projectile_speed == doctest::Approx(s0.projectile_speed));
+}
+
+TEST_CASE("Tower : next_level_stats() applique les multiplicateurs virtuellement") {
+    Basic b({0.0f, 0.0f});
+    const TowerStats cur = b.stats();
+    const TowerStats nx  = b.next_level_stats();
+
+    CHECK(nx.damage           == doctest::Approx(cur.damage       * 1.25f));
+    CHECK(nx.range            == doctest::Approx(cur.range        * 1.15f));
+    CHECK(nx.attack_speed     == doctest::Approx(cur.attack_speed * 1.10f));
+    CHECK(nx.projectile_speed == doctest::Approx(cur.projectile_speed));
+
+    // la tour n'est pas mutee: l'appel est purement const
+    CHECK(b.stats().damage == doctest::Approx(cur.damage));
+    CHECK(b.upgrade_level() == 0);
+}
+
+TEST_CASE("Tower : next_level_stats() au niveau max retourne stats() sans crash") {
+    Basic b({0.0f, 0.0f});
+    while (b.can_upgrade()) b.upgrade();
+    REQUIRE(b.upgrade_level() == Tower::MAX_UPGRADE_LEVEL);
+
+    const TowerStats cur = b.stats();
+    const TowerStats nx  = b.next_level_stats();
+
+    CHECK(nx.damage           == doctest::Approx(cur.damage));
+    CHECK(nx.range            == doctest::Approx(cur.range));
+    CHECK(nx.attack_speed     == doctest::Approx(cur.attack_speed));
+    CHECK(nx.projectile_speed == doctest::Approx(cur.projectile_speed));
+}
+
+TEST_CASE("Tower : base_stats_of coherent avec une instance fraiche") {
+    const TowerStats via_static   = Tower::base_stats_of(TowerType::Sniper);
+    Sniper fresh({0.0f, 0.0f});
+    const TowerStats via_instance = fresh.stats();
+
+    CHECK(via_static.damage           == doctest::Approx(via_instance.damage));
+    CHECK(via_static.range            == doctest::Approx(via_instance.range));
+    CHECK(via_static.attack_speed     == doctest::Approx(via_instance.attack_speed));
+    CHECK(via_static.projectile_speed == doctest::Approx(via_instance.projectile_speed));
+}

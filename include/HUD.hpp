@@ -40,6 +40,10 @@ private:
         void trigger() const;
         void render(Renderer& renderer, Font& font, bool hovered, bool enabled) const;
 
+        /// @brief Expose le rect fige en bind() pour positionner du
+        ///        contenu relatif au bouton sans dupliquer le layout.
+        SDL_Rect rect() const { return rect_; }
+
     private:
         SDL_Rect rect_ = {0, 0, 0, 0};
         std::string label_;

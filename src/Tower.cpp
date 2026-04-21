@@ -249,3 +249,25 @@ void Tower::set_font(std::shared_ptr<Font> font) {
     font_ = std::move(font);
 }
 
+//stats: snapshot courant et preview d'upgrade
+
+TowerStats Tower::stats() const {
+    return {damage_, range_, attack_speed_, projectile_speed_};
+}
+
+TowerStats Tower::next_level_stats() const{
+    if (!can_upgrade()) return stats();
+    return {
+        damage_ * UPGRADE_DAMAGE_MULT,
+        range_ * UPGRADE_RANGE_MULT,
+        attack_speed_ * UPGRADE_ATTACK_SPEED_MULT,
+        projectile_speed_  //non affecte pour l'instant
+    };
+}
+
+TowerStats Tower::base_stats_of(TowerType type) {
+    //passe parla fabrique: evite de dupliquer les constantes des 
+    //functors derives. L'unique_ptr temporaire est detruit en fin
+    // d'expression, TowerStats retourne par valeur 
+    return create(type, {0.0f,0.0f})->stats();
+}

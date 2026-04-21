@@ -20,6 +20,17 @@ enum class TowerType {
     Antiair
 };
 
+/// @brief Stats observables d'une tour: exposees a la HUD pour l'affichage
+///         courant, la preview upgrade, et la comparaison avant placement,
+///         Agregat sans invariants
+struct TowerStats{
+    float damage;
+    float range;
+    float attack_speed;     ///< tirs par seconde
+    float projectile_speed; ///< px/s
+};
+
+
 /// @brief Classe de base pour toutes les tours : stats, ciblage, rotation, rendu
 class Tower {
 public:
@@ -104,6 +115,17 @@ public:
     ///        Ne fait rien si la tour est deja au niveau max.
     void upgrade();
 
+    /// @brief Snapshot des stats courantes (apres tous les upgrades appliques)
+    TowerStats stats() const;
+
+    /// @brief Stats qu'aurait la tour apres un upgrade supplementaire.
+    ///         Pas d'operation safe: retourne stats() si deja au niveau max,
+    ///         pas d'assert pour rester appelable sans pre-condition.
+    TowerStats next_level_stats() const;
+
+    /// @brief Stats de base d'un type sans instance prealable
+    ///         (miroir de cost_of, utilise par la preview avant placement)
+    static TowerStats base_stats_of(TowerType type);
 
 protected:
     TowerType type_;
