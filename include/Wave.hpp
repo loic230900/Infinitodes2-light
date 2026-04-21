@@ -13,9 +13,8 @@ struct SpawnEntry {
     float interval;     ///< secondes entre chaque spawn (utilise pour la moyenne)
 };
 
-/// @brief Gere la progression des vagues et le spawn des ennemis
-/// premiere vague manuelle -> spawn -> carte se vide -> countdown -> spawn
-/// Le joueur peut appuyer sur Entree pour lancer / sauter le countdown
+/// @brief Gere la progression des vagues et le spawn des ennemis.
+///        Route chaque ennemi sur le path adapte a son type (volant vs terrestre).
 class WaveManager {
 public:
     /// @brief Constructeur avec mise a l'echelle selon la difficulte de la carte
@@ -32,10 +31,12 @@ public:
     /// @brief Le joueur lance la vague (premiere) ou saute le countdown (suivantes)
     void call_next_wave();
 
-    /// @brief Met a jour le countdown et le spawn des ennemis
+    /// @brief Met a jour le countdown et le spawn des ennemis.
+    /// @param delta  Temps ecoule en secondes
+    /// @param paths  paths[0] = principal (terrestres), paths[1] (si present) = volants
     void update(float delta,
                 std::vector<std::unique_ptr<Enemy>>& enemies,
-                const std::vector<Vec2>& path);
+                const std::vector<std::vector<Vec2>>& paths);
 
     bool spawning() const;
     bool counting_down() const;
@@ -44,6 +45,15 @@ public:
     int total_waves() const;
     bool all_waves_spawned() const;
 
+    /// @brief Choisit le path adequat pour un type d'ennemi donne.
+    ///        Volants (Heli, Jet) -> paths[1] si disponible, sinon paths[0].
+    ///        Terrestres -> toujours paths[0].
+    /// @param type  Type de l'ennemi a router
+    /// @param paths Paths de la carte (au moins un element)
+    /// @return Reference vers le path a utiliser (duree de vie : celle de paths)
+    static const std::vector<Vec2>& route_for(EnemyType type,
+                                              const std::vector<std::vector<Vec2>>& paths);
+
 private:
     void start_wave();
 
@@ -51,7 +61,7 @@ private:
     void build_spawn_queue();
 
     static std::unique_ptr<Enemy> create_enemy(EnemyType type,
-                                               const std::vector<Vec2>& path);
+                                               const std::vector<std::vector<Vec2>>& paths);
     void init_waves();
 
     static constexpr float COUNTDOWN_DURATION = 5.0f;
@@ -61,7 +71,6 @@ private:
     std::vector<std::vector<SpawnEntry>> waves_;
     int current_wave_ = -1;
 
-    // queue de spawn melangee pour la vague en cours
     std::vector<EnemyType> spawn_queue_; ///< ordre melange des types
     int spawn_index_ = 0;               ///< prochain ennemi a spawner
     float wave_interval_ = 1.0f;        ///< intervalle moyen entre spawns

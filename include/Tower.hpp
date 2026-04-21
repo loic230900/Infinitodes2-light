@@ -202,6 +202,7 @@ private:
 class Freezing : public Tower {
 public:
     explicit Freezing(Vec2 position);
+    bool can_target(const Enemy& enemy) const override;
     std::unique_ptr<Projectile> emit_projectile(Enemy* target) override;
 protected:
     void apply_tier_bonus(int tier) override;

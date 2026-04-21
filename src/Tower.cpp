@@ -68,10 +68,10 @@ void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemi
     }
 }
 
-// ciblage par defaut : accepte tout
+// ciblage par defaut : les tours au sol ignorent les volants
 
-bool Tower::can_target(const Enemy&) const {
-    return true;
+bool Tower::can_target(const Enemy& enemy) const {
+    return !enemy.is_flying();
 }
 
 // rendu : sprite ou fallback rectangle colore
@@ -259,6 +259,10 @@ Freezing::Freezing(Vec2 position)
 
 Antiair::Antiair(Vec2 position)
     : Tower(TowerType::Antiair, position, 200.0f, 25.0f, 1.0f, 5.0f, 500.0f, 90) {}
+
+bool Freezing::can_target(const Enemy&) const {
+    return true;
+}
 
 bool Antiair::can_target(const Enemy& enemy) const {
     return enemy.is_flying();

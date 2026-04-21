@@ -48,14 +48,28 @@ TEST_CASE("Tower : fabrique cree le bon type") {
     CHECK(antiair->type() == TowerType::Antiair);
 }
 
-TEST_CASE("Tower : can_target par defaut accepte tout") {
+TEST_CASE("Tower : can_target par defaut rejette les volants (Basic, Sniper, Cannon)") {
     auto path = make_test_path();
     Regular reg(path);
     Heli    heli(path);
+    Jet     jet(path);
 
     Basic b({0.0f, 0.0f});
     CHECK(b.can_target(reg));
-    CHECK(b.can_target(heli));
+    CHECK_FALSE(b.can_target(heli));
+    CHECK_FALSE(b.can_target(jet));
+}
+
+TEST_CASE("Tower : Freezing cible au sol et les volants") {
+    auto path = make_test_path();
+    Regular reg(path);
+    Heli    heli(path);
+    Jet     jet(path);
+
+    Freezing f({0.0f, 0.0f});
+    CHECK(f.can_target(reg));
+    CHECK(f.can_target(heli));
+    CHECK(f.can_target(jet));
 }
 
 TEST_CASE("Tower : Antiair ne cible que les ennemis volants") {

@@ -61,9 +61,13 @@ TEST_CASE("Map : chemin ordonne du spawn a l exit") {
     );
 
     Map map(path);
-    const auto& chemin = map.path();
+    const auto& chemins = map.paths();
 
-    // chemin : S(0,0) -> #(0,1) -> #(1,1) -> #(2,1) -> E(2,2) = 5 cases
+    // 2 paths: [0] terrestre trace sur la grille, [1] aerien (ligne droite)
+    REQUIRE(chemins.size() == 2);
+    const auto& chemin = chemins[0];
+
+    // chemin terrestre : S(0,0) -> #(0,1) -> #(1,1) -> #(2,1) -> E(2,2) = 5 cases
     REQUIRE(chemin.size() == 5);
 
     // premier waypoint = centre du Spawn (0,0) = pixel (32, 32)
@@ -154,7 +158,34 @@ TEST_CASE("Map : set_sprites accepte des shared_ptr nuls (fallback rectangle pre
     CHECK(map.width() == 3);
     CHECK(map.height() == 3);
     CHECK(map.tower_spots().size() == 1);
-    CHECK(map.path().size() == 5);
+    CHECK(map.paths().size() == 2);
+    CHECK(map.paths()[0].size() == 5);
 
     remove_test_map(path);
 }
+
+TEST_CASE("Map : paths[1] est la ligne droite spawn-exit pour les volants") {
+    // Meme carte en L que les autres cas : terrestre fait 5 cases,
+    // aerien doit etre reduit a {spawn, exit} (2 points) quelle que soit la forme.
+    std::string path = create_test_map(
+        "S#.\n"
+        ".#T\n"
+        ".#E\n"
+    );
+
+    Map map(path);
+    const auto& chemins = map.paths();
+
+    REQUIRE(chemins.size() == 2);
+
+    // Path aerien : exactement 2 points, memes extremites que le terrestre.
+    const auto& aerien = chemins[1];
+    REQUIRE(aerien.size() == 2);
+    CHECK(aerien.front().x == doctest::Approx(chemins[0].front().x));
+    CHECK(aerien.front().y == doctest::Approx(chemins[0].front().y));
+    CHECK(aerien.back().x  == doctest::Approx(chemins[0].back().x));
+    CHECK(aerien.back().y  == doctest::Approx(chemins[0].back().y));
+
+    remove_test_map(path);
+}
+

@@ -34,14 +34,16 @@ void WaveManager::init_waves() {
     waves_.push_back({
         {EnemyType::Regular, scaled(5), 1.0f},
         {EnemyType::Fast,    scaled(5), 0.8f},
-        {EnemyType::Strong,  scaled(2), 1.5f}
+        {EnemyType::Strong,  scaled(2), 1.5f},
+        {EnemyType::Heli,    scaled(1), 1.2f}
     });
 
     // vague 4
     waves_.push_back({
         {EnemyType::Fast,    scaled(3), 0.8f},
         {EnemyType::Strong,  scaled(3), 1.2f},
-        {EnemyType::Armored, scaled(5), 1.0f}
+        {EnemyType::Armored, scaled(5), 1.0f},
+        {EnemyType::Heli,    scaled(2), 1.0f}
     });
 
     // vague 5
@@ -69,10 +71,8 @@ void WaveManager::build_spawn_queue() {
         total_count += group.count;
     }
 
-    // intervalle moyen pondere
     wave_interval_ = (total_count > 0) ? total_time / total_count : 1.0f;
 
-    // melanger l'ordre de spawn
     std::shuffle(spawn_queue_.begin(), spawn_queue_.end(), rng_);
     spawn_index_ = 0;
 }
@@ -123,11 +123,23 @@ void WaveManager::call_next_wave() {
     start_wave();
 }
 
+// routage: choisit le path selon le type d'ennemi
+
+const std::vector<Vec2>& WaveManager::route_for(EnemyType type,
+                                                 const std::vector<std::vector<Vec2>>& paths) {
+    // Volants (Heli, Jet) empruntent paths[1] si la carte en declare un.
+    // Duplication intentionnelle avec les ctors Heli/Jet: 2 valeurs stables,
+    // ajouter un nouvel ennemi volant implique de mettre a jour ici aussi.
+    const bool flying = (type == EnemyType::Heli || type == EnemyType::Jet);
+    if (flying && paths.size() >= 2) return paths[1];
+    return paths[0];
+}
+
 // mise a jour
 
 void WaveManager::update(float delta,
                          std::vector<std::unique_ptr<Enemy>>& enemies,
-                         const std::vector<Vec2>& path) {
+                         const std::vector<std::vector<Vec2>>& paths) {
     if (finished_) return;
 
     if (countdown_) {
@@ -146,19 +158,19 @@ void WaveManager::update(float delta,
     spawn_timer_ -= delta;
     if (spawn_timer_ > 0.0f) return;
 
-    // spawn le prochain ennemi de la queue
-    enemies.push_back(create_enemy(spawn_queue_[spawn_index_], path));
+    enemies.push_back(create_enemy(spawn_queue_[spawn_index_], paths));
     ++spawn_index_;
     spawn_timer_ = wave_interval_;
 
-    // vague terminee ?
     if (spawn_index_ >= static_cast<int>(spawn_queue_.size())) {
         spawning_ = false;
         waiting_for_clear_ = true;
     }
 }
 
-std::unique_ptr<Enemy> WaveManager::create_enemy(EnemyType type, const std::vector<Vec2>& path) {
+std::unique_ptr<Enemy> WaveManager::create_enemy(EnemyType type,
+                                                  const std::vector<std::vector<Vec2>>& paths) {
+    const auto& path = route_for(type, paths);
     switch (type) {
         case EnemyType::Regular: return std::make_unique<Regular>(path);
         case EnemyType::Fast:    return std::make_unique<Fast>(path);

@@ -1,8 +1,9 @@
 #include "doctest.h"
 #include "Wave.hpp"
 
-static std::vector<Vec2> make_test_path() {
-    return { {0.0f, 0.0f}, {100.0f, 0.0f}, {200.0f, 0.0f} };
+/// @brief Cree un paths a un seul chemin pour les tests mono-path
+static std::vector<std::vector<Vec2>> make_test_paths() {
+    return { { {0.0f, 0.0f}, {100.0f, 0.0f}, {200.0f, 0.0f} } };
 }
 
 TEST_CASE("WaveManager : etat initial") {
@@ -15,13 +16,13 @@ TEST_CASE("WaveManager : etat initial") {
 }
 
 TEST_CASE("WaveManager : premiere vague attend Entree") {
-    auto path = make_test_path();
+    auto paths = make_test_paths();
     WaveManager wm(4);
     std::vector<std::unique_ptr<Enemy>> enemies;
 
     // simuler 10 secondes sans Entree
     for (int i = 0; i < 600; ++i) {
-        wm.update(0.016f, enemies, path);
+        wm.update(0.016f, enemies, paths);
     }
 
     CHECK(enemies.empty());
@@ -29,7 +30,7 @@ TEST_CASE("WaveManager : premiere vague attend Entree") {
 }
 
 TEST_CASE("WaveManager : call_next_wave lance la premiere vague") {
-    auto path = make_test_path();
+    auto paths = make_test_paths();
     WaveManager wm(4);
     std::vector<std::unique_ptr<Enemy>> enemies;
 
@@ -37,19 +38,19 @@ TEST_CASE("WaveManager : call_next_wave lance la premiere vague") {
     CHECK(wm.spawning());
     CHECK(wm.current_wave_number() == 1);
 
-    wm.update(0.016f, enemies, path);
+    wm.update(0.016f, enemies, paths);
     CHECK(enemies.size() == 1);
 }
 
 TEST_CASE("WaveManager : vague complete apres tous les spawns") {
-    auto path = make_test_path();
+    auto paths = make_test_paths();
     WaveManager wm(4);    // scale x1.0, vague 1 = 5 Regular
     std::vector<std::unique_ptr<Enemy>> enemies;
 
     wm.call_next_wave();
 
     for (int i = 0; i < 200; ++i) {
-        wm.update(0.1f, enemies, path);
+        wm.update(0.1f, enemies, paths);
     }
 
     CHECK_FALSE(wm.spawning());
@@ -57,14 +58,14 @@ TEST_CASE("WaveManager : vague complete apres tous les spawns") {
 }
 
 TEST_CASE("WaveManager : attend carte vide avant countdown") {
-    auto path = make_test_path();
+    auto paths = make_test_paths();
     WaveManager wm(4);
     std::vector<std::unique_ptr<Enemy>> enemies;
 
     wm.call_next_wave();
 
     for (int i = 0; i < 200; ++i) {
-        wm.update(0.1f, enemies, path);
+        wm.update(0.1f, enemies, paths);
     }
 
     // spawn fini mais ennemis presents : pas de countdown
@@ -80,21 +81,21 @@ TEST_CASE("WaveManager : attend carte vide avant countdown") {
 }
 
 TEST_CASE("WaveManager : countdown auto-lance la vague suivante") {
-    auto path = make_test_path();
+    auto paths = make_test_paths();
     WaveManager wm(4);
     std::vector<std::unique_ptr<Enemy>> enemies;
 
     wm.call_next_wave();
 
     for (int i = 0; i < 200; ++i) {
-        wm.update(0.1f, enemies, path);
+        wm.update(0.1f, enemies, paths);
     }
     enemies.clear();
     wm.notify_map_clear();
 
     // simuler 6 secondes (countdown = 5s)
     for (int i = 0; i < 60; ++i) {
-        wm.update(0.1f, enemies, path);
+        wm.update(0.1f, enemies, paths);
     }
 
     CHECK(wm.current_wave_number() == 2);
@@ -102,14 +103,14 @@ TEST_CASE("WaveManager : countdown auto-lance la vague suivante") {
 }
 
 TEST_CASE("WaveManager : call_next_wave saute le countdown") {
-    auto path = make_test_path();
+    auto paths = make_test_paths();
     WaveManager wm(4);
     std::vector<std::unique_ptr<Enemy>> enemies;
 
     wm.call_next_wave();
 
     for (int i = 0; i < 200; ++i) {
-        wm.update(0.1f, enemies, path);
+        wm.update(0.1f, enemies, paths);
     }
     enemies.clear();
     wm.notify_map_clear();
@@ -130,35 +131,35 @@ TEST_CASE("WaveManager : call_next_wave ignore pendant le spawn") {
 }
 
 TEST_CASE("WaveManager : scaling avec plus de tower spots") {
-    auto path = make_test_path();
+    auto paths = make_test_paths();
     WaveManager wm(8);    // scale x2.0, vague 1 = 10 Regular
     std::vector<std::unique_ptr<Enemy>> enemies;
 
     wm.call_next_wave();
 
     for (int i = 0; i < 500; ++i) {
-        wm.update(0.1f, enemies, path);
+        wm.update(0.1f, enemies, paths);
     }
 
     CHECK(enemies.size() == 10);
 }
 
 TEST_CASE("WaveManager : scaling avec moins de tower spots") {
-    auto path = make_test_path();
+    auto paths = make_test_paths();
     WaveManager wm(2);    // scale x0.5, vague 1 = 3 Regular
     std::vector<std::unique_ptr<Enemy>> enemies;
 
     wm.call_next_wave();
 
     for (int i = 0; i < 200; ++i) {
-        wm.update(0.1f, enemies, path);
+        wm.update(0.1f, enemies, paths);
     }
 
     CHECK(enemies.size() == 3);
 }
 
 TEST_CASE("WaveManager : all_waves_spawned apres la derniere") {
-    auto path = make_test_path();
+    auto paths = make_test_paths();
     WaveManager wm(4);
     std::vector<std::unique_ptr<Enemy>> enemies;
 
@@ -167,7 +168,7 @@ TEST_CASE("WaveManager : all_waves_spawned apres la derniere") {
     int total = wm.total_waves();
     for (int w = 0; w < total; ++w) {
         for (int i = 0; i < 500; ++i) {
-            wm.update(0.1f, enemies, path);
+            wm.update(0.1f, enemies, paths);
         }
 
         enemies.clear();
@@ -175,10 +176,38 @@ TEST_CASE("WaveManager : all_waves_spawned apres la derniere") {
 
         if (w + 1 < total) {
             for (int i = 0; i < 60; ++i) {
-                wm.update(0.1f, enemies, path);
+                wm.update(0.1f, enemies, paths);
             }
         }
     }
 
     CHECK(wm.all_waves_spawned());
+}
+
+TEST_CASE("WaveManager : route_for aiguille les volants sur paths[1]") {
+    const std::vector<std::vector<Vec2>> paths = {
+        { {0.0f, 0.0f} },      // principal
+        { {500.0f, 500.0f} }   // alternatif
+    };
+
+    // Volants -> paths[1]
+    CHECK(&WaveManager::route_for(EnemyType::Heli, paths) == &paths[1]);
+    CHECK(&WaveManager::route_for(EnemyType::Jet,  paths) == &paths[1]);
+
+    // Terrestres -> paths[0]
+    CHECK(&WaveManager::route_for(EnemyType::Regular, paths) == &paths[0]);
+    CHECK(&WaveManager::route_for(EnemyType::Fast,    paths) == &paths[0]);
+    CHECK(&WaveManager::route_for(EnemyType::Strong,  paths) == &paths[0]);
+    CHECK(&WaveManager::route_for(EnemyType::Armored, paths) == &paths[0]);
+}
+
+TEST_CASE("WaveManager : route_for fallback sur paths[0] si pas de path alt") {
+    const std::vector<std::vector<Vec2>> paths = {
+        { {42.0f, 42.0f} }
+    };
+
+    // Aucun path alternatif -> tout le monde sur paths[0], y compris les volants
+    CHECK(&WaveManager::route_for(EnemyType::Heli,    paths) == &paths[0]);
+    CHECK(&WaveManager::route_for(EnemyType::Jet,     paths) == &paths[0]);
+    CHECK(&WaveManager::route_for(EnemyType::Regular, paths) == &paths[0]);
 }

@@ -222,7 +222,7 @@ void Game::update(float delta) {
         wave_manager_->notify_map_clear();
     }
 
-    wave_manager_->update(delta, enemies_, map_->path());
+    wave_manager_->update(delta, enemies_, map_->paths());
     bind_enemy_sprites();
 
     for (auto& enemy : enemies_) {
