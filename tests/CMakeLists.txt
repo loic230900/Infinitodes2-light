@@ -12,6 +12,7 @@ set(TEST_SOURCES
     test_texture.cpp
     test_texture_manager.cpp
     test_hud.cpp
+    test_partie.cpp
     ../src/Map.cpp
     ../src/Enemy.cpp
     ../src/Wave.cpp
@@ -25,6 +26,7 @@ set(TEST_SOURCES
     ../src/Texture.cpp
     ../src/TextureManager.cpp
     ../src/HUD.cpp
+    ../src/Partie.cpp
     ../src/Game.cpp
 )
 
