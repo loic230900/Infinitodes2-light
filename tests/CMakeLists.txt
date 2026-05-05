@@ -27,6 +27,8 @@ set(TEST_SOURCES
     ../src/TextureManager.cpp
     ../src/HUD.cpp
     ../src/Partie.cpp
+    ../src/PlayingScene.cpp
+    ../src/EndScene.cpp
     ../src/Game.cpp
 )
 

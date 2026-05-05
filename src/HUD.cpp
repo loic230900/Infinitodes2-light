@@ -708,28 +708,19 @@ void HUD::draw_end_screen(Renderer& renderer, const Game& game, Vec2 mouse,
 void HUD::render(Renderer& renderer, const Game& game, Vec2 mouse_pos) const {
     int win_w = 0, win_h = 0;
     SDL_GetRendererOutputSize(renderer.get(), &win_w, &win_h);
-    draw_top_bar     (renderer, game,            win_w);
-    draw_right_panel (renderer, game, mouse_pos, win_w, win_h);
+    draw_top_bar      (renderer, game,            win_w);
+    draw_right_panel  (renderer, game, mouse_pos, win_w, win_h);
     draw_notifications(renderer,                  win_w, win_h);
-    draw_bottom_bar  (renderer,                  win_w, win_h);
+    draw_bottom_bar   (renderer,                  win_w, win_h);
+}
 
-    // par-dessus tout le reste: overlay + boutons de fin de partie
-    if (game.state() != Game::GameState::Playing) {
-        draw_end_screen(renderer, game, mouse_pos, win_w, win_h);
-    }
+void HUD::render_end_overlay(Renderer& renderer, const Game& game, Vec2 mouse_pos) const {
+    int win_w = 0, win_h = 0;
+    SDL_GetRendererOutputSize(renderer.get(), &win_w, &win_h);
+    draw_end_screen(renderer, game, mouse_pos, win_w, win_h);
 }
 
 bool HUD::handle_click(Vec2 mouse_pos, const Game& game) {
-    // ecran de fin : priorite absolue, aucun autre bouton actif, tout clic consomme
-    if (game.state() != Game::GameState::Playing) {
-        if (restart_button_.contains(mouse_pos)) {
-            restart_button_.trigger();
-        } else if (next_level_button_.contains(mouse_pos)) {
-            if (game.has_next_level()) next_level_button_.trigger();
-        }
-        return true;
-    }
-
     // boutons modificateurs : toujours accessibles, independants du spot selectionne
     for (std::size_t i = 0; i < modifier_buttons_.size(); ++i) {
         const Button& btn = modifier_buttons_[i];
@@ -760,4 +751,12 @@ bool HUD::handle_click(Vec2 mouse_pos, const Game& game) {
         }
     }
     return false;
+}
+
+void HUD::handle_click_end(Vec2 mouse_pos, const Game& game) {
+    if (restart_button_.contains(mouse_pos)) {
+        restart_button_.trigger();
+    } else if (next_level_button_.contains(mouse_pos)) {
+        if (game.has_next_level()) next_level_button_.trigger();
+    }
 }

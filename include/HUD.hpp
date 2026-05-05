@@ -31,16 +31,29 @@ public:
 
     void bind(Game& game, int window_width, int window_height);
 
+    /// @brief Rendu des panneaux normaux : topbar, sidebar, notifications,
+    ///        bottombar. N'affiche pas l'ecran de fin (la EndScene appelle
+    ///        render_end_overlay separement).
     void render(Renderer& renderer, const Game& game, Vec2 mouse_pos) const;
 
+    /// @brief Rendu de l'overlay sombre + titre Victoire/Defaite + boutons
+    ///        rejouer / niveau suivant. Appele par EndScene apres render().
+    void render_end_overlay(Renderer& renderer, const Game& game, Vec2 mouse_pos) const;
+
+    /// @brief Gestion d'un clic en mode gameplay : modificateurs, place,
+    ///        upgrade. Retourne true si un bouton a consomme le clic.
     bool handle_click(Vec2 mouse_pos, const Game& game);
+
+    /// @brief Gestion d'un clic en mode fin de partie : restart / niveau
+    ///        suivant. Tout clic est consomme (ecran modal).
+    void handle_click_end(Vec2 mouse_pos, const Game& game);
 
     /// @brief Ajoute un message dans la file.
     ///        Si la file est pleine, la plus vieille est ejectee.
     void push_notification(std::string text, float duration = 3.0f);
 
     /// @brief Decremente les timers, supprime les notifications expirees.
-    ///        A appeler chaque frame depuis Game::update, pause et fin de partie incluses.
+    ///        A appeler chaque frame depuis Game::run, pause et fin de partie incluses.
     void update(float delta);
 
     /// @brief Nombre de notifications actives (non expirees). Utile pour les tests.

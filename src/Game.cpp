@@ -1,4 +1,6 @@
 #include "Game.hpp"
+#include "PlayingScene.hpp"
+#include "EndScene.hpp"
 
 #include <SDL2/SDL.h>
 #include <chrono>
@@ -24,9 +26,15 @@ Game::Game(std::vector<std::string> level_paths)
     partie_.set_notification_hook ([this](const std::string& s) {
         hud_.push_notification(s);
     });
+    partie_.set_state_changed_hook([this](Partie::State s) { on_state_changed(s); });
 
     partie_.start();
     hud_.bind(*this, WINDOW_WIDTH, WINDOW_HEIGHT);
+
+    // start() ne declenche pas state_changed (Playing -> Playing est filtre),
+    // donc on instancie la PlayingScene initiale a la main.
+    current_scene_ = std::make_unique<PlayingScene>(
+        *this, partie_, hud_, MAP_WIDTH, MAP_HEIGHT, HUD::TOPBAR_H);
 
     std::cout << " Infinitode 2 " << std::endl;
     std::cout << "Carte : " << partie_.map().width() << "x"
@@ -51,10 +59,16 @@ void Game::run() {
         float delta = std::chrono::duration<float>(frame_start - last_time).count();
         last_time = frame_start;
 
-        handle_input();
+        input_.poll();
+        if (input_.quit_requested()) { running_ = false; continue; }
+
+        current_scene_->handle_input(input_);
         hud_.update(delta);
-        partie_.update(delta);
-        render();
+        current_scene_->update(delta);
+
+        renderer_.clear();
+        current_scene_->render(renderer_, input_.mouse_position());
+        renderer_.present();
 
         auto frame_end = std::chrono::steady_clock::now();
         float frame_duration = std::chrono::duration<float>(frame_end - frame_start).count();
@@ -64,55 +78,6 @@ void Game::run() {
     }
 }
 
-void Game::handle_input() {
-    input_.poll();
-    if (input_.quit_requested()) { running_ = false; return; }
-
-    if (partie_.state() != Partie::State::Playing) {
-        if (input_.mouse_clicked()) hud_.handle_click(input_.mouse_position(), *this);
-        if (input_.pressed(SDL_SCANCODE_R)) try_restart_current();
-        if (input_.pressed(SDL_SCANCODE_N)) try_load_next_level();
-        return;
-    }
-
-    if (input_.pressed(SDL_SCANCODE_RIGHT) || input_.pressed(SDL_SCANCODE_DOWN))
-        partie_.select_next_spot();
-    if (input_.pressed(SDL_SCANCODE_LEFT) || input_.pressed(SDL_SCANCODE_UP))
-        partie_.select_prev_spot();
-
-    if (input_.mouse_clicked()) {
-        const Vec2 mouse = input_.mouse_position();
-        if (!hud_.handle_click(mouse, *this)) {
-            const Vec2 world{mouse.x, mouse.y - static_cast<float>(HUD::TOPBAR_H)};
-            const bool inside = world.x >= 0.0f && world.y >= 0.0f
-                             && world.x <  static_cast<float>(MAP_WIDTH)
-                             && world.y <  static_cast<float>(MAP_HEIGHT);
-            if (inside) {
-                if (partie_.placing_modifier().has_value()) {
-                    partie_.try_place_modifier_at(world);
-                } else {
-                    partie_.select_spot_at_world(world);
-                }
-            }
-        }
-    }
-    if (input_.mouse_right_clicked()) partie_.cancel_placing_modifier();
-
-    if (input_.pressed(SDL_SCANCODE_1)) partie_.try_place_tower(TowerType::Basic);
-    if (input_.pressed(SDL_SCANCODE_2)) partie_.try_place_tower(TowerType::Sniper);
-    if (input_.pressed(SDL_SCANCODE_3)) partie_.try_place_tower(TowerType::Cannon);
-    if (input_.pressed(SDL_SCANCODE_4)) partie_.try_place_tower(TowerType::Freezing);
-    if (input_.pressed(SDL_SCANCODE_5)) partie_.try_place_tower(TowerType::Antiair);
-
-    if (input_.pressed(SDL_SCANCODE_6)) partie_.try_start_placing_modifier(ModifierType::Damage);
-    if (input_.pressed(SDL_SCANCODE_7)) partie_.try_start_placing_modifier(ModifierType::Range);
-    if (input_.pressed(SDL_SCANCODE_8)) partie_.try_start_placing_modifier(ModifierType::AttackSpeed);
-
-    if (input_.pressed(SDL_SCANCODE_U))      partie_.try_upgrade_tower();
-    if (input_.pressed(SDL_SCANCODE_SPACE))  partie_.toggle_pause();
-    if (input_.pressed(SDL_SCANCODE_RETURN)) partie_.call_next_wave();
-}
-
 void Game::try_place_modifier_at(Vec2 screen_pos) {
     const float wx = screen_pos.x;
     const float wy = screen_pos.y - static_cast<float>(HUD::TOPBAR_H);
@@ -120,65 +85,6 @@ void Game::try_place_modifier_at(Vec2 screen_pos) {
         wx >= static_cast<float>(MAP_WIDTH) ||
         wy >= static_cast<float>(MAP_HEIGHT)) return;
     partie_.try_place_modifier_at({wx, wy});
-}
-
-void Game::render() {
-    renderer_.clear();
-
-    SDL_Rect game_viewport{0, HUD::TOPBAR_H, MAP_WIDTH, MAP_HEIGHT};
-    SDL_RenderSetViewport(renderer_.get(), &game_viewport);
-
-    partie_.map().render(renderer_);
-
-    const auto& spots = partie_.map().tower_spots();
-    const std::size_t sel = partie_.selected_spot_index();
-    if (sel < spots.size()) {
-        const int s = partie_.map().case_size();
-        const Vec2 pos = spots[sel];
-        SDL_Rect rect = {
-            static_cast<int>(pos.x) - s / 2,
-            static_cast<int>(pos.y) - s / 2,
-            s, s
-        };
-        SDL_SetRenderDrawBlendMode(renderer_.get(), SDL_BLENDMODE_BLEND);
-        SDL_SetRenderDrawColor(renderer_.get(), 255, 255, 0, 100);
-        SDL_RenderFillRect(renderer_.get(), &rect);
-    }
-
-    for (const auto& m : partie_.modifiers()) m->render(renderer_);
-
-    // (#1 #2) apercu de placement : ghost carre + cercle de portee a la souris
-    if (partie_.placing_modifier().has_value()) {
-        const Vec2 ms = input_.mouse_position();
-        const Vec2 ml{ms.x, ms.y - static_cast<float>(HUD::TOPBAR_H)};
-        if (ml.x >= 0.0f && ml.y >= 0.0f &&
-            ml.x < static_cast<float>(MAP_WIDTH) &&
-            ml.y < static_cast<float>(MAP_HEIGHT)) {
-            Modifier::draw_ghost        (renderer_, ml, *partie_.placing_modifier());
-            Modifier::draw_radius_circle(renderer_, ml, *partie_.placing_modifier());
-        }
-    }
-
-    // (#3) cercle de portee au survol d'un modificateur pose
-    {
-        const Vec2  ms      = input_.mouse_position();
-        const Vec2  ml{ms.x, ms.y - static_cast<float>(HUD::TOPBAR_H)};
-        const float half_sq = static_cast<float>(Modifier::SIZE * Modifier::SIZE) / 4.0f;
-        for (const auto& m : partie_.modifiers()) {
-            if (m->position().distance_squared_to(ml) <= half_sq) {
-                Modifier::draw_radius_circle(renderer_, m->position(), m->type());
-                break;
-            }
-        }
-    }
-
-    for (const auto& t : partie_.towers())      t->render(renderer_);
-    for (const auto& e : partie_.enemies())     e->render(renderer_);
-    for (const auto& p : partie_.projectiles()) p->render(renderer_);
-
-    SDL_RenderSetViewport(renderer_.get(), nullptr);
-    hud_.render(renderer_, *this, input_.mouse_position());
-    renderer_.present();
 }
 
 void Game::load_sprites() {
@@ -213,6 +119,20 @@ void Game::on_tower_added(Tower& tower) {
     auto it = tower_sprites_.find(tower.type());
     if (it != tower_sprites_.end()) tower.set_sprite(it->second);
     tower.set_font(tower_label_font_);
+}
+
+void Game::on_state_changed(Partie::State state) {
+    switch (state) {
+        case Partie::State::Playing:
+            current_scene_ = std::make_unique<PlayingScene>(
+                *this, partie_, hud_, MAP_WIDTH, MAP_HEIGHT, HUD::TOPBAR_H);
+            break;
+        case Partie::State::Victory:
+        case Partie::State::Defeat:
+            current_scene_ = std::make_unique<EndScene>(
+                *this, partie_, hud_, MAP_WIDTH, MAP_HEIGHT, HUD::TOPBAR_H);
+            break;
+    }
 }
 
 const Texture* Game::tower_sprite(TowerType type) const {

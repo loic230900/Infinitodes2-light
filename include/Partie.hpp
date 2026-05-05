@@ -18,8 +18,8 @@
 
 /// @brief Une partie en cours : entites, argent, vies, etat, actions joueur.
 ///        Pas de SDL : la simulation tourne sans fenetre, donc se teste seule.
-///        Sprites, font de label et notifications HUD sont injectes par Game
-///        via les hooks.
+///        Sprites, font de label, notifications HUD et changements d'etat
+///        sont injectes par Game via les hooks.
 class Partie {
 public:
     /// @brief Playing : gameplay normal. Victory/Defeat : gele, seuls R/N actifs.
@@ -33,6 +33,8 @@ public:
     using TowerAddedHook   = std::function<void(Tower&)>;
     /// @brief Message UX. Game le branche sur HUD::push_notification.
     using NotificationHook = std::function<void(const std::string&)>;
+    /// @brief Transition d'etat (Playing <-> Victory/Defeat). Game y swap la Scene.
+    using StateChangedHook = std::function<void(State)>;
 
     /// @brief Ne charge pas de niveau (two-phase init). Brancher les hooks
     ///        puis appeler start().
@@ -48,6 +50,7 @@ public:
     void set_enemy_added_hook  (EnemyAddedHook   h);
     void set_tower_added_hook  (TowerAddedHook   h);
     void set_notification_hook (NotificationHook h);
+    void set_state_changed_hook(StateChangedHook h);
 
     /// @brief Charge le 1er niveau. A appeler une fois, apres avoir branche les hooks.
     void start();
@@ -100,6 +103,8 @@ private:
     void restart(std::size_t level_index);
     void notify(const std::string& msg) const;
     void rebind_enemies();
+    /// @brief Centralise l'ecriture de state_ : declenche le hook si la valeur change.
+    void set_state(State s);
 
     int starting_money_;
     int starting_lives_;
@@ -125,6 +130,7 @@ private:
     EnemyAddedHook   enemy_added_hook_;
     TowerAddedHook   tower_added_hook_;
     NotificationHook notification_hook_;
+    StateChangedHook state_changed_hook_;
 };
 
 #endif

@@ -17,6 +17,13 @@ void Partie::set_level_loaded_hook (LevelLoadedHook  h) { level_loaded_hook_  = 
 void Partie::set_enemy_added_hook  (EnemyAddedHook   h) { enemy_added_hook_   = std::move(h); }
 void Partie::set_tower_added_hook  (TowerAddedHook   h) { tower_added_hook_   = std::move(h); }
 void Partie::set_notification_hook (NotificationHook h) { notification_hook_  = std::move(h); }
+void Partie::set_state_changed_hook(StateChangedHook h) { state_changed_hook_ = std::move(h); }
+
+void Partie::set_state(State s) {
+    if (state_ == s) return;
+    state_ = s;
+    if (state_changed_hook_) state_changed_hook_(s);
+}
 
 void Partie::start() { restart(0); }
 
@@ -42,7 +49,7 @@ void Partie::restart(std::size_t level_index) {
     lives_         = starting_lives_;
     selected_spot_ = 0;
     paused_        = false;
-    state_         = State::Playing;
+    set_state(State::Playing);
 
     if (level_loaded_hook_) level_loaded_hook_(*map_);
 }
@@ -114,10 +121,10 @@ void Partie::update(float delta) {
     );
 
     if (lives_ <= 0) {
-        state_ = State::Defeat;
+        set_state(State::Defeat);
         notify("DEFAITE");
     } else if (wave_manager_->all_waves_spawned() && enemies_.empty()) {
-        state_ = State::Victory;
+        set_state(State::Victory);
         notify("VICTOIRE");
     }
 }

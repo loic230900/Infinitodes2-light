@@ -6,6 +6,7 @@
 #include "InputHandler.hpp"
 #include "Partie.hpp"
 #include "HUD.hpp"
+#include "Scene.hpp"
 #include "TextureManager.hpp"
 #include "Font.hpp"
 #include "Texture.hpp"
@@ -23,10 +24,10 @@
 #include <vector>
 
 /// @brief Boucle de jeu et possession des ressources SDL.
-///        Toute la simulation vit dans Partie. Game cable les hooks
-///        (sprites + notifications HUD) puis delegue les accessors et
-///        actions a partie_ pour rester source-compatible avec la HUD
-///        existante.
+///        Toute la simulation vit dans Partie. Le rendu et la gestion
+///        des entrees sont delegues a une Scene polymorphique courante,
+///        que Game swap au gre des transitions d'etat de Partie via le
+///        hook state_changed.
 class Game {
 public:
     using GameState = Partie::State;
@@ -64,13 +65,12 @@ public:
     const Texture* enemy_sprite(EnemyType type) const;
 
 private:
-    void handle_input();
-    void render();
     void load_sprites();
 
-    void on_level_loaded(Map& map);
-    void on_enemy_added (Enemy& enemy);
-    void on_tower_added (Tower& tower);
+    void on_level_loaded  (Map& map);
+    void on_enemy_added   (Enemy& enemy);
+    void on_tower_added   (Tower& tower);
+    void on_state_changed (Partie::State state);
 
     static constexpr int MAP_WIDTH       = 800;
     static constexpr int MAP_HEIGHT      = 600;
@@ -95,7 +95,8 @@ private:
     std::shared_ptr<Texture> path_tile_;
     std::shared_ptr<Texture> spot_tile_;
 
-    Partie partie_;
+    Partie                 partie_;
+    std::unique_ptr<Scene> current_scene_;
 
     bool running_ = true;
 };

@@ -25,6 +25,8 @@ set(GAME_SOURCES
     src/Projectile.cpp
     src/Wave.cpp
     src/Partie.cpp
+    src/PlayingScene.cpp
+    src/EndScene.cpp
     src/Game.cpp
     src/InputHandler.cpp
     src/Font.cpp
