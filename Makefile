@@ -1,6 +1,6 @@
 BUILD_DIR := build
 
-.PHONY: all clean rebuild test run
+.PHONY: all clean rebuild test run valgrind-tests valgrind-game
 
 all:
 	cmake -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Debug
@@ -19,3 +19,16 @@ test: all
 
 run: all
 	./$(BUILD_DIR)/infinitode
+
+valgrind-tests: all
+	valgrind --leak-check=full \
+	         --show-leak-kinds=definite,indirect \
+	         --errors-for-leak-kinds=definite,indirect \
+	         --error-exitcode=1 \
+	         ./$(BUILD_DIR)/tests/tests
+
+valgrind-game: all
+	valgrind --leak-check=full \
+	         --show-leak-kinds=definite,indirect \
+	         --suppressions=valgrind.supp \
+	         ./$(BUILD_DIR)/infinitode

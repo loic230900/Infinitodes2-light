@@ -87,15 +87,6 @@ std::string enemy_label(EnemyType t) {
     return "?";
 }
 
-// recherche la tour posee sur un spot par comparaison de position
-const Tower* find_tower_at(const std::vector<std::unique_ptr<Tower>>& towers, Vec2 pos) {
-    auto it = std::find_if(towers.begin(), towers.end(),
-        [&pos](const std::unique_ptr<Tower>& t) {
-            return t->position().distance_squared_to(pos) < 1.0f;
-        });
-    return (it == towers.end()) ? nullptr : it->get();
-}
-
 // helper partage par draw_text et draw_text_small
 // prend TTF_Font* non-proprietaire : duree de vie garantie par l'appelant (membre de HUD)
 void render_text(Renderer& renderer, TTF_Font* font,
@@ -348,7 +339,7 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
         panel.x + SIDEBAR_W - PADDING, y);
     y += PADDING + 2;
 
-    const Tower* tower = find_tower_at(game.towers(), spots[idx]);
+    const Tower* tower = game.tower_at_spot(idx);
     const int    money = game.money();
 
     if (tower == nullptr) {
@@ -701,7 +692,7 @@ bool HUD::handle_click(Vec2 mouse_pos, const Game& game) {
     const std::size_t idx = game.selected_spot_index();
     if (idx >= spots.size()) return false;
 
-    const Tower* tower = find_tower_at(game.towers(), spots[idx]);
+    const Tower* tower = game.tower_at_spot(idx);
     const int    money = game.money();
 
     if (tower == nullptr) {

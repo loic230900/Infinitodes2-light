@@ -125,16 +125,22 @@ void Game::handle_input() {
     }
 }
 
-void Game::try_place_tower(TowerType type) {
+const Tower* Game::tower_at_spot(std::size_t spot_index) const {
     const auto& spots = map_->tower_spots();
-    if (selected_spot_ >= spots.size()) return;
-    const Vec2 pos = spots[selected_spot_];
-
-    const bool occupied = std::any_of(towers_.begin(), towers_.end(),
+    if (spot_index >= spots.size()) return nullptr;
+    const Vec2 pos = spots[spot_index];
+    auto it = std::find_if(towers_.begin(), towers_.end(),
         [&pos](const std::unique_ptr<Tower>& t) {
             return t->position().distance_squared_to(pos) < 1.0f;
         });
-    if (occupied) {
+    return (it == towers_.end()) ? nullptr : it->get();
+}
+
+void Game::try_place_tower(TowerType type) {
+    const auto& spots = map_->tower_spots();
+    if (selected_spot_ >= spots.size()) return;
+
+    if (tower_at_spot(selected_spot_) != nullptr) {
         std::cout << "Emplacement deja occupe" << std::endl;
         return;
     }
@@ -146,6 +152,7 @@ void Game::try_place_tower(TowerType type) {
         return;
     }
 
+    const Vec2 pos = spots[selected_spot_];
     money_ -= cost;
     towers_.push_back(Tower::create(type, pos));
 
@@ -163,6 +170,7 @@ void Game::try_upgrade_tower() {
     if (selected_spot_ >= spots.size()) return;
     const Vec2 pos = spots[selected_spot_];
 
+    // tower_at_spot() retourne const Tower* : upgrade() est non-const, find_if inline.
     auto it = std::find_if(towers_.begin(), towers_.end(),
         [&pos](const std::unique_ptr<Tower>& t) {
             return t->position().distance_squared_to(pos) < 1.0f;

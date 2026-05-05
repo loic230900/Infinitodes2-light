@@ -1,0 +1,43 @@
+# Suppressions valgrind pour bruit SDL2/X11/OpenGL/dbus.
+# Aucune entrée ici ne doit masquer du code projet : seulement les
+# allocations conservées par les drivers jusqu'à fin de process.
+
+{
+   sdl_init_subsystem_reachable
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   ...
+   fun:SDL_InitSubSystem
+}
+
+{
+   x11_xopen_display_reachable
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   ...
+   fun:XOpenDisplay
+}
+
+{
+   opengl_driver_init_reachable
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   ...
+   obj:*/libGL*.so*
+}
+
+{
+   dbus_init_reachable
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   ...
+   fun:dbus_*
+}
+
+{
+   fontconfig_init_reachable
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   ...
+   obj:*/libfontconfig*
+}

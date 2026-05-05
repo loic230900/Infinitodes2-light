@@ -47,6 +47,10 @@ public:
     const WaveManager& wave_manager() const;
     const std::vector<std::unique_ptr<Tower>>& towers() const;
 
+    /// @brief Retourne la tour posee sur le spot d'index donne, ou nullptr.
+    ///        Non-proprietaire. Centralise la recherche par position spot.
+    const Tower* tower_at_spot(std::size_t spot_index) const;
+
     /// @brief Phase de jeu : observee par la HUD pour commuter rendu et clics
     GameState state() const;
 
