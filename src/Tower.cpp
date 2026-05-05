@@ -4,6 +4,7 @@
 #include "Renderer.hpp"
 #include "Texture.hpp"
 #include "Font.hpp"
+#include "SDLDeleters.hpp"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
 #include <algorithm>
@@ -110,25 +111,30 @@ void Tower::render(Renderer& renderer) const {
         SDL_RenderDrawLine(renderer.get(), cx, cy, tx, ty);
     }
 
-    if (upgrade_level_ > 0 && font_) {
-        const std::string label = "Niv ." + std::to_string(upgrade_level_);
-        SDL_Color white{255, 255, 255, 255};
-        SDL_Surface* surf = TTF_RenderUTF8_Solid(font_->get(), label.c_str(), white);
-        if (surf) {
-            SDL_Texture* tex = SDL_CreateTextureFromSurface(renderer.get(), surf);
-            if (tex) {
-                SDL_Rect dst = {
-                    rect.x + size - surf->w - 2,
-                    rect.y - surf->h - 1,
-                    surf->w, surf->h
-                };
-                SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
-                SDL_SetRenderDrawColor(renderer.get(), 0, 0, 0, 180);
-                SDL_RenderFillRect(renderer.get(), &dst);
-                SDL_RenderCopy(renderer.get(), tex, nullptr, &dst);
-                SDL_DestroyTexture(tex);
+        if (upgrade_level_ > 0 && font_) {
+        if (label_cached_level_ != upgrade_level_) {
+            const std::string label = "Niv ." + std::to_string(upgrade_level_);
+            SDL_Color white{255, 255, 255, 255};
+            SDLSurfacePtr surf(TTF_RenderUTF8_Solid(font_->get(), label.c_str(), white));
+            if (surf) {
+                label_texture_.reset(SDL_CreateTextureFromSurface(renderer.get(), surf.get()));
+                if (label_texture_) {
+                    label_cached_w_     = surf->w;
+                    label_cached_h_     = surf->h;
+                    label_cached_level_ = upgrade_level_;
+                }
             }
-            SDL_FreeSurface(surf);
+        }
+        if (label_texture_) {
+            SDL_Rect dst = {
+                rect.x + size - label_cached_w_ - 2,
+                rect.y - label_cached_h_ - 1,
+                label_cached_w_, label_cached_h_
+            };
+            SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(renderer.get(), 0, 0, 0, 180);
+            SDL_RenderFillRect(renderer.get(), &dst);
+            SDL_RenderCopy(renderer.get(), label_texture_.get(), nullptr, &dst);
         }
     }
 }
@@ -242,7 +248,7 @@ void Tower::grant_xp(int amount) {
 }
 
 void Tower::apply_tier_bonus(int /*tier*/) {
-    // boost generique : leger renforcement de stats a chaque palier
+    // boost generique: leger renforcement de stats a chaque palier
     damage_ *= 1.10f;
     range_  *= 1.05f;
 }

@@ -3,13 +3,13 @@
 
 #include "Vec2.hpp"
 #include "Enemy.hpp"
+#include "Texture.hpp"
 #include <array>
 #include <vector>
 #include <memory>
 
 class Renderer;
 class Projectile;
-class Texture;
 class Font;
 class Modifier;
 
@@ -168,6 +168,12 @@ protected:
 
     std::shared_ptr<Texture> sprite_;
     std::shared_ptr<Font>    font_;
+
+    // Cache du label "Niv .X": reconstruit uniquement quand upgrade_level_ change.
+    mutable SDLTexturePtr label_texture_;
+    mutable int label_cached_level_ = -1;
+    mutable int label_cached_w_ = 0;
+    mutable int label_cached_h_ = 0;
 
     // multiplicateurs appliques a chaque upgrade argent
     static constexpr float UPGRADE_DAMAGE_MULT       = 1.25f;

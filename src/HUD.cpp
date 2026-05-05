@@ -7,6 +7,7 @@
 #include "Wave.hpp"
 #include "Texture.hpp"
 #include "Enemy.hpp"
+#include "SDLDeleters.hpp"
 
 #include <SDL2/SDL_ttf.h>
 #include <algorithm>
@@ -16,12 +17,6 @@
 #include <utility>
 
 namespace {
-
-// deleters RAII locaux pour les ressources SDL creees/detruites a chaque frame
-struct SDLSurfaceDeleter { void operator()(SDL_Surface* s) const { if (s) SDL_FreeSurface(s);    } };
-struct SDLTextureDeleter { void operator()(SDL_Texture* t) const { if (t) SDL_DestroyTexture(t); } };
-using SDLSurfacePtr = std::unique_ptr<SDL_Surface, SDLSurfaceDeleter>;
-using SDLTexturePtr = std::unique_ptr<SDL_Texture, SDLTextureDeleter>;
 
 // palettes
 constexpr SDL_Color COLOR_TEXT        = {235, 235, 235, 255};
