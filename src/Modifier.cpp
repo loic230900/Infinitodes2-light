@@ -2,6 +2,7 @@
 #include "Renderer.hpp"
 #include "Tower.hpp"
 #include <SDL2/SDL.h>
+#include <array>
 #include <cmath>
 
 namespace {
@@ -86,19 +87,20 @@ void AttackSpeedBoost::apply(float& /*damage_mult*/, float& /*range_mult*/,
 
 void Modifier::draw_radius_circle(Renderer& renderer, Vec2 center, ModifierType type) {
     constexpr int   SEGMENTS = 48;
-    constexpr float TAU      = 2.0f * 3.14159265359f;  // 2*PI
+    constexpr float TAU      = 2.0f * 3.14159265359f;
     const SDL_Color c = color_base_of(type);
 
     SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(renderer.get(), c.r, c.g, c.b, 180);
 
-    SDL_Point pts[SEGMENTS + 1];
-    for (int i = 0; i <= SEGMENTS; ++i) {
+    // On pré-calcul les points du cercle pour éviter de faire des appels à cos/sin à chaque frame
+    std::array<SDL_Point, SEGMENTS + 1> pts;
+    for (std::size_t i = 0; i < pts.size(); ++i) {
         const float a = (TAU * static_cast<float>(i)) / SEGMENTS;
         pts[i].x = static_cast<int>(center.x + RADIUS * std::cos(a));
         pts[i].y = static_cast<int>(center.y + RADIUS * std::sin(a));
     }
-    SDL_RenderDrawLines(renderer.get(), pts, SEGMENTS + 1);
+    SDL_RenderDrawLines(renderer.get(), pts.data(), static_cast<int>(pts.size()));
 }
 
 void Modifier::draw_ghost(Renderer& renderer, Vec2 center, ModifierType type) {
