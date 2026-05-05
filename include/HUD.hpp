@@ -6,6 +6,7 @@
 #include "Vec2.hpp"
 #include <SDL2/SDL.h>
 #include <array>
+#include <deque>
 #include <functional>
 #include <string>
 
@@ -20,6 +21,8 @@ public:
     static constexpr int SIDEBAR_W   = 220;
     static constexpr int TOPBAR_H    =  28;
     static constexpr int BOTTOMBAR_H =  26;
+    static constexpr int NOTIF_BAR_H =  64; 
+    static constexpr std::size_t MAX_NOTIFICATIONS = 4;
 
     explicit HUD(const std::string& font_path);
 
@@ -31,6 +34,17 @@ public:
     void render(Renderer& renderer, const Game& game, Vec2 mouse_pos) const;
 
     bool handle_click(Vec2 mouse_pos, const Game& game);
+
+    /// @brief Ajoute un message dans la file.
+    ///        Si la file est pleine, la plus vieille est ejectee.
+    void push_notification(std::string text, float duration = 3.0f);
+
+    /// @brief Decremente les timers, supprime les notifications expirees.
+    ///        A appeler chaque frame depuis Game::update, pause et fin de partie incluses.
+    void update(float delta);
+
+    /// @brief Nombre de notifications actives (non expirees). Utile pour les tests.
+    std::size_t notification_count() const;
 
 private:
     class Button {
@@ -58,15 +72,22 @@ private:
         const Texture* icon_ = nullptr; ///< nullable, non-proprietaire
     };
 
+    struct Notification {
+        std::string text;
+        float       remaining;  // secondes restantes avant expiration
+        float       initial;    // duree totale ; sert au calcul du ratio de fade
+    };
+
     void draw_panel      (Renderer&, SDL_Rect, SDL_Color) const;
     void draw_text       (Renderer&, const std::string&, int x, int y, SDL_Color) const;
     void draw_text_small (Renderer&, const std::string&, int x, int y, SDL_Color) const;
     void draw_text_title (Renderer&, const std::string&, int x, int y, SDL_Color) const;
 
-    void draw_top_bar     (Renderer&, const Game&,             int win_w) const;
+    void draw_top_bar     (Renderer&, const Game&, int win_w) const;
     void draw_right_panel (Renderer&, const Game&, Vec2 mouse, int win_w, int win_h) const;
-    void draw_bottom_bar  (Renderer&,                          int win_w, int win_h) const;
+    void draw_bottom_bar  (Renderer&, int win_w, int win_h) const;
     void draw_end_screen  (Renderer&, const Game&, Vec2 mouse, int win_w, int win_h) const;
+    void draw_notifications(Renderer&, int win_w, int win_h) const;
 
     /// @brief Bloc bestiaire: 6 lignes (icone + nom + PV/Vit),
     ///        ancre en bas du panneau.
@@ -95,6 +116,8 @@ private:
     static constexpr int MODIFIER_BLOCK_H = LINE_HEIGHT + PADDING
                                           + MODIFIER_BUTTONS * (BUTTON_H + BUTTON_SPACING);
 
+    static constexpr float FADE_OUT_WINDOW = 1.0f;  // derniere seconde: fade progressif
+
     Font font_;
     Font small_font_;
     Font title_font_;
@@ -104,6 +127,8 @@ private:
     Button                             upgrade_button_;
     Button                             restart_button_;
     Button                             next_level_button_;
+
+    std::deque<Notification> notifications_;
 };
 
 #endif

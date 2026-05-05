@@ -175,6 +175,26 @@ HUD::HUD(const std::string& font_path)
     , title_font_ (font_path, FONT_SIZE_TITLE)
 {}
 
+void HUD::push_notification(std::string text, float duration) {
+    if (notifications_.size() >= MAX_NOTIFICATIONS)
+        notifications_.pop_front();
+    notifications_.push_back({std::move(text), duration, duration});
+}
+
+void HUD::update(float delta) {
+    for (auto& n : notifications_)
+        n.remaining -= delta;
+    notifications_.erase(
+        std::remove_if(notifications_.begin(), notifications_.end(),
+            [](const Notification& n) { return n.remaining <= 0.0f; }),
+        notifications_.end()
+    );
+}
+
+std::size_t HUD::notification_count() const {
+    return notifications_.size();
+}
+
 void HUD::bind(Game& game, int window_width, int window_height) {
     const int panel_x = window_width - SIDEBAR_W;
     const int btn_x   = panel_x + PADDING;
@@ -606,6 +626,35 @@ void HUD::draw_modifier_block(Renderer& renderer, const Game& game, Vec2 mouse,
     }
 }
 
+void HUD::draw_notifications(Renderer& renderer, int win_w, int win_h) const {
+    // bande sous la zone map uniquement (x [0, win_w - SIDEBAR_W]), juste
+    // au-dessus de la bottombar. La sidebar a droite n'est pas touchee.
+    // Visible seulement quand il y a des notifs : la map reste degagee sinon.
+    if (notifications_.empty()) return;
+
+    SDL_Rect bar{
+        0,
+        win_h - BOTTOMBAR_H - NOTIF_BAR_H,
+        win_w - SIDEBAR_W,
+        NOTIF_BAR_H
+    };
+    draw_panel(renderer, bar, COLOR_PANEL);
+
+    constexpr int LINE_H = FONT_SIZE_SMALL + 3;
+
+    int y = bar.y + PADDING;
+    for (auto it = notifications_.rbegin(); it != notifications_.rend(); ++it) {
+        const Notification& n = *it;
+        const float window    = std::min(n.initial, FADE_OUT_WINDOW);
+        const float ratio     = (n.remaining < FADE_OUT_WINDOW)
+                                ? n.remaining / window
+                                : 1.0f;
+        const Uint8 alpha     = static_cast<Uint8>(ratio * 235.0f);
+        draw_text_small(renderer, n.text, PADDING, y, {235, 235, 235, alpha});
+        y += LINE_H;
+    }
+}
+
 void HUD::draw_bottom_bar(Renderer& renderer, int win_w, int win_h) const {
     SDL_Rect bar{0, win_h - BOTTOMBAR_H, win_w, BOTTOMBAR_H};
     draw_panel(renderer, bar, COLOR_PANEL);
@@ -659,9 +708,10 @@ void HUD::draw_end_screen(Renderer& renderer, const Game& game, Vec2 mouse,
 void HUD::render(Renderer& renderer, const Game& game, Vec2 mouse_pos) const {
     int win_w = 0, win_h = 0;
     SDL_GetRendererOutputSize(renderer.get(), &win_w, &win_h);
-    draw_top_bar    (renderer, game,            win_w);
-    draw_right_panel(renderer, game, mouse_pos, win_w, win_h);
-    draw_bottom_bar (renderer,                  win_w, win_h);
+    draw_top_bar     (renderer, game,            win_w);
+    draw_right_panel (renderer, game, mouse_pos, win_w, win_h);
+    draw_notifications(renderer,                  win_w, win_h);
+    draw_bottom_bar  (renderer,                  win_w, win_h);
 
     // par-dessus tout le reste: overlay + boutons de fin de partie
     if (game.state() != Game::GameState::Playing) {

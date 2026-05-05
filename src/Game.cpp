@@ -117,7 +117,7 @@ void Game::handle_input() {
 
     if (input_.pressed(SDL_SCANCODE_SPACE)) {
         paused_ = !paused_;
-        std::cout << (paused_ ? "Pause" : "Reprise") << std::endl;
+        hud_.push_notification(paused_ ? "Pause" : "Reprise");
     }
 
     if (input_.pressed(SDL_SCANCODE_RETURN)) {
@@ -141,14 +141,14 @@ void Game::try_place_tower(TowerType type) {
     if (selected_spot_ >= spots.size()) return;
 
     if (tower_at_spot(selected_spot_) != nullptr) {
-        std::cout << "Emplacement deja occupe" << std::endl;
+        hud_.push_notification("Emplacement deja occupe");
         return;
     }
 
     const int cost = Tower::cost_of(type);
     if (money_ < cost) {
-        std::cout << "Pas assez d'argent (cout: " << cost
-                  << ", argent: " << money_ << ")" << std::endl;
+        hud_.push_notification("Pas assez d'argent (cout: " + std::to_string(cost)
+                               + ", argent: " + std::to_string(money_) + ")");
         return;
     }
 
@@ -162,7 +162,7 @@ void Game::try_place_tower(TowerType type) {
     }
     towers_.back()->set_font(tower_label_font_);
 
-    std::cout << "Tour placee. Argent restant: " << money_ << std::endl;
+    hud_.push_notification("Tour placee. Argent restant: " + std::to_string(money_));
 }
 
 void Game::try_upgrade_tower() {
@@ -176,40 +176,40 @@ void Game::try_upgrade_tower() {
             return t->position().distance_squared_to(pos) < 1.0f;
         });
     if (it == towers_.end()) {
-        std::cout << "Aucune tour sur cet emplacement" << std::endl;
+        hud_.push_notification("Aucune tour sur cet emplacement");
         return;
     }
 
     Tower& tower = **it;
     if (!tower.can_upgrade()) {
-        std::cout << "Tour deja au niveau maximum" << std::endl;
+        hud_.push_notification("Tour deja au niveau maximum");
         return;
     }
 
     const int cost = tower.upgrade_cost();
     if (money_ < cost) {
-        std::cout << "Pas assez d'argent (cout upgrade: " << cost
-                  << ", argent: " << money_ << ")" << std::endl;
+        hud_.push_notification("Pas assez d'argent (upgrade: " + std::to_string(cost)
+                               + ", argent: " + std::to_string(money_) + ")");
         return;
     }
 
     money_ -= cost;
     tower.upgrade();
-    std::cout << "Tour amelioree niveau " << tower.upgrade_level()
-              << ". Argent restant: " << money_ << std::endl;
+    hud_.push_notification("Tour amelioree niv." + std::to_string(tower.upgrade_level())
+                           + ". Argent restant: " + std::to_string(money_));
 }
 
 void Game::try_restart_current() {
-    std::cout << "Redemarrage du niveau " << (current_level_ + 1) << std::endl;
+    hud_.push_notification("Redemarrage du niveau " + std::to_string(current_level_ + 1));
     restart(current_level_);
 }
 
 void Game::try_load_next_level() {
     if (!has_next_level()) {
-        std::cout << "Pas de niveau suivant" << std::endl;
+        hud_.push_notification("Pas de niveau suivant");
         return;
     }
-    std::cout << "Chargement du niveau " << (current_level_ + 2) << std::endl;
+    hud_.push_notification("Chargement du niveau " + std::to_string(current_level_ + 2));
     restart(current_level_ + 1);
 }
 
@@ -237,6 +237,7 @@ void Game::restart(std::size_t level_index) {
 }
 
 void Game::update(float delta) {
+    hud_.update(delta);
     if (paused_) return;
     if (state_ != GameState::Playing) return;   // freeze frame pendant l'ecran de fin
 
@@ -415,13 +416,12 @@ void Game::render() {
 void Game::try_start_placing_modifier(ModifierType type) {
     const int cost = next_modifier_cost(type);
     if (money_ < cost) {
-        std::cout << "Pas assez d'argent (cout: " << cost
-                  << ", argent: " << money_ << ")" << std::endl;
+        hud_.push_notification("Pas assez d'argent (cout: " + std::to_string(cost)
+                               + ", argent: " + std::to_string(money_) + ")");
         return;
     }
     placing_modifier_ = type;
-    std::cout << "Mode placement modificateur. Clic sur la carte, clic-droit pour annuler."
-              << std::endl;
+    hud_.push_notification("Mode placement modificateur - clic-droit: annuler");
 }
 
 void Game::try_place_modifier_at(Vec2 screen_pos) {
@@ -440,7 +440,7 @@ void Game::try_place_modifier_at(Vec2 screen_pos) {
     // (#5) uniquement sur case herbe : chemin/spawn/exit/spot seraient confus
     const auto [row, col] = map_->pixel_to_grid(pos);
     if (map_->case_at(row, col) != CaseType::Empty) {
-        std::cout << "Case invalide : uniquement sur herbe" << std::endl;
+        hud_.push_notification("Case invalide : uniquement sur herbe");
         return;
     }
 
@@ -451,7 +451,7 @@ void Game::try_place_modifier_at(Vec2 screen_pos) {
             return m->position().distance_squared_to(pos) < min_dist_sq;
         });
     if (duplicate) {
-        std::cout << "Modificateur deja present ici" << std::endl;
+        hud_.push_notification("Modificateur deja present ici");
         return;
     }
 
@@ -467,8 +467,8 @@ void Game::try_place_modifier_at(Vec2 screen_pos) {
                 return m->type() == type && m->affects(*tower);
             }));
         if (count >= MAX_SAME_TYPE_PER_TOWER) {
-            std::cout << "Cap atteint : max " << MAX_SAME_TYPE_PER_TOWER
-                      << " boosts du meme type par tour" << std::endl;
+            hud_.push_notification("Cap atteint : max " + std::to_string(MAX_SAME_TYPE_PER_TOWER)
+                                   + " boosts du meme type par tour");
             return;
         }
     }
@@ -476,20 +476,20 @@ void Game::try_place_modifier_at(Vec2 screen_pos) {
     // (#7) cout progressif : N-ieme du meme type coute N * base
     const int cost = next_modifier_cost(type);
     if (money_ < cost) {
-        std::cout << "Pas assez d'argent" << std::endl;
+        hud_.push_notification("Pas assez d'argent");
         return;
     }
 
     money_ -= cost;
     modifiers_.push_back(Modifier::create(type, pos));
-    std::cout << "Modificateur place (" << cost << " $). Argent restant: "
-              << money_ << std::endl;
+    hud_.push_notification("Modificateur place (" + std::to_string(cost)
+                           + " $). Argent restant: " + std::to_string(money_));
 }
 
 void Game::cancel_placing_modifier() {
     if (placing_modifier_.has_value()) {
         placing_modifier_.reset();
-        std::cout << "Placement annule" << std::endl;
+        hud_.push_notification("Placement annule");
     }
 }
 

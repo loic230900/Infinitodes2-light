@@ -11,6 +11,7 @@ set(TEST_SOURCES
     test_input_handler.cpp
     test_texture.cpp
     test_texture_manager.cpp
+    test_hud.cpp
     ../src/Map.cpp
     ../src/Enemy.cpp
     ../src/Wave.cpp
@@ -23,6 +24,8 @@ set(TEST_SOURCES
     ../src/InputHandler.cpp
     ../src/Texture.cpp
     ../src/TextureManager.cpp
+    ../src/HUD.cpp
+    ../src/Game.cpp
 )
 
 add_executable(tests ${TEST_SOURCES})
