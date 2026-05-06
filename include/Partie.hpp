@@ -8,6 +8,7 @@
 #include "Modifier.hpp"
 #include "Wave.hpp"
 #include "Vec2.hpp"
+#include "EntityList.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -90,10 +91,10 @@ public:
 
     const Map&                                      map()          const { return *map_; }
     const WaveManager&                              wave_manager() const { return *wave_manager_; }
-    const std::vector<std::unique_ptr<Tower>>&      towers()       const { return towers_; }
-    const std::vector<std::unique_ptr<Enemy>>&      enemies()      const { return enemies_; }
-    const std::vector<std::unique_ptr<Projectile>>& projectiles()  const { return projectiles_; }
-    const std::vector<std::unique_ptr<Modifier>>&   modifiers()    const { return modifiers_; }
+    const std::vector<std::unique_ptr<Tower>>&      towers()       const { return towers_.raw(); }
+    const std::vector<std::unique_ptr<Enemy>>&      enemies()      const { return enemies_.raw(); }
+    const std::vector<std::unique_ptr<Projectile>>& projectiles()  const { return projectiles_.raw(); }
+    const std::vector<std::unique_ptr<Modifier>>&   modifiers()    const { return modifiers_.raw(); }
 
     /// @brief Tour sur le spot d'index donne, ou nullptr. Non-proprietaire.
     const Tower* tower_at_spot(std::size_t spot_index) const;
@@ -114,11 +115,11 @@ private:
     std::unique_ptr<Map>         map_;
     std::unique_ptr<WaveManager> wave_manager_;
 
-    std::vector<std::unique_ptr<Tower>>      towers_;
-    std::vector<std::unique_ptr<Enemy>>      enemies_;
-    std::vector<std::unique_ptr<Projectile>> projectiles_;
-    std::vector<std::unique_ptr<Modifier>>   modifiers_;
-    std::optional<ModifierType>              placing_modifier_;
+    EntityList<Tower>           towers_;
+    EntityList<Enemy>           enemies_;
+    EntityList<Projectile>      projectiles_;
+    EntityList<Modifier>        modifiers_;
+    std::optional<ModifierType> placing_modifier_;
 
     std::size_t selected_spot_ = 0;
     int         money_         = 0;

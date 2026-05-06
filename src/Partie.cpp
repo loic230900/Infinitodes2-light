@@ -86,24 +86,24 @@ void Partie::update(float delta) {
     }
 
     const std::size_t before_spawn = enemies_.size();
-    wave_manager_->update(delta, enemies_, map_->paths());
+    wave_manager_->update(delta, enemies_.raw(), map_->paths());
     if (enemies_.size() != before_spawn) rebind_enemies();
 
     for (auto& e : enemies_) e->update(delta);
 
     // passe 1 : recalcul des multiplicateurs avant tir
-    for (auto& t : towers_) t->refresh_modifiers(modifiers_);
+    for (auto& t : towers_) t->refresh_modifiers(modifiers_.raw());
     // passe 2 : ciblage + tir avec stats effectives
-    for (auto& t : towers_) t->update(delta, enemies_, projectiles_);
+    for (auto& t : towers_) t->update(delta, enemies_.raw(), projectiles_.raw());
 
-    for (auto& p : projectiles_) p->update(delta, enemies_);
+    for (auto& p : projectiles_) p->update(delta, enemies_.raw());
 
     // on_death : split eventuel collecte hors boucle pour ne pas invalider
     // les references de la boucle d'iteration
     std::vector<std::unique_ptr<Enemy>> spawn_out;
     for (auto& e : enemies_) {
         if (!e->is_alive() && !e->has_reached_exit()) {
-            e->on_death(enemies_, spawn_out);
+            e->on_death(enemies_.raw(), spawn_out);
         }
     }
 
@@ -118,26 +118,18 @@ void Partie::update(float delta) {
         }
     }
 
-    enemies_.erase(
-        std::remove_if(enemies_.begin(), enemies_.end(),
-            [](const auto& e) {
-                return !e->is_alive() || e->has_reached_exit();
-            }),
-        enemies_.end()
-    );
+    enemies_.erase_if([](const Enemy& e) {
+        return !e.is_alive() || e.has_reached_exit();
+    });
 
     if (!spawn_out.empty()) {
         for (auto& s : spawn_out) {
             if (enemy_added_hook_) enemy_added_hook_(*s);
-            enemies_.push_back(std::move(s));
+            enemies_.add(std::move(s));
         }
     }
 
-    projectiles_.erase(
-        std::remove_if(projectiles_.begin(), projectiles_.end(),
-            [](const auto& p) { return !p->is_alive(); }),
-        projectiles_.end()
-    );
+    projectiles_.erase_if([](const Projectile& p) { return !p.is_alive(); });
 
     if (lives_ <= 0) {
         set_state(State::Defeat);
@@ -166,8 +158,8 @@ void Partie::try_place_tower(TowerType type) {
     }
 
     money_ -= cost;
-    towers_.push_back(Tower::create(type, spots[selected_spot_]));
-    if (tower_added_hook_) tower_added_hook_(*towers_.back());
+    towers_.add(Tower::create(type, spots[selected_spot_]));
+    if (tower_added_hook_) tower_added_hook_(*towers_.raw().back());
 
     notify("Tour placee. Argent restant: " + std::to_string(money_));
 }
@@ -259,7 +251,7 @@ void Partie::try_place_modifier_at(Vec2 world_pos) {
     if (money_ < cost) { notify("Pas assez d'argent"); return; }
 
     money_ -= cost;
-    modifiers_.push_back(Modifier::create(type, world_pos));
+    modifiers_.add(Modifier::create(type, world_pos));
     notify("Modificateur place (" + std::to_string(cost)
            + " $). Argent restant: " + std::to_string(money_));
 }

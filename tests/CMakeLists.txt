@@ -13,6 +13,7 @@ set(TEST_SOURCES
     test_texture_manager.cpp
     test_hud.cpp
     test_partie.cpp
+    test_entity_list.cpp
     ../src/Map.cpp
     ../src/Enemy.cpp
     ../src/Wave.cpp
