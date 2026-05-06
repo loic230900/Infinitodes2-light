@@ -1,0 +1,21 @@
+# Vagues par defaut
+# Format : <Type>:<count>:<interval>  separe par espaces, une vague par ligne.
+# Type      : Regular Fast Strong Armored Heli Jet
+# count     : nombre brut, sera mis a l'echelle (count * tower_spots / 4) a l'execution
+# interval  : secondes entre 2 spawns du meme groupe (utilise pour la moyenne)
+# Lignes vides et lignes commencant par # ignorees ; un # en milieu de ligne est aussi un commentaire.
+
+# Vague 1: intro
+Regular:5:1.5
+
+# Vague 2: on ajoute du Fast
+Regular:8:1.2 Fast:3:1.0
+
+# Vague 3: 4 types simultanes, premier volant
+Regular:5:1.0 Fast:5:0.8 Strong:2:1.5 Heli:1:1.2
+
+# Vague 4: Strong reduit (chaque mort genere 2 Regular au split), montee en Armored
+Fast:3:0.8 Strong:2:1.2 Armored:5:1.0 Heli:2:1.0
+
+# Vague 5: palier final, Jets
+Armored:5:0.8 Heli:3:1.0 Jet:2:0.7

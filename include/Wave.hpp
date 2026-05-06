@@ -2,9 +2,10 @@
 #define WAVE_HPP
 
 #include "Enemy.hpp"
-#include <vector>
 #include <memory>
 #include <random>
+#include <string>
+#include <vector>
 
 /// @brief Description d'un groupe d'ennemis dans une vague
 struct SpawnEntry {
@@ -14,12 +15,16 @@ struct SpawnEntry {
 };
 
 /// @brief Gere la progression des vagues et le spawn des ennemis.
+///        Vagues lues depuis un fichier ASCII, fallback sur des defauts en dur.
 ///        Route chaque ennemi sur le path adapte a son type (volant vs terrestre).
 class WaveManager {
 public:
-    /// @brief Constructeur avec mise a l'echelle selon la difficulte de la carte
-    /// @param tower_spot_count Nombre d'emplacements de tour sur la carte
-    explicit WaveManager(int tower_spot_count);
+    /// @brief Constructeur avec mise a l'echelle selon la difficulte.
+    /// @param tower_spot_count Nombre d'emplacements de tour sur la carte. Pilote
+    ///                         le facteur de scaling (count * tower_spot_count / BASE_TOWER_SPOTS).
+    /// @param waves_path       Fichier ASCII des vagues. Si vide ou illisible,
+    ///                         retombe sur load_defaults().
+    explicit WaveManager(int tower_spot_count, const std::string& waves_path = {});
 
     /// @brief Non copiable
     WaveManager(const WaveManager&) = delete;
@@ -48,21 +53,23 @@ public:
     /// @brief Choisit le path adequat pour un type d'ennemi donne.
     ///        Volants (Heli, Jet) -> paths[1] si disponible, sinon paths[0].
     ///        Terrestres -> toujours paths[0].
-    /// @param type  Type de l'ennemi a router
-    /// @param paths Paths de la carte (au moins un element)
-    /// @return Reference vers le path a utiliser (duree de vie : celle de paths)
     static const std::vector<Vec2>& route_for(EnemyType type,
                                               const std::vector<std::vector<Vec2>>& paths);
 
 private:
     void start_wave();
-
-    /// @brief Construit la queue de spawn melangee pour la vague courante
     void build_spawn_queue();
 
     static std::unique_ptr<Enemy> create_enemy(EnemyType type,
                                                const std::vector<std::vector<Vec2>>& paths);
-    void init_waves();
+
+    /// @brief Lit waves_ depuis un fichier au format documente.
+    ///        Throw std::runtime_error en cas d'erreur (parse, type inconnu, fichier absent).
+    void load_from_file(const std::string& path, float scale);
+
+    /// @brief Construit waves_ avec les valeurs par defaut hard-codees.
+    ///        Conserve comme fallback si le fichier est absent ou invalide.
+    void load_defaults(float scale);
 
     static constexpr float COUNTDOWN_DURATION = 5.0f;
     static constexpr int   BASE_TOWER_SPOTS   = 4;

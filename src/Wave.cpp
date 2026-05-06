@@ -1,35 +1,122 @@
 #include "Wave.hpp"
-#include <algorithm>
-#include <iostream>
 
-WaveManager::WaveManager(int tower_spot_count)
+#include <algorithm>
+#include <cctype>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+
+WaveManager::WaveManager(int tower_spot_count, const std::string& waves_path)
     : tower_spot_count_(tower_spot_count)
     , rng_(std::random_device{}())
 {
-    init_waves();
-}
-
-void WaveManager::init_waves() {
-    float scale = static_cast<float>(tower_spot_count_) / BASE_TOWER_SPOTS;
-
+    const float scale = static_cast<float>(tower_spot_count_) / BASE_TOWER_SPOTS;
     std::cout << "Difficulte : " << tower_spot_count_
               << " emplacements, facteur x" << scale << std::endl;
 
-    auto scaled = [scale](int base_count) -> int {
-        return std::max(1, static_cast<int>(base_count * scale + 0.5f));
+    if (waves_path.empty()) {
+        load_defaults(scale);
+        return;
+    }
+
+    try {
+        load_from_file(waves_path, scale);
+        std::cout << "Vagues chargees depuis " << waves_path
+                  << " (" << waves_.size() << " vagues)" << std::endl;
+    } catch (const std::exception& e) {
+        std::cerr << "Vagues : " << e.what()
+                  << ", fallback sur les vagues par defaut" << std::endl;
+        waves_.clear();
+        load_defaults(scale);
+    }
+}
+
+namespace {
+    EnemyType parse_type(const std::string& s) {
+        if (s == "Regular") return EnemyType::Regular;
+        if (s == "Fast")    return EnemyType::Fast;
+        if (s == "Strong")  return EnemyType::Strong;
+        if (s == "Armored") return EnemyType::Armored;
+        if (s == "Heli")    return EnemyType::Heli;
+        if (s == "Jet")     return EnemyType::Jet;
+        throw std::runtime_error("type d'ennemi inconnu : " + s);
+    }
+
+    bool is_blank(const std::string& s) {
+        return std::all_of(s.begin(), s.end(), [](char c) {
+            return std::isspace(static_cast<unsigned char>(c));
+        });
+    }
+}
+
+void WaveManager::load_from_file(const std::string& path, float scale) {
+    std::ifstream f(path);
+    if (!f) throw std::runtime_error("fichier introuvable : " + path);
+
+    auto scaled = [scale](int n) {
+        return std::max(1, static_cast<int>(n * scale + 0.5f));
     };
+
+    std::string line;
+    int line_no = 0;
+    while (std::getline(f, line)) {
+        ++line_no;
+
+        // Commentaire en milieu de ligne: tout ce qui suit '#' est ignore.
+        const auto h = line.find('#');
+        if (h != std::string::npos) line.erase(h);
+
+        if (is_blank(line)) continue;
+
+        std::vector<SpawnEntry> wave;
+        std::istringstream iss(line);
+        std::string token;
+        while (iss >> token) {
+            // token attendu : Type:count:interval
+            const auto p1 = token.find(':');
+            const auto p2 = (p1 == std::string::npos)
+                            ? std::string::npos
+                            : token.find(':', p1 + 1);
+            if (p1 == std::string::npos || p2 == std::string::npos) {
+                throw std::runtime_error(
+                    "ligne " + std::to_string(line_no)
+                    + " : token mal forme '" + token + "' (attendu Type:count:interval)");
+            }
+            const std::string ty_str  = token.substr(0, p1);
+            const std::string cnt_str = token.substr(p1 + 1, p2 - p1 - 1);
+            const std::string itv_str = token.substr(p2 + 1);
+
+            try {
+                const int   count    = std::stoi(cnt_str);
+                const float interval = std::stof(itv_str);
+                if (count <= 0 || interval <= 0.0f) {
+                    throw std::runtime_error("count/interval doivent etre > 0");
+                }
+                wave.push_back({parse_type(ty_str), scaled(count), interval});
+            } catch (const std::invalid_argument&) {
+                throw std::runtime_error(
+                    "ligne " + std::to_string(line_no)
+                    + " : count ou interval non numerique dans '" + token + "'");
+            }
+        }
+        if (!wave.empty()) waves_.push_back(std::move(wave));
+    }
+    if (waves_.empty()) throw std::runtime_error("aucune vague chargee depuis " + path);
+}
+
+void WaveManager::load_defaults(float scale) {
+    auto scaled = [scale](int n) { return std::max(1, static_cast<int>(n * scale + 0.5f)); };
 
     // vague 1
     waves_.push_back({
         {EnemyType::Regular, scaled(5), 1.5f}
     });
-
     // vague 2
     waves_.push_back({
         {EnemyType::Regular, scaled(8), 1.2f},
         {EnemyType::Fast,    scaled(3), 1.0f}
     });
-
     // vague 3
     waves_.push_back({
         {EnemyType::Regular, scaled(5), 1.0f},
@@ -37,15 +124,13 @@ void WaveManager::init_waves() {
         {EnemyType::Strong,  scaled(2), 1.5f},
         {EnemyType::Heli,    scaled(1), 1.2f}
     });
-
-    // vague 4
+    // vague 4 : Strong reduit, chaque mort genere 2 Regular au split
     waves_.push_back({
         {EnemyType::Fast,    scaled(3), 0.8f},
-        {EnemyType::Strong,  scaled(2), 1.2f},  // reduit : chaque Strong genere 2 Regular au split
+        {EnemyType::Strong,  scaled(2), 1.2f},
         {EnemyType::Armored, scaled(5), 1.0f},
         {EnemyType::Heli,    scaled(2), 1.0f}
     });
-
     // vague 5
     waves_.push_back({
         {EnemyType::Armored, scaled(5), 0.8f},

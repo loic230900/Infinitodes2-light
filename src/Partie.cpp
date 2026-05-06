@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <fstream>
 #include <utility>
 
 Partie::Partie(std::vector<std::string> level_paths,
@@ -41,9 +42,27 @@ void Partie::restart(std::size_t level_index) {
     modifiers_.clear();
     placing_modifier_.reset();
 
-    map_ = std::make_unique<Map>(level_paths_[level_index]);
+    const std::string& map_path = level_paths_[level_index];
+    map_ = std::make_unique<Map>(map_path);
+
+    // Cherche un fichier de vagues specifique a la carte (map.txt -> map.waves),
+    // sinon retombe sur le fichier global, sinon laisse WaveManager utiliser
+    // ses defauts hard-codes.
+    const auto dot = map_path.find_last_of('.');
+    const std::string per_map_waves = (dot == std::string::npos)
+        ? map_path + ".waves"
+        : map_path.substr(0, dot) + ".waves";
+
+    std::string waves_path;
+    if (std::ifstream(per_map_waves)) {
+        waves_path = per_map_waves;
+    } else if (std::ifstream("assets/waves.txt")) {
+        waves_path = "assets/waves.txt";
+    }
+
     wave_manager_ = std::make_unique<WaveManager>(
-        static_cast<int>(map_->tower_spots().size()));
+        static_cast<int>(map_->tower_spots().size()),
+        waves_path);
 
     money_         = starting_money_;
     lives_         = starting_lives_;

@@ -1,5 +1,6 @@
 #include "doctest.h"
 #include "Wave.hpp"
+#include <fstream>
 
 /// @brief Cree un paths a un seul chemin pour les tests mono-path
 static std::vector<std::vector<Vec2>> make_test_paths() {
@@ -210,4 +211,74 @@ TEST_CASE("WaveManager : route_for fallback sur paths[0] si pas de path alt") {
     CHECK(&WaveManager::route_for(EnemyType::Heli,    paths) == &paths[0]);
     CHECK(&WaveManager::route_for(EnemyType::Jet,     paths) == &paths[0]);
     CHECK(&WaveManager::route_for(EnemyType::Regular, paths) == &paths[0]);
+}
+
+TEST_CASE("WaveManager : chargement depuis fichier") {
+    const std::string path = "/tmp/test_waves_load.txt";
+    {
+        std::ofstream f(path);
+        f << "# Commentaire en debut de fichier\n";
+        f << "Regular:5:1.0\n";
+        f << "\n";
+        f << "Fast:3:0.5 Strong:2:1.5\n";
+        f << "  # ligne entierement commentee\n";
+        f << "Heli:1:1.2  # commentaire de fin de ligne\n";
+    }
+
+    WaveManager wm(4, path);
+    CHECK(wm.total_waves() == 3);
+}
+
+TEST_CASE("WaveManager : fallback defaults si fichier absent") {
+    WaveManager wm(4, "/non/existant/path.waves");
+    CHECK(wm.total_waves() == 5);
+}
+
+TEST_CASE("WaveManager : fallback defaults sur fichier vide") {
+    const std::string path = "/tmp/test_waves_empty.txt";
+    {
+        std::ofstream f(path);
+        f << "# uniquement des commentaires\n";
+        f << "\n";
+        f << "   \n";
+    }
+    WaveManager wm(4, path);
+    CHECK(wm.total_waves() == 5);
+}
+
+TEST_CASE("WaveManager : fallback defaults sur token mal forme") {
+    const std::string path = "/tmp/test_waves_bad.txt";
+    {
+        std::ofstream f(path);
+        f << "Regular-5-1.0\n";
+    }
+    WaveManager wm(4, path);
+    CHECK(wm.total_waves() == 5);
+}
+
+TEST_CASE("WaveManager : fallback defaults sur type d'ennemi inconnu") {
+    const std::string path = "/tmp/test_waves_unknown.txt";
+    {
+        std::ofstream f(path);
+        f << "Bidon:5:1.0\n";
+    }
+    WaveManager wm(4, path);
+    CHECK(wm.total_waves() == 5);
+}
+
+TEST_CASE("WaveManager : scaling applique aux vagues lues depuis fichier") {
+    const std::string path = "/tmp/test_waves_scale.txt";
+    {
+        std::ofstream f(path);
+        f << "Regular:4:1.0\n";
+    }
+    auto paths = make_test_paths();
+    WaveManager wm(8, path);   // scale x2.0 -> 8 ennemis attendus
+    std::vector<std::unique_ptr<Enemy>> enemies;
+
+    wm.call_next_wave();
+    for (int i = 0; i < 500; ++i) {
+        wm.update(0.1f, enemies, paths);
+    }
+    CHECK(enemies.size() == 8);
 }
