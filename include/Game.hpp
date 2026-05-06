@@ -53,14 +53,6 @@ public:
     const std::vector<std::unique_ptr<Modifier>>& modifiers() const { return partie_.modifiers(); }
     const Tower* tower_at_spot(std::size_t i) const { return partie_.tower_at_spot(i); }
 
-    void try_place_tower(TowerType type)            { partie_.try_place_tower(type); }
-    void try_upgrade_tower()                        { partie_.try_upgrade_tower(); }
-    void try_start_placing_modifier(ModifierType t) { partie_.try_start_placing_modifier(t); }
-    void try_place_modifier_at(Vec2 screen_pos);
-    void cancel_placing_modifier()                  { partie_.cancel_placing_modifier(); }
-    void try_restart_current()                      { partie_.try_restart_current(); }
-    void try_load_next_level()                      { partie_.try_load_next_level(); }
-
     const Texture* tower_sprite(TowerType type) const;
     const Texture* enemy_sprite(EnemyType type) const;
 

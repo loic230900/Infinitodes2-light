@@ -1,4 +1,5 @@
 #include "Game.hpp"
+#include "HudActions.hpp"
 #include "PlayingScene.hpp"
 #include "EndScene.hpp"
 
@@ -29,12 +30,19 @@ Game::Game(std::vector<std::string> level_paths)
     partie_.set_state_changed_hook([this](Partie::State s) { on_state_changed(s); });
 
     partie_.start();
-    hud_.bind(*this, WINDOW_WIDTH, WINDOW_HEIGHT);
+
+    HudActions actions;
+    actions.place_tower          = [this](TowerType t)    { partie_.try_place_tower(t); };
+    actions.upgrade_tower        = [this]                 { partie_.try_upgrade_tower(); };
+    actions.start_place_modifier = [this](ModifierType t) { partie_.try_start_placing_modifier(t); };
+    actions.restart              = [this]                 { partie_.try_restart_current(); };
+    actions.next_level           = [this]                 { partie_.try_load_next_level(); };
+    hud_.bind(partie_, std::move(actions), WINDOW_WIDTH, WINDOW_HEIGHT, *this);
 
     // start() ne declenche pas state_changed (Playing -> Playing est filtre),
     // donc on instancie la PlayingScene initiale a la main.
     current_scene_ = std::make_unique<PlayingScene>(
-        *this, partie_, hud_, MAP_WIDTH, MAP_HEIGHT, HUD::TOPBAR_H);
+        partie_, hud_, MAP_WIDTH, MAP_HEIGHT, HUD::TOPBAR_H);
 
     std::cout << " Infinitode 2 " << std::endl;
     std::cout << "Carte : " << partie_.map().width() << "x"
@@ -78,15 +86,6 @@ void Game::run() {
     }
 }
 
-void Game::try_place_modifier_at(Vec2 screen_pos) {
-    const float wx = screen_pos.x;
-    const float wy = screen_pos.y - static_cast<float>(HUD::TOPBAR_H);
-    if (wx < 0.0f || wy < 0.0f ||
-        wx >= static_cast<float>(MAP_WIDTH) ||
-        wy >= static_cast<float>(MAP_HEIGHT)) return;
-    partie_.try_place_modifier_at({wx, wy});
-}
-
 void Game::load_sprites() {
     tower_sprites_[TowerType::Basic]    = textures_.load(renderer_, "assets/sprites/tower_basic.png");
     tower_sprites_[TowerType::Sniper]   = textures_.load(renderer_, "assets/sprites/tower_sniper.png");
@@ -125,12 +124,12 @@ void Game::on_state_changed(Partie::State state) {
     switch (state) {
         case Partie::State::Playing:
             current_scene_ = std::make_unique<PlayingScene>(
-                *this, partie_, hud_, MAP_WIDTH, MAP_HEIGHT, HUD::TOPBAR_H);
+                partie_, hud_, MAP_WIDTH, MAP_HEIGHT, HUD::TOPBAR_H);
             break;
         case Partie::State::Victory:
         case Partie::State::Defeat:
             current_scene_ = std::make_unique<EndScene>(
-                *this, partie_, hud_, MAP_WIDTH, MAP_HEIGHT, HUD::TOPBAR_H);
+                partie_, hud_, MAP_WIDTH, MAP_HEIGHT, HUD::TOPBAR_H);
             break;
     }
 }

@@ -1,6 +1,7 @@
 #include "HUD.hpp"
 #include "Renderer.hpp"
 #include "Game.hpp"
+#include "Partie.hpp"
 #include "Map.hpp"
 #include "Modifier.hpp"
 #include "Tower.hpp"
@@ -195,7 +196,13 @@ std::size_t HUD::notification_count() const {
     return notifications_.size();
 }
 
-void HUD::bind(Game& game, int window_width, int window_height) {
+void HUD::bind(const Partie& partie, HudActions actions,
+               int window_width, int window_height,
+               const Game& sprite_provider) {
+    partie_          = &partie;
+    sprite_provider_ = &sprite_provider;
+    actions_         = std::move(actions);
+
     const int panel_x = window_width - SIDEBAR_W;
     const int btn_x   = panel_x + PADDING;
     const int btn_w   = SIDEBAR_W - 2 * PADDING;
@@ -211,15 +218,15 @@ void HUD::bind(Game& game, int window_width, int window_height) {
         std::ostringstream label;
         label << (i + 1) << ". " << tower_label(type) << " : " << Tower::cost_of(type) << " $";
         place_buttons_[i] = Button(rect, label.str(),
-            [&game, type] { game.try_place_tower(type); });
-        place_buttons_[i].set_icon(game.tower_sprite(type));
+            [this, type] { if (actions_.place_tower) actions_.place_tower(type); });
+        place_buttons_[i].set_icon(sprite_provider_->tower_sprite(type));
     }
 
     // 4 stats + 2 lignes XP (kills + palier) => bouton pousse a 9*LH
     const int upgrade_y = TOPBAR_H + PADDING + 9 * LINE_HEIGHT + PADDING;
     SDL_Rect up_rect{btn_x, upgrade_y, btn_w, BUTTON_H};
     upgrade_button_ = Button(up_rect, "U : upgrade",
-        [&game] { game.try_upgrade_tower(); });
+        [this] { if (actions_.upgrade_tower) actions_.upgrade_tower(); });
 
     // boutons modificateurs: ancres juste au-dessus du bestiaire
     const int panel_y      = TOPBAR_H;
@@ -237,7 +244,9 @@ void HUD::bind(Game& game, int window_width, int window_height) {
         std::ostringstream label;
         label << (i + 6) << ". " << modifier_label(type);   // cout dessine dynamiquement
         modifier_buttons_[i] = Button(rect, label.str(),
-            [&game, type] { game.try_start_placing_modifier(type); });
+            [this, type] {
+                if (actions_.start_place_modifier) actions_.start_place_modifier(type);
+            });
     }
 
     // boutons d'ecran de fin: centres dans la zone de jeu (hors sidebar/bars).
@@ -254,7 +263,7 @@ void HUD::bind(Game& game, int window_width, int window_height) {
         end_btn_w, end_btn_h
     };
     restart_button_ = Button(restart_rect, "R : rejouer",
-        [&game] { game.try_restart_current(); });
+        [this] { if (actions_.restart) actions_.restart(); });
 
     SDL_Rect next_rect{
         game_cx - end_btn_w / 2,
@@ -262,7 +271,7 @@ void HUD::bind(Game& game, int window_width, int window_height) {
         end_btn_w, end_btn_h
     };
     next_level_button_ = Button(next_rect, "N : niveau suivant",
-        [&game] { game.try_load_next_level(); });
+        [this] { if (actions_.next_level) actions_.next_level(); });
 }
 
 void HUD::draw_panel(Renderer& renderer, SDL_Rect rect, SDL_Color color) const {
@@ -284,11 +293,11 @@ void HUD::draw_text_small(Renderer& r, const std::string& text,
     render_text(r, small_font_.get(), text, x, y, color);
 }
 
-void HUD::draw_top_bar(Renderer& renderer, const Game& game, int win_w) const {
+void HUD::draw_top_bar(Renderer& renderer, int win_w) const {
     SDL_Rect bar{0, 0, win_w, TOPBAR_H};
     draw_panel(renderer, bar, COLOR_PANEL);
 
-    const WaveManager& wm = game.wave_manager();
+    const WaveManager& wm = partie_->wave_manager();
 
     // label blanc + valeur coloree en deux appels successifs
     // x avance apres chaque token via TTF_SizeUTF8
@@ -306,10 +315,10 @@ void HUD::draw_top_bar(Renderer& renderer, const Game& game, int win_w) const {
         x += vw;
     };
 
-    const SDL_Color lives_color = (game.lives() <= LIVES_LOW_THRESHOLD)
+    const SDL_Color lives_color = (partie_->lives() <= LIVES_LOW_THRESHOLD)
                                   ? COLOR_LIVES_LOW : COLOR_TEXT;
-    draw_labeled("Argent : ", std::to_string(game.money()) + " $", COLOR_MONEY);
-    draw_labeled("   Vies : ", std::to_string(game.lives()), lives_color);
+    draw_labeled("Argent : ", std::to_string(partie_->money()) + " $", COLOR_MONEY);
+    draw_labeled("   Vies : ", std::to_string(partie_->lives()), lives_color);
 
     // etat de la vague, centre-droite
     std::ostringstream right;
@@ -333,7 +342,7 @@ void HUD::draw_top_bar(Renderer& renderer, const Game& game, int win_w) const {
     }
 }
 
-void HUD::draw_right_panel(Renderer& renderer, const Game& game,
+void HUD::draw_right_panel(Renderer& renderer,
                            Vec2 mouse, int win_w, int win_h) const {
     SDL_Rect panel{
         win_w - SIDEBAR_W, TOPBAR_H,
@@ -341,8 +350,8 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
     };
     draw_panel(renderer, panel, COLOR_PANEL);
 
-    const auto& spots = game.map().tower_spots();
-    const std::size_t idx = game.selected_spot_index();
+    const auto& spots = partie_->map().tower_spots();
+    const std::size_t idx = partie_->selected_spot_index();
     if (idx >= spots.size()) return;
 
     const int x = panel.x + PADDING;
@@ -359,8 +368,8 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
         panel.x + SIDEBAR_W - PADDING, y);
     y += PADDING + 2;
 
-    const Tower* tower = game.tower_at_spot(idx);
-    const int    money = game.money();
+    const Tower* tower = partie_->tower_at_spot(idx);
+    const int    money = partie_->money();
 
     if (tower == nullptr) {
         draw_text(renderer, "Vide - couts :", x, y, COLOR_DIM);
@@ -524,11 +533,11 @@ void HUD::draw_right_panel(Renderer& renderer, const Game& game,
         }
     }
 
-    draw_modifier_block(renderer, game, mouse, panel.x, panel.y, SIDEBAR_W, panel.h);
-    draw_bestiary(renderer, game, panel.x, panel.y, SIDEBAR_W, panel.h);
+    draw_modifier_block(renderer, mouse, panel.x, panel.y, SIDEBAR_W, panel.h);
+    draw_bestiary(renderer, panel.x, panel.y, SIDEBAR_W, panel.h);
 }
 
-void HUD::draw_bestiary(Renderer& renderer, const Game& game,
+void HUD::draw_bestiary(Renderer& renderer,
                         int panel_x, int panel_y,
                         int panel_w, int panel_h) const {
     constexpr std::array<EnemyType, 6> ORDER = {
@@ -560,7 +569,7 @@ void HUD::draw_bestiary(Renderer& renderer, const Game& game,
 
     int row_y = y0 + LINE_HEIGHT + PADDING;
     for (const EnemyType type : ORDER) {
-        if (const Texture* icon = game.enemy_sprite(type)) {
+        if (const Texture* icon = sprite_provider_->enemy_sprite(type)) {
             SDL_Rect dst{x, row_y, ICON_SIZE, ICON_SIZE};
             SDL_RenderCopy(renderer.get(), icon->get(), nullptr, &dst);
         }
@@ -580,7 +589,7 @@ void HUD::draw_bestiary(Renderer& renderer, const Game& game,
     }
 }
 
-void HUD::draw_modifier_block(Renderer& renderer, const Game& game, Vec2 mouse,
+void HUD::draw_modifier_block(Renderer& renderer, Vec2 mouse,
                               int panel_x, int panel_y, int panel_w, int panel_h) const {
     // meme ancrage que dans bind()
     const int bestiary_y0 = panel_y + panel_h - BESTIARY_BLOCK_H - PADDING;
@@ -588,7 +597,7 @@ void HUD::draw_modifier_block(Renderer& renderer, const Game& game, Vec2 mouse,
     const int x           = panel_x + PADDING;
 
     // header : indique le mode courant
-    const auto placing = game.placing_modifier();
+    const auto placing = partie_->placing_modifier();
     if (placing.has_value()) {
         draw_text(renderer,
                   "Pose " + modifier_label(*placing) + " :",
@@ -609,8 +618,8 @@ void HUD::draw_modifier_block(Renderer& renderer, const Game& game, Vec2 mouse,
     for (std::size_t i = 0; i < modifier_buttons_.size(); ++i) {
         const Button&      btn     = modifier_buttons_[i];
         const ModifierType type    = MODIFIER_ORDER[i];
-        const int          cost    = game.next_modifier_cost(type);
-        const bool         enabled = game.money() >= cost;
+        const int          cost    = partie_->next_modifier_cost(type);
+        const bool         enabled = partie_->money() >= cost;
         const bool         hovered = btn.contains(mouse);
         btn.render(renderer, const_cast<Font&>(font_), hovered, enabled);
 
@@ -671,7 +680,7 @@ void HUD::draw_text_title(Renderer& r, const std::string& text,
     render_text(r, title_font_.get(), text, x, y, color);
 }
 
-void HUD::draw_end_screen(Renderer& renderer, const Game& game, Vec2 mouse,
+void HUD::draw_end_screen(Renderer& renderer, Vec2 mouse,
                           int win_w, int win_h) const {
     // overlay sombre : couvre game zone + sidebar, preserve topbar et bottombar
     SDL_Rect overlay{0, TOPBAR_H, win_w, win_h - TOPBAR_H - BOTTOMBAR_H};
@@ -681,7 +690,7 @@ void HUD::draw_end_screen(Renderer& renderer, const Game& game, Vec2 mouse,
     SDL_RenderFillRect(renderer.get(), &overlay);
 
     // titre centre, couleur selon l'issue
-    const bool won = (game.state() == Game::GameState::Victory);
+    const bool won = (partie_->state() == Partie::State::Victory);
     const std::string title = won ? "VICTOIRE" : "DEFAITE";
     const SDL_Color   color = won ? COLOR_TITLE_WIN : COLOR_TITLE_LOSE;
 
@@ -698,43 +707,44 @@ void HUD::draw_end_screen(Renderer& renderer, const Game& game, Vec2 mouse,
                     color);
 
     // boutons : rejouer toujours actif, niveau suivant selon disponibilite
-    const bool next_enabled = game.has_next_level();
+    const bool next_enabled = partie_->has_next_level();
     restart_button_.render(renderer, const_cast<Font&>(font_),
                            restart_button_.contains(mouse), true);
     next_level_button_.render(renderer, const_cast<Font&>(font_),
                               next_level_button_.contains(mouse), next_enabled);
 }
 
-void HUD::render(Renderer& renderer, const Game& game, Vec2 mouse_pos) const {
+void HUD::render(Renderer& renderer, Vec2 mouse_pos) const {
     int win_w = 0, win_h = 0;
     SDL_GetRendererOutputSize(renderer.get(), &win_w, &win_h);
-    draw_top_bar      (renderer, game,            win_w);
-    draw_right_panel  (renderer, game, mouse_pos, win_w, win_h);
-    draw_notifications(renderer,                  win_w, win_h);
-    draw_bottom_bar   (renderer,                  win_w, win_h);
+    draw_top_bar      (renderer,            win_w);
+    draw_right_panel  (renderer, mouse_pos, win_w, win_h);
+    draw_notifications(renderer,            win_w, win_h);
+    draw_bottom_bar   (renderer,            win_w, win_h);
 }
 
-void HUD::render_end_overlay(Renderer& renderer, const Game& game, Vec2 mouse_pos) const {
+void HUD::render_end_overlay(Renderer& renderer, Vec2 mouse_pos) const {
     int win_w = 0, win_h = 0;
     SDL_GetRendererOutputSize(renderer.get(), &win_w, &win_h);
-    draw_end_screen(renderer, game, mouse_pos, win_w, win_h);
+    draw_end_screen(renderer, mouse_pos, win_w, win_h);
 }
 
-bool HUD::handle_click(Vec2 mouse_pos, const Game& game) {
+bool HUD::handle_click(Vec2 mouse_pos) {
     // boutons modificateurs : toujours accessibles, independants du spot selectionne
     for (std::size_t i = 0; i < modifier_buttons_.size(); ++i) {
         const Button& btn = modifier_buttons_[i];
         if (!btn.contains(mouse_pos)) continue;
-        if (game.money() >= game.next_modifier_cost(MODIFIER_ORDER[i])) btn.trigger();
+        if (partie_->money() >= partie_->next_modifier_cost(MODIFIER_ORDER[i]))
+            btn.trigger();
         return true;
     }
 
-    const auto& spots = game.map().tower_spots();
-    const std::size_t idx = game.selected_spot_index();
+    const auto& spots = partie_->map().tower_spots();
+    const std::size_t idx = partie_->selected_spot_index();
     if (idx >= spots.size()) return false;
 
-    const Tower* tower = game.tower_at_spot(idx);
-    const int    money = game.money();
+    const Tower* tower = partie_->tower_at_spot(idx);
+    const int    money = partie_->money();
 
     if (tower == nullptr) {
         for (std::size_t i = 0; i < place_buttons_.size(); ++i) {
@@ -753,10 +763,10 @@ bool HUD::handle_click(Vec2 mouse_pos, const Game& game) {
     return false;
 }
 
-void HUD::handle_click_end(Vec2 mouse_pos, const Game& game) {
+void HUD::handle_click_end(Vec2 mouse_pos) {
     if (restart_button_.contains(mouse_pos)) {
         restart_button_.trigger();
     } else if (next_level_button_.contains(mouse_pos)) {
-        if (game.has_next_level()) next_level_button_.trigger();
+        if (partie_->has_next_level()) next_level_button_.trigger();
     }
 }

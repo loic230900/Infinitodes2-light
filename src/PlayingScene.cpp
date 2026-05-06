@@ -1,6 +1,5 @@
 #include "PlayingScene.hpp"
 
-#include "Game.hpp"
 #include "HUD.hpp"
 #include "InputHandler.hpp"
 #include "Modifier.hpp"
@@ -10,9 +9,9 @@
 
 #include <SDL2/SDL.h>
 
-PlayingScene::PlayingScene(Game& game, Partie& partie, HUD& hud,
+PlayingScene::PlayingScene(Partie& partie, HUD& hud,
                            int map_width, int map_height, int topbar_h)
-    : game_(game), partie_(partie), hud_(hud)
+    : partie_(partie), hud_(hud)
     , map_width_(map_width), map_height_(map_height), topbar_h_(topbar_h)
 {}
 
@@ -24,7 +23,7 @@ void PlayingScene::handle_input(const InputHandler& input) {
 
     if (input.mouse_clicked()) {
         const Vec2 mouse = input.mouse_position();
-        if (!hud_.handle_click(mouse, game_)) {
+        if (!hud_.handle_click(mouse)) {
             const Vec2 world{mouse.x, mouse.y - static_cast<float>(topbar_h_)};
             const bool inside = world.x >= 0.0f && world.y >= 0.0f
                              && world.x <  static_cast<float>(map_width_)
@@ -110,5 +109,5 @@ void PlayingScene::render(Renderer& renderer, Vec2 mouse_pos) const {
     for (const auto& p : partie_.projectiles()) p->render(renderer);
 
     SDL_RenderSetViewport(renderer.get(), nullptr);
-    hud_.render(renderer, game_, mouse_pos);
+    hud_.render(renderer, mouse_pos);
 }

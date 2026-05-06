@@ -3,7 +3,6 @@
 
 #include "Scene.hpp"
 
-class Game;
 class Partie;
 class HUD;
 
@@ -14,7 +13,7 @@ class HUD;
 ///        via le hook state_changed.
 class EndScene : public Scene {
 public:
-    EndScene(Game& game, Partie& partie, HUD& hud,
+    EndScene(Partie& partie, HUD& hud,
              int map_width, int map_height, int topbar_h);
 
     void handle_input(const InputHandler& input) override;
@@ -22,7 +21,6 @@ public:
     void render(Renderer& renderer, Vec2 mouse_pos) const override;
 
 private:
-    Game&   game_;
     Partie& partie_;
     HUD&    hud_;
     int     map_width_;

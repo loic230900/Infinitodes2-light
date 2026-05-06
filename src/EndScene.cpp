@@ -1,7 +1,6 @@
 #include "EndScene.hpp"
 
 #include "Enemy.hpp"
-#include "Game.hpp"
 #include "HUD.hpp"
 #include "InputHandler.hpp"
 #include "Modifier.hpp"
@@ -12,15 +11,15 @@
 
 #include <SDL2/SDL.h>
 
-EndScene::EndScene(Game& game, Partie& partie, HUD& hud,
+EndScene::EndScene(Partie& partie, HUD& hud,
                    int map_width, int map_height, int topbar_h)
-    : game_(game), partie_(partie), hud_(hud)
+    : partie_(partie), hud_(hud)
     , map_width_(map_width), map_height_(map_height), topbar_h_(topbar_h)
 {}
 
 void EndScene::handle_input(const InputHandler& input) {
     if (input.mouse_clicked())
-        hud_.handle_click_end(input.mouse_position(), game_);
+        hud_.handle_click_end(input.mouse_position());
     if (input.pressed(SDL_SCANCODE_R)) partie_.try_restart_current();
     if (input.pressed(SDL_SCANCODE_N)) partie_.try_load_next_level();
 }
@@ -38,6 +37,6 @@ void EndScene::render(Renderer& renderer, Vec2 mouse_pos) const {
     for (const auto& p : partie_.projectiles()) p->render(renderer);
 
     SDL_RenderSetViewport(renderer.get(), nullptr);
-    hud_.render(renderer, game_, mouse_pos);
-    hud_.render_end_overlay(renderer, game_, mouse_pos);
+    hud_.render(renderer, mouse_pos);
+    hud_.render_end_overlay(renderer, mouse_pos);
 }

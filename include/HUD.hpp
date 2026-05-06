@@ -2,6 +2,7 @@
 #define HUD_HPP
 
 #include "Font.hpp"
+#include "HudActions.hpp"
 #include "Modifier.hpp"
 #include "Vec2.hpp"
 #include <SDL2/SDL.h>
@@ -12,6 +13,7 @@
 
 class Renderer;
 class Game;
+class Partie;
 class Texture;
 
 /// @brief Overlay argent/vies/vague + panneau spot + legende + boutons
@@ -29,24 +31,29 @@ public:
     HUD(const HUD&) = delete;
     HUD& operator=(const HUD&) = delete;
 
-    void bind(Game& game, int window_width, int window_height);
+    /// @brief Lie la HUD a la simulation a observer + callbacks a declencher
+    ///        + provider de sprites pour les icones. Re-appelable si on swappe
+    ///        la Scene plus tard (ex: editeur de cartes).
+    void bind(const Partie& partie, HudActions actions,
+              int window_width, int window_height,
+              const Game& sprite_provider);
 
     /// @brief Rendu des panneaux normaux : topbar, sidebar, notifications,
     ///        bottombar. N'affiche pas l'ecran de fin (la EndScene appelle
     ///        render_end_overlay separement).
-    void render(Renderer& renderer, const Game& game, Vec2 mouse_pos) const;
+    void render(Renderer& renderer, Vec2 mouse_pos) const;
 
     /// @brief Rendu de l'overlay sombre + titre Victoire/Defaite + boutons
     ///        rejouer / niveau suivant. Appele par EndScene apres render().
-    void render_end_overlay(Renderer& renderer, const Game& game, Vec2 mouse_pos) const;
+    void render_end_overlay(Renderer& renderer, Vec2 mouse_pos) const;
 
     /// @brief Gestion d'un clic en mode gameplay : modificateurs, place,
     ///        upgrade. Retourne true si un bouton a consomme le clic.
-    bool handle_click(Vec2 mouse_pos, const Game& game);
+    bool handle_click(Vec2 mouse_pos);
 
     /// @brief Gestion d'un clic en mode fin de partie : restart / niveau
     ///        suivant. Tout clic est consomme (ecran modal).
-    void handle_click_end(Vec2 mouse_pos, const Game& game);
+    void handle_click_end(Vec2 mouse_pos);
 
     /// @brief Ajoute un message dans la file.
     ///        Si la file est pleine, la plus vieille est ejectee.
@@ -96,20 +103,20 @@ private:
     void draw_text_small (Renderer&, const std::string&, int x, int y, SDL_Color) const;
     void draw_text_title (Renderer&, const std::string&, int x, int y, SDL_Color) const;
 
-    void draw_top_bar     (Renderer&, const Game&, int win_w) const;
-    void draw_right_panel (Renderer&, const Game&, Vec2 mouse, int win_w, int win_h) const;
+    void draw_top_bar     (Renderer&, int win_w) const;
+    void draw_right_panel (Renderer&, Vec2 mouse, int win_w, int win_h) const;
     void draw_bottom_bar  (Renderer&, int win_w, int win_h) const;
-    void draw_end_screen  (Renderer&, const Game&, Vec2 mouse, int win_w, int win_h) const;
+    void draw_end_screen  (Renderer&, Vec2 mouse, int win_w, int win_h) const;
     void draw_notifications(Renderer&, int win_w, int win_h) const;
 
     /// @brief Bloc bestiaire: 6 lignes (icone + nom + PV/Vit),
     ///        ancre en bas du panneau.
-    void draw_bestiary(Renderer&, const Game&,
+    void draw_bestiary(Renderer&,
                        int panel_x, int panel_y, int panel_w, int panel_h) const;
 
     /// @brief Bloc modificateurs: 3 boutons de placement,
     ///        ancre juste au-dessus du bestiaire.
-    void draw_modifier_block(Renderer&, const Game&, Vec2 mouse,
+    void draw_modifier_block(Renderer&, Vec2 mouse,
                              int panel_x, int panel_y, int panel_w, int panel_h) const;
 
     static constexpr int FONT_SIZE        = 14;
@@ -142,6 +149,10 @@ private:
     Button                             next_level_button_;
 
     std::deque<Notification> notifications_;
+
+    const Partie* partie_          = nullptr;  // observation (lecture seule)
+    const Game*   sprite_provider_ = nullptr;  // pour tower_sprite / enemy_sprite
+    HudActions    actions_;
 };
 
 #endif
