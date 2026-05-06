@@ -1,5 +1,5 @@
 #include "doctest.h"
-#include "InputHandler.hpp"
+#include "input/InputHandler.hpp"
 #include <SDL2/SDL.h>
 
 namespace {

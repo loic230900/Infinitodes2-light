@@ -1,7 +1,7 @@
-#include "Game.hpp"
-#include "HudActions.hpp"
-#include "PlayingScene.hpp"
-#include "EndScene.hpp"
+#include "loop/Game.hpp"
+#include "loop/HudActions.hpp"
+#include "loop/PlayingScene.hpp"
+#include "loop/EndScene.hpp"
 
 #include <SDL2/SDL.h>
 #include <chrono>

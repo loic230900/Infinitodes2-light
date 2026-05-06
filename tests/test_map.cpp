@@ -1,5 +1,5 @@
 #include "doctest.h"
-#include "Map.hpp"
+#include "input/Map.hpp"
 #include <fstream>
 #include <cstdio>
 

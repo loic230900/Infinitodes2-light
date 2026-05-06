@@ -1,7 +1,7 @@
 #include "doctest.h"
-#include "Partie.hpp"
-#include "Tower.hpp"
-#include "Modifier.hpp"
+#include "world/Partie.hpp"
+#include "world/Tower.hpp"
+#include "world/Modifier.hpp"
 
 namespace {
 constexpr const char* MAP = "assets/maps/map.txt";

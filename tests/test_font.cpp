@@ -1,5 +1,5 @@
 #include "doctest.h"
-#include "Font.hpp"
+#include "render/Font.hpp"
 #include <SDL2/SDL_ttf.h>
 #include <stdexcept>
 

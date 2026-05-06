@@ -1,8 +1,8 @@
 #ifndef HUD_ACTIONS_HPP
 #define HUD_ACTIONS_HPP
 
-#include "Modifier.hpp"
-#include "Tower.hpp"
+#include "world/Modifier.hpp"
+#include "world/Tower.hpp"
 
 #include <functional>
 

@@ -1,14 +1,14 @@
 #ifndef PARTIE_HPP
 #define PARTIE_HPP
 
-#include "Map.hpp"
-#include "Enemy.hpp"
-#include "Tower.hpp"
-#include "Projectile.hpp"
-#include "Modifier.hpp"
-#include "Wave.hpp"
+#include "input/Map.hpp"
+#include "world/Enemy.hpp"
+#include "world/Tower.hpp"
+#include "world/Projectile.hpp"
+#include "world/Modifier.hpp"
+#include "world/Wave.hpp"
 #include "Vec2.hpp"
-#include "EntityList.hpp"
+#include "world/EntityList.hpp"
 
 #include <cstddef>
 #include <functional>

@@ -1,5 +1,5 @@
-#include "Renderer.hpp"
-#include "Window.hpp"
+#include "render/Renderer.hpp"
+#include "render/Window.hpp"
 #include <stdexcept>
 
 void SDLRendererDeleter::operator()(SDL_Renderer* r) const {

@@ -1,6 +1,6 @@
 #include "doctest.h"
-#include "Tower.hpp"
-#include "Projectile.hpp"
+#include "world/Tower.hpp"
+#include "world/Projectile.hpp"
 
 static std::vector<Vec2> make_test_path() {
     return {

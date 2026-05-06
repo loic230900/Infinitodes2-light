@@ -1,5 +1,5 @@
 #include "doctest.h"
-#include "Wave.hpp"
+#include "world/Wave.hpp"
 #include <fstream>
 
 /// @brief Cree un paths a un seul chemin pour les tests mono-path

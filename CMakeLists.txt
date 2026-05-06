@@ -16,23 +16,27 @@ find_package(SDL2_image REQUIRED)
 
 set(GAME_SOURCES
     src/main.cpp
-    src/Window.cpp
-    src/Renderer.cpp
-    src/Map.cpp
-    src/Enemy.cpp
-    src/Tower.cpp
-    src/Modifier.cpp
-    src/Projectile.cpp
-    src/Wave.cpp
-    src/Partie.cpp
-    src/PlayingScene.cpp
-    src/EndScene.cpp
-    src/Game.cpp
-    src/InputHandler.cpp
-    src/Font.cpp
-    src/HUD.cpp
-    src/Texture.cpp
-    src/TextureManager.cpp
+
+    src/loop/Game.cpp
+    src/loop/PlayingScene.cpp
+    src/loop/EndScene.cpp
+
+    src/world/Partie.cpp
+    src/world/Tower.cpp
+    src/world/Enemy.cpp
+    src/world/Projectile.cpp
+    src/world/Wave.cpp
+    src/world/Modifier.cpp
+
+    src/render/Window.cpp
+    src/render/Renderer.cpp
+    src/render/Texture.cpp
+    src/render/TextureManager.cpp
+    src/render/Font.cpp
+    src/render/HUD.cpp
+
+    src/input/InputHandler.cpp
+    src/input/Map.cpp
 )
 
 add_executable(infinitode ${GAME_SOURCES})

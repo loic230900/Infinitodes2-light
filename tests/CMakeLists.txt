@@ -14,23 +14,27 @@ set(TEST_SOURCES
     test_hud.cpp
     test_partie.cpp
     test_entity_list.cpp
-    ../src/Map.cpp
-    ../src/Enemy.cpp
-    ../src/Wave.cpp
-    ../src/Tower.cpp
-    ../src/Modifier.cpp
-    ../src/Projectile.cpp
-    ../src/Renderer.cpp
-    ../src/Window.cpp
-    ../src/Font.cpp
-    ../src/InputHandler.cpp
-    ../src/Texture.cpp
-    ../src/TextureManager.cpp
-    ../src/HUD.cpp
-    ../src/Partie.cpp
-    ../src/PlayingScene.cpp
-    ../src/EndScene.cpp
-    ../src/Game.cpp
+
+    ../src/loop/Game.cpp
+    ../src/loop/PlayingScene.cpp
+    ../src/loop/EndScene.cpp
+
+    ../src/world/Partie.cpp
+    ../src/world/Tower.cpp
+    ../src/world/Enemy.cpp
+    ../src/world/Projectile.cpp
+    ../src/world/Wave.cpp
+    ../src/world/Modifier.cpp
+
+    ../src/render/Window.cpp
+    ../src/render/Renderer.cpp
+    ../src/render/Texture.cpp
+    ../src/render/TextureManager.cpp
+    ../src/render/Font.cpp
+    ../src/render/HUD.cpp
+
+    ../src/input/InputHandler.cpp
+    ../src/input/Map.cpp
 )
 
 add_executable(tests ${TEST_SOURCES})

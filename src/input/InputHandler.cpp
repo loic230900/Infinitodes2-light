@@ -1,4 +1,4 @@
-#include "InputHandler.hpp"
+#include "input/InputHandler.hpp"
 
 void InputHandler::poll() {
     // reset des flags "bord montant" : ne persistent qu'une frame

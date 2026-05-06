@@ -1,7 +1,7 @@
 #include "doctest.h"
-#include "TextureManager.hpp"
-#include "Renderer.hpp"
-#include "Window.hpp"
+#include "render/TextureManager.hpp"
+#include "render/Renderer.hpp"
+#include "render/Window.hpp"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
 #include <stdexcept>

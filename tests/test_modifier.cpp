@@ -1,6 +1,6 @@
 #include "doctest.h"
-#include "Modifier.hpp"
-#include "Tower.hpp"
+#include "world/Modifier.hpp"
+#include "world/Tower.hpp"
 #include <vector>
 #include <memory>
 

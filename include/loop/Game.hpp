@@ -1,19 +1,19 @@
 #ifndef GAME_HPP
 #define GAME_HPP
 
-#include "Window.hpp"
-#include "Renderer.hpp"
-#include "InputHandler.hpp"
-#include "Partie.hpp"
-#include "HUD.hpp"
-#include "Scene.hpp"
-#include "TextureManager.hpp"
-#include "Font.hpp"
-#include "Texture.hpp"
-#include "Tower.hpp"
-#include "Enemy.hpp"
-#include "Modifier.hpp"
-#include "Map.hpp"
+#include "render/Window.hpp"
+#include "render/Renderer.hpp"
+#include "input/InputHandler.hpp"
+#include "world/Partie.hpp"
+#include "render/HUD.hpp"
+#include "loop/Scene.hpp"
+#include "render/TextureManager.hpp"
+#include "render/Font.hpp"
+#include "render/Texture.hpp"
+#include "world/Tower.hpp"
+#include "world/Enemy.hpp"
+#include "world/Modifier.hpp"
+#include "input/Map.hpp"
 #include "Vec2.hpp"
 
 #include <cstddef>

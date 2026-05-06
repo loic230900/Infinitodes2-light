@@ -2,8 +2,8 @@
 #define TOWER_HPP
 
 #include "Vec2.hpp"
-#include "Enemy.hpp"
-#include "Texture.hpp"
+#include "world/Enemy.hpp"
+#include "render/Texture.hpp"
 #include <array>
 #include <vector>
 #include <memory>

@@ -1,10 +1,10 @@
-#include "Tower.hpp"
-#include "Modifier.hpp"
-#include "Projectile.hpp"
-#include "Renderer.hpp"
-#include "Texture.hpp"
-#include "Font.hpp"
-#include "SDLDeleters.hpp"
+#include "world/Tower.hpp"
+#include "world/Modifier.hpp"
+#include "world/Projectile.hpp"
+#include "render/Renderer.hpp"
+#include "render/Texture.hpp"
+#include "render/Font.hpp"
+#include "render/SDLDeleters.hpp"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
 #include <algorithm>

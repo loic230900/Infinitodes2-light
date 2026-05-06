@@ -1,4 +1,4 @@
-#include "Window.hpp"
+#include "render/Window.hpp"
 #include <stdexcept>
 
 void SDLWindowDeleter::operator()(SDL_Window* w) const{

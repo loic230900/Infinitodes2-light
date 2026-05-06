@@ -1,7 +1,7 @@
-#include "Enemy.hpp"
-#include "Renderer.hpp"
+#include "world/Enemy.hpp"
+#include "render/Renderer.hpp"
 #include <SDL2/SDL.h>
-#include "Texture.hpp"
+#include "render/Texture.hpp"
 #include <algorithm>
 
 namespace {

@@ -1,5 +1,5 @@
-#include "Texture.hpp"
-#include "Renderer.hpp"
+#include "render/Texture.hpp"
+#include "render/Renderer.hpp"
 #include <SDL2/SDL_image.h>
 #include <stdexcept>
 

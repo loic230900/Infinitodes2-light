@@ -1,4 +1,4 @@
-#include "Partie.hpp"
+#include "world/Partie.hpp"
 
 #include <algorithm>
 #include <cassert>

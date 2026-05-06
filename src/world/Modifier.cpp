@@ -1,6 +1,6 @@
-#include "Modifier.hpp"
-#include "Renderer.hpp"
-#include "Tower.hpp"
+#include "world/Modifier.hpp"
+#include "render/Renderer.hpp"
+#include "world/Tower.hpp"
 #include <SDL2/SDL.h>
 #include <array>
 #include <cmath>

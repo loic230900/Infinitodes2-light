@@ -1,5 +1,5 @@
-#include "TextureManager.hpp"
-#include "Renderer.hpp"
+#include "render/TextureManager.hpp"
+#include "render/Renderer.hpp"
 
 std::shared_ptr<Texture> TextureManager::load(Renderer& renderer, const std::string& path) {
     auto it = cache_.find(path);

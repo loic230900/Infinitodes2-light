@@ -1,7 +1,7 @@
 #ifndef TEXTURE_MANAGER_HPP
 #define TEXTURE_MANAGER_HPP
 
-#include "Texture.hpp"
+#include "render/Texture.hpp"
 #include <memory>
 #include <string>
 #include <unordered_map>

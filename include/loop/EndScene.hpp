@@ -1,7 +1,7 @@
 #ifndef END_SCENE_HPP
 #define END_SCENE_HPP
 
-#include "Scene.hpp"
+#include "loop/Scene.hpp"
 
 class Partie;
 class HUD;

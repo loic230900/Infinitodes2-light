@@ -1,5 +1,5 @@
 #include "doctest.h"
-#include "Enemy.hpp"
+#include "world/Enemy.hpp"
 
 /// @brief Cree un chemin simple en ligne droite pour les tests
 static std::vector<Vec2> make_test_path() {

@@ -1,7 +1,7 @@
 #ifndef WAVE_HPP
 #define WAVE_HPP
 
-#include "Enemy.hpp"
+#include "world/Enemy.hpp"
 #include <memory>
 #include <random>
 #include <string>

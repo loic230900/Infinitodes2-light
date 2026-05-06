@@ -1,9 +1,9 @@
 #ifndef HUD_HPP
 #define HUD_HPP
 
-#include "Font.hpp"
-#include "HudActions.hpp"
-#include "Modifier.hpp"
+#include "render/Font.hpp"
+#include "loop/HudActions.hpp"
+#include "world/Modifier.hpp"
 #include "Vec2.hpp"
 #include <SDL2/SDL.h>
 #include <array>

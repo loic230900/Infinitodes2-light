@@ -1,11 +1,11 @@
-#include "PlayingScene.hpp"
+#include "loop/PlayingScene.hpp"
 
-#include "HUD.hpp"
-#include "InputHandler.hpp"
-#include "Modifier.hpp"
-#include "Partie.hpp"
-#include "Renderer.hpp"
-#include "Tower.hpp"
+#include "render/HUD.hpp"
+#include "input/InputHandler.hpp"
+#include "world/Modifier.hpp"
+#include "world/Partie.hpp"
+#include "render/Renderer.hpp"
+#include "world/Tower.hpp"
 
 #include <SDL2/SDL.h>
 

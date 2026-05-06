@@ -1,7 +1,7 @@
-#include "Projectile.hpp"
-#include "Enemy.hpp"
-#include "Tower.hpp"
-#include "Renderer.hpp"
+#include "world/Projectile.hpp"
+#include "world/Enemy.hpp"
+#include "world/Tower.hpp"
+#include "render/Renderer.hpp"
 #include <SDL2/SDL.h>
 #include <algorithm>
 #include <cmath>

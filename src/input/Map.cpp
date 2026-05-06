@@ -1,12 +1,12 @@
-#include "Map.hpp"
-#include "Renderer.hpp"
+#include "input/Map.hpp"
+#include "render/Renderer.hpp"
 #include <fstream>
 #include <stdexcept>
 #include <algorithm>
 #include <array>
 #include <cassert>
 #include <SDL2/SDL.h>
-#include "Texture.hpp"
+#include "render/Texture.hpp"
 
 // construction
 

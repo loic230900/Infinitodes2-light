@@ -1,7 +1,7 @@
 #include "doctest.h"
-#include "Projectile.hpp"
-#include "Enemy.hpp"
-#include "Tower.hpp"
+#include "world/Projectile.hpp"
+#include "world/Enemy.hpp"
+#include "world/Tower.hpp"
 
 static std::vector<Vec2> make_test_path() {
     return {

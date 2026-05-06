@@ -1,5 +1,5 @@
 #include "doctest.h"
-#include "HUD.hpp"
+#include "render/HUD.hpp"
 
 // TTF_Init est deja appele par le TTFGuard statique de test_font.cpp
 // (meme binaire de test, tous les static initializers tournent avant main)
