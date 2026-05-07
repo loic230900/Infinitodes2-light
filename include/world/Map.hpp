@@ -64,7 +64,28 @@ public:
                      std::shared_ptr<Texture> path,
                      std::shared_ptr<Texture> spot);
 
+    /// @brief Construit une grille toute Empty, sans path ni tower_spots.
+    ///        Sert l'editeur de cartes (--editor) qui peint case par case.
+    static std::unique_ptr<Map> empty(int width, int height);
+
+    /// @brief Modifie une case et tente de reconstruire paths_/tower_spots_.
+    ///        Si la grille n'est pas encore valide (pas exactement 1 spawn et
+    ///        1 exit relies), paths_ reste vide, is_playable() retourne false.
+    void set_case(int row, int col, CaseType type);
+
+    /// @brief Ecrit la grille en ASCII (memes caracteres que char_to_case).
+    /// @throws std::runtime_error si le fichier ne peut pas etre ouvert
+    void save_to_file(const std::string& path) const;
+
+    /// @brief Vrai si spawn et exit sont relies par un chemin marchable continu.
+    [[nodiscard]] bool is_playable() const;
+
+    /// @brief Inverse de char_to_case, exhaustif sur l'enum (unreachable sinon).
+    static char case_to_char(CaseType type) noexcept;
+
 private:
+    Map() = default;
+
     static constexpr int CASE_SIZE = 64;
     std::vector<std::vector<CaseType>> grid_;
     int width_  = 0;
@@ -98,6 +119,10 @@ private:
 
     /// @brief Remplit tower_spots en scannant grille
     void collect_tower_spots();
+
+    /// @brief Apres edition d'une case, recalcule paths_ et tower_spots_ si la
+    ///        grille est valide ; les laisse vides sinon.
+    void try_rebuild();
 };
 
 #endif

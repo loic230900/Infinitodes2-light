@@ -1,4 +1,5 @@
 #include "loop/Game.hpp"
+#include "loop/Editor.hpp"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL_image.h>
@@ -27,15 +28,37 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // liste des niveaux : argv si fourni, sinon trois cartes livrees avec le jeu.
-    // L'ordre de la liste determine la sequence du bouton "Niveau suivant".
+    // parsing CLI : --editor PATH [WxH] active le mode editeur de cartes.
+    // Tout autre argument est traite comme un chemin de niveau (mode jeu).
+    bool editor_mode = false;
+    std::string editor_path;
+    int editor_w = 10;
+    int editor_h = 8;
     std::vector<std::string> levels;
-    if (argc > 1) {
-        levels.reserve(static_cast<std::size_t>(argc - 1));
-        for (int i = 1; i < argc; ++i) {
-            levels.emplace_back(argv[i]);
+
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+        if (arg == "--editor" && i + 1 < argc) {
+            editor_mode = true;
+            editor_path = argv[++i];
+            if (i + 1 < argc) {
+                std::string s = argv[i + 1];
+                const auto x = s.find('x');
+                if (x != std::string::npos) {
+                    try {
+                        editor_w = std::stoi(s.substr(0, x));
+                        editor_h = std::stoi(s.substr(x + 1));
+                        ++i;
+                    } catch (...) {
+                        // dimensions optionnelles invalides : on garde 10x8
+                    }
+                }
+            }
+        } else {
+            levels.emplace_back(std::move(arg));
         }
-    } else {
+    }
+    if (!editor_mode && levels.empty()) {
         levels = {
             "assets/maps/map.txt",
             "assets/maps/map2.txt",
@@ -44,8 +67,13 @@ int main(int argc, char* argv[]) {
     }
 
     try {
-        Game game(std::move(levels));
-        game.run();
+        if (editor_mode) {
+            Editor editor(std::move(editor_path), editor_w, editor_h);
+            editor.run();
+        } else {
+            Game game(std::move(levels));
+            game.run();
+        }
     } catch (const std::exception& e) {
         std::cerr << "Erreur: " << e.what() << std::endl;
         IMG_Quit();
