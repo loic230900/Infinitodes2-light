@@ -1,11 +1,10 @@
 #include "world/Modifier.hpp"
 #include "render/Renderer.hpp"
 #include "world/Tower.hpp"
+#include "Unreachable.hpp"
 #include <SDL2/SDL.h>
 #include <array>
-#include <cassert>
 #include <cmath>
-#include <cstdlib>
 
 namespace {
 
@@ -15,8 +14,7 @@ SDL_Color color_base_of(ModifierType type) {
         case ModifierType::Range:       return {120,  60, 200, 200};
         case ModifierType::AttackSpeed: return { 60, 180,  80, 200};
     }
-    assert(false && "ModifierType inattendu");
-    std::abort();
+    unreachable("ModifierType inattendu");
 }
 
 } // namespace
@@ -53,8 +51,7 @@ std::unique_ptr<Modifier> Modifier::create(ModifierType type, Vec2 position) {
         case ModifierType::Range:       return std::make_unique<RangeBoost>(position);
         case ModifierType::AttackSpeed: return std::make_unique<AttackSpeedBoost>(position);
     }
-    assert(false && "ModifierType inattendu");
-    std::abort();
+    unreachable("ModifierType inattendu");
 }
 
 int Modifier::cost_of(ModifierType type) {
@@ -63,8 +60,7 @@ int Modifier::cost_of(ModifierType type) {
         case ModifierType::Range:       return 50;
         case ModifierType::AttackSpeed: return 70;
     }
-    assert(false && "ModifierType inattendu");
-    std::abort();
+    unreachable("ModifierType inattendu");
 }
 
 DamageBoost::DamageBoost(Vec2 position)      : Modifier(position, ModifierType::Damage)      {}

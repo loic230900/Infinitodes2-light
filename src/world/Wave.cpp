@@ -1,9 +1,8 @@
 #include "world/Wave.hpp"
+#include "Unreachable.hpp"
 
 #include <algorithm>
-#include <cassert>
 #include <cctype>
-#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -254,8 +253,7 @@ std::unique_ptr<Enemy> WaveManager::create_enemy(EnemyType type,
         case EnemyType::Heli:    return std::make_unique<Heli>(path);
         case EnemyType::Jet:     return std::make_unique<Jet>(path);
     }
-    assert(false && "EnemyType inattendu");
-    std::abort();
+    unreachable("EnemyType inattendu");
 }
 
 bool WaveManager::spawning() const { return spawning_; }

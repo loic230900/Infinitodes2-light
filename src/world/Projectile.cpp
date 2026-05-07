@@ -101,6 +101,8 @@ void AoeProjectile::apply_impact(Enemy& target,
 
     // splash sur les voisins dans le rayon — XP aussi sur les kills splash
     // (sinon AOE serait penalisee vs damage direct pour le gain d'XP)
+    // On reutilise Projectile::apply_impact pour ne pas dupliquer la logique
+    // "take_damage + grant_xp on kill" et profiter du friend declare sur Tower.
     const Vec2  epicenter = target.position();
     const float r_sq      = aoe_radius_ * aoe_radius_;
     for (const auto& e : enemies) {
@@ -108,12 +110,7 @@ void AoeProjectile::apply_impact(Enemy& target,
         if (other == &target) continue;
         if (!other->is_alive() || other->has_reached_exit()) continue;
         if (epicenter.distance_squared_to(other->position()) > r_sq) continue;
-
-        const bool was_alive = other->is_alive();
-        other->take_damage(damage_);
-        if (was_alive && !other->is_alive() && origin_ != nullptr) {
-            origin_->grant_xp(1);
-        }
+        Projectile::apply_impact(*other, enemies);
     }
 }
 

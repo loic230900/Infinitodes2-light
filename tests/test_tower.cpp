@@ -2,6 +2,12 @@
 #include "world/Tower.hpp"
 #include "world/Projectile.hpp"
 
+/// @brief Backdoor de tests : seul moyen autorise d'appeler grant_xp depuis
+///        l'exterieur de Projectile/Tower. Declaree friend dans Tower.
+struct TowerTestAccess {
+    static void grant_xp(Tower& t, int amount) { t.grant_xp(amount); }
+};
+
 static std::vector<Vec2> make_test_path() {
     return {
         Vec2(0.0f, 0.0f),
@@ -274,7 +280,7 @@ TEST_CASE("Tower : XP initial nul, tier 0, xp_to_next_tier connu") {
 
 TEST_CASE("Tower : grant_xp incremente sans franchir de seuil") {
     Basic b({0.0f, 0.0f});
-    b.grant_xp(2);
+    TowerTestAccess::grant_xp(b, 2);
     CHECK(b.xp() == 2);
     CHECK(b.current_tier() == 0);
     CHECK(b.xp_to_next_tier() == Tower::XP_TIER_THRESHOLDS[0] - 2);
@@ -282,8 +288,8 @@ TEST_CASE("Tower : grant_xp incremente sans franchir de seuil") {
 
 TEST_CASE("Tower : grant_xp(0) ou negatif est un no-op") {
     Basic b({0.0f, 0.0f});
-    b.grant_xp(0);
-    b.grant_xp(-5);
+    TowerTestAccess::grant_xp(b, 0);
+    TowerTestAccess::grant_xp(b, -5);
     CHECK(b.xp() == 0);
     CHECK(b.current_tier() == 0);
 }
@@ -292,7 +298,7 @@ TEST_CASE("Tower : franchir tier 1 applique le boost generique") {
     Basic b({0.0f, 0.0f});
     const float dmg_before   = b.damage();
     const float range_before = b.range();
-    b.grant_xp(Tower::XP_TIER_THRESHOLDS[0]);
+    TowerTestAccess::grant_xp(b, Tower::XP_TIER_THRESHOLDS[0]);
     CHECK(b.current_tier() == 1);
     CHECK(b.damage() > dmg_before);
     CHECK(b.range()  > range_before);
@@ -305,7 +311,7 @@ TEST_CASE("Tower : Sniper incremente penetration_ a chaque palier") {
     std::vector<std::unique_ptr<Projectile>> projectiles;
 
     Sniper s({50.0f, 0.0f});
-    s.grant_xp(Tower::XP_TIER_THRESHOLDS[0]);
+    TowerTestAccess::grant_xp(s, Tower::XP_TIER_THRESHOLDS[0]);
     REQUIRE(s.current_tier() == 1);
 
     for (int i = 0; i < 240; ++i) {
@@ -323,7 +329,7 @@ TEST_CASE("Tower : Cannon emet un AoeProjectile apres tier 1") {
     std::vector<std::unique_ptr<Projectile>> projectiles;
 
     Cannon c({50.0f, 0.0f});
-    c.grant_xp(Tower::XP_TIER_THRESHOLDS[0]);
+    TowerTestAccess::grant_xp(c, Tower::XP_TIER_THRESHOLDS[0]);
     REQUIRE(c.current_tier() == 1);
 
     for (int i = 0; i < 240; ++i) {
@@ -343,7 +349,7 @@ TEST_CASE("Tower : Antiair tier 1 tire vers plusieurs Heli") {
     std::vector<std::unique_ptr<Projectile>> projectiles;
 
     Antiair a({50.0f, 0.0f});
-    a.grant_xp(Tower::XP_TIER_THRESHOLDS[0]);
+    TowerTestAccess::grant_xp(a, Tower::XP_TIER_THRESHOLDS[0]);
     REQUIRE(a.current_tier() == 1);
 
     for (int i = 0; i < 600; ++i) {
@@ -355,17 +361,17 @@ TEST_CASE("Tower : Antiair tier 1 tire vers plusieurs Heli") {
 
 TEST_CASE("Tower : grant_xp peut franchir plusieurs paliers d'un coup") {
     Basic b({0.0f, 0.0f});
-    b.grant_xp(Tower::XP_TIER_THRESHOLDS[Tower::MAX_TIER - 1]);
+    TowerTestAccess::grant_xp(b, Tower::XP_TIER_THRESHOLDS[Tower::MAX_TIER - 1]);
     CHECK(b.current_tier() == Tower::MAX_TIER);
     CHECK(b.xp_to_next_tier() == 0);
 }
 
 TEST_CASE("Tower : XP au-dela du max ne reapplique pas les bonus") {
     Basic b({0.0f, 0.0f});
-    b.grant_xp(100);
+    TowerTestAccess::grant_xp(b, 100);
     REQUIRE(b.current_tier() == Tower::MAX_TIER);
     const float dmg = b.damage();
-    b.grant_xp(50);
+    TowerTestAccess::grant_xp(b, 50);
     CHECK(b.current_tier() == Tower::MAX_TIER);
     CHECK(b.damage() == doctest::Approx(dmg));
 }

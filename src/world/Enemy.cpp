@@ -1,10 +1,9 @@
 #include "world/Enemy.hpp"
 #include "render/Renderer.hpp"
-#include <SDL2/SDL.h>
 #include "render/Texture.hpp"
+#include "Unreachable.hpp"
+#include <SDL2/SDL.h>
 #include <algorithm>
-#include <cassert>
-#include <cstdlib>
 
 namespace {
     constexpr float PI = 3.14159265358979323846f;
@@ -245,6 +244,5 @@ EnemyStats Enemy::base_stats_of(EnemyType type) {
         case EnemyType::Heli:    return { 80.0f, 100.0f, 15, true};
         case EnemyType::Jet:     return { 50.0f, 200.0f, 18, true};
     }
-    assert(false && "EnemyType inattendu");
-    std::abort();
+    unreachable("EnemyType inattendu");
 }

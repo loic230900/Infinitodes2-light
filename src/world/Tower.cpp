@@ -5,12 +5,11 @@
 #include "render/Texture.hpp"
 #include "render/Font.hpp"
 #include "render/SDLDeleters.hpp"
+#include "Unreachable.hpp"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
 #include <algorithm>
-#include <cassert>
 #include <cmath>
-#include <cstdlib>
 
 namespace {
     constexpr float PI = 3.14159265358979323846f;
@@ -148,8 +147,7 @@ std::unique_ptr<Tower> Tower::create(TowerType type, Vec2 position) {
         case TowerType::Freezing: return std::make_unique<Freezing>(position);
         case TowerType::Antiair:  return std::make_unique<Antiair>(position);
     }
-    assert(false && "TowerType inattendu");
-    std::abort();
+    unreachable("TowerType inattendu");
 }
 
 int Tower::cost_of(TowerType type) {
@@ -160,8 +158,7 @@ int Tower::cost_of(TowerType type) {
         case TowerType::Freezing: return 80;
         case TowerType::Antiair:  return 90;
     }
-    assert(false && "TowerType inattendu");
-    std::abort();
+    unreachable("TowerType inattendu");
 }
 
 std::unique_ptr<Projectile> Tower::emit_projectile(Enemy* target) {

@@ -35,6 +35,11 @@ struct TowerStats {
 
 /// @brief Classe de base pour toutes les tours : stats, ciblage, rotation, rendu
 class Tower {
+    // Projectile credite l'XP via grant_xp lors d'un kill (apply_impact).
+    // TowerTestAccess est une backdoor uniquement utilisee par les tests doctest.
+    friend class Projectile;
+    friend struct TowerTestAccess;
+
 public:
     /// @brief Constructeur de base, appele par chaque type derive
     /// @param type Identifiant du type de tour
@@ -137,8 +142,11 @@ public:
     /// @brief Kills restants avant le prochain palier ; 0 si deja au max
     int xp_to_next_tier() const;
 
+private:
     /// @brief Credite de l'XP a la tour et declenche apply_tier_bonus()
     ///        autant de fois que de seuils franchis par cet appel.
+    ///        Reserve aux Projectiles (friend) qui creditent les kills,
+    ///        et a TowerTestAccess pour les tests unitaires.
     /// @param amount Nombre de points d'XP (typiquement 1 par kill)
     void grant_xp(int amount);
 
