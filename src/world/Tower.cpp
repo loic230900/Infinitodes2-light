@@ -13,6 +13,24 @@
 
 namespace {
     constexpr float PI = 3.14159265358979323846f;
+
+    /// @brief Comparateur de priorite de ciblage pour une tour positionnee
+    ///        en `from`. Retourne true ssi `a` est strictement plus prioritaire
+    ///        que `b` (strict weak ordering). Critere principal : ennemi le
+    ///        plus avance sur le path. Tie-break : distance carree minimale.
+    ///        Foncteur partage par Tower::update (std::min_element) et
+    ///        Antiair::update (std::partial_sort).
+    struct TargetPriority {
+        Vec2 from;
+
+        bool operator()(const Enemy* a, const Enemy* b) const {
+            if (a->progress() != b->progress()) {
+                return a->progress() > b->progress();
+            }
+            return from.distance_squared_to(a->position())
+                 < from.distance_squared_to(b->position());
+        }
+    };
 }
 
 Tower::Tower(TowerType type, Vec2 position, float range, float damage, float attack_speed,
@@ -33,18 +51,21 @@ void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemi
         attack_cooldown_ -= delta;
     }
 
-    const float eff_range    = range_ * mod_range_mult_;
-    const float range_sq     = eff_range * eff_range;
-    auto it = std::find_if(enemies.begin(), enemies.end(),
-        [this, range_sq](const std::unique_ptr<Enemy>& e) {
-            if (!e->is_alive() || e->has_reached_exit()) return false;
-            if (!can_target(*e)) return false;
-            return position_.distance_squared_to(e->position()) <= range_sq;
-        });
+    const float eff_range = range_ * mod_range_mult_;
+    const float range_sq  = eff_range * eff_range;
 
-    if (it == enemies.end()) return;
+    std::vector<Enemy*> viable;
+    viable.reserve(enemies.size());
+    for (const auto& e : enemies) {
+        if (!e->is_alive() || e->has_reached_exit()) continue;
+        if (!can_target(*e)) continue;
+        if (position_.distance_squared_to(e->position()) > range_sq) continue;
+        viable.push_back(e.get());
+    }
+    if (viable.empty()) return;
 
-    Enemy* target = it->get();
+    Enemy* target = *std::min_element(viable.begin(), viable.end(),
+                                      TargetPriority{position_});
 
     const Vec2  to_target    = target->position() - position_;
     const float target_angle = to_target.angle();
@@ -184,6 +205,23 @@ void Tower::upgrade() {
 
 void Tower::set_sprite(std::shared_ptr<Texture> sprite) { sprite_ = std::move(sprite); }
 void Tower::set_font(std::shared_ptr<Font> font)         { font_   = std::move(font);   }
+
+void Tower::draw_range_circle(Renderer& renderer) const {
+    constexpr int   SEGMENTS = 48;
+    constexpr float TAU      = 2.0f * PI;
+    const float     radius   = effective_stats().range;
+
+    SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer.get(), 255, 255, 255, 180);
+
+    std::array<SDL_Point, SEGMENTS + 1> pts;
+    for (std::size_t i = 0; i < pts.size(); ++i) {
+        const float a = (TAU * static_cast<float>(i)) / SEGMENTS;
+        pts[i].x = static_cast<int>(position_.x + radius * std::cos(a));
+        pts[i].y = static_cast<int>(position_.y + radius * std::sin(a));
+    }
+    SDL_RenderDrawLines(renderer.get(), pts.data(), static_cast<int>(pts.size()));
+}
 
 TowerStats Tower::stats() const {
     return {damage_, range_, attack_speed_, projectile_speed_};
@@ -348,22 +386,28 @@ void Antiair::update(float delta,
         attack_cooldown_ -= delta;
     }
 
-    // collecte jusqu'a max_targets_ ennemis eligibles
     const float eff_range = range_ * mod_range_mult_;
     const float range_sq  = eff_range * eff_range;
-    std::vector<Enemy*> targets;
-    targets.reserve(static_cast<std::size_t>(max_targets_));
+
+    std::vector<Enemy*> viable;
+    viable.reserve(enemies.size());
     for (const auto& e : enemies) {
-        if (static_cast<int>(targets.size()) >= max_targets_) break;
         if (!e->is_alive() || e->has_reached_exit()) continue;
         if (!can_target(*e)) continue;
         if (position_.distance_squared_to(e->position()) > range_sq) continue;
-        targets.push_back(e.get());
+        viable.push_back(e.get());
     }
-    if (targets.empty()) return;
+    if (viable.empty()) return;
 
-    // orientation vers la cible primaire
-    Enemy*      primary      = targets.front();
+    // Garde les max_targets_ plus prioritaires en tete via partial_sort
+    // (les plus avances sur le path, tie-break par distance).
+    const std::size_t max_n = static_cast<std::size_t>(max_targets_);
+    const std::size_t k     = std::min(max_n, viable.size());
+    std::partial_sort(viable.begin(), viable.begin() + k, viable.end(),
+                      TargetPriority{position_});
+    viable.resize(k);
+
+    Enemy*      primary      = viable.front();
     const Vec2  to_primary   = primary->position() - position_;
     const float target_angle = to_primary.angle();
 
@@ -382,7 +426,7 @@ void Antiair::update(float delta,
     // tir : un projectile par cible, cooldown unique pour le cycle entier
     const float eff_attack_speed = attack_speed_ * mod_attack_speed_mult_;
     if (aligned && attack_cooldown_ <= 0.0f) {
-        for (Enemy* t : targets) {
+        for (Enemy* t : viable) {
             projectiles.push_back(emit_projectile(t));
         }
         attack_cooldown_ = 1.0f / eff_attack_speed;

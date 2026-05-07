@@ -66,6 +66,11 @@ public:
     bool is_flying() const;
     int reward() const;
 
+    /// @brief Indicateur monotone d'avancement sur le path : plus la valeur
+    ///        est grande, plus l'ennemi est proche de la sortie. Utilise par
+    ///        les tours pour cibler en priorite l'ennemi le plus avance.
+    int progress() const;
+
     /// @brief Angle d'orientation du sprite en radians (0 = vers la droite)
     float facing_angle() const;
 

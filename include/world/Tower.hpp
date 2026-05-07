@@ -92,6 +92,11 @@ public:
     /// @brief Associe la police pour le label "Niv .X". Nullable.
     void set_font(std::shared_ptr<Font> font);
 
+    /// @brief Dessine le cercle de portee effective (avec upgrades et
+    ///        modificateurs adjacents) autour de la tour. Utilise par
+    ///        PlayingScene au survol souris pour visualiser la zone d'action.
+    void draw_range_circle(Renderer& renderer) const;
+
     /// @brief Fabrique une tour du type demande
     static std::unique_ptr<Tower> create(TowerType type, Vec2 position);
 

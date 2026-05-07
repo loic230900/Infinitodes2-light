@@ -104,6 +104,24 @@ void PlayingScene::render(Renderer& renderer, Vec2 mouse_pos) const {
         }
     }
 
+    // cercle de portee au survol d'une tour deja posee
+    {
+        const Vec2  ml{mouse_pos.x, mouse_pos.y - static_cast<float>(topbar_h_)};
+        const float case_half    = static_cast<float>(partie_.map().case_size()) / 2.0f;
+        const float case_half_sq = case_half * case_half;
+        for (const auto& t : partie_.towers()) {
+            if (t->position().distance_squared_to(ml) <= case_half_sq) {
+                t->draw_range_circle(renderer);
+                break;
+            }
+        }
+    }
+
+    // cercle de portee de la tour sur le spot selectionne au clavier
+    if (const Tower* selected = partie_.tower_at_spot(partie_.selected_spot_index())) {
+        selected->draw_range_circle(renderer);
+    }
+
     for (const auto& t : partie_.towers())      t->render(renderer);
     for (const auto& e : partie_.enemies())     e->render(renderer);
     for (const auto& p : partie_.projectiles()) p->render(renderer);

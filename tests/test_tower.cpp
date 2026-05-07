@@ -131,6 +131,37 @@ TEST_CASE("Tower : update ignore les ennemis hors portee") {
     CHECK(projectiles.empty());
 }
 
+TEST_CASE("Tower : cible l'ennemi le plus avance sur le path") {
+    // Path (0,0) -> (100,0) -> (200,0). Tour Basic en (75,0), portee 150.
+    // Deux ennemis a egale distance (75 px) mais a des progress differents :
+    // - arriere : spawn standard, position (0,0), progress = 0
+    // - avant   : spawn en plein chemin, position (150,0), progress = 2
+    // Avec l'ancien find_if (premier en portee), arriere serait cible
+    // car pousse en premier dans le vector. Avec min_element + TargetPriority,
+    // la tour prefere avant (plus avance sur le path).
+    auto path = make_test_path();
+    std::vector<std::unique_ptr<Enemy>> enemies;
+    enemies.push_back(std::make_unique<Regular>(path));
+    enemies.push_back(std::make_unique<Regular>(path, Vec2{150.0f, 0.0f}, 2));
+
+    Enemy* arriere = enemies.front().get();
+    Enemy* avant   = enemies.back().get();
+
+    Basic b({75.0f, 0.0f});
+    std::vector<std::unique_ptr<Projectile>> projectiles;
+
+    // Ennemis figes (pas d'Enemy::update) pour isoler le test du deplacement.
+    // La tour tire, les projectiles voyagent et touchent.
+    const float dt = 0.016f;
+    for (int i = 0; i < 240 && avant->is_alive(); ++i) {
+        b.update(dt, enemies, projectiles);
+        for (auto& p : projectiles) p->update(dt, enemies);
+    }
+
+    CHECK(avant->hp()    < arriere->hp());
+    CHECK(arriere->hp() == doctest::Approx(arriere->max_hp()));
+}
+
 TEST_CASE("Tower : emet un projectile quand cible en portee") {
     auto path = make_test_path();
     std::vector<std::unique_ptr<Enemy>> enemies;

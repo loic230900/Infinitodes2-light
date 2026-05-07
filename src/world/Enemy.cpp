@@ -96,6 +96,7 @@ float Enemy::max_hp() const { return max_hp_; }
 float Enemy::armor() const { return armor_; }
 bool Enemy::is_flying() const { return flying_; }
 int Enemy::reward() const { return reward_; }
+int Enemy::progress() const { return current_waypoint_; }
 float Enemy::facing_angle() const { return facing_angle_; }
 
 const std::vector<Vec2>& Enemy::path() const { return path_; }
