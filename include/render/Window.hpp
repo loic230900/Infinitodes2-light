@@ -5,7 +5,6 @@
 #include <memory>
 #include <string>
 
-/// @brief Functor deleter pour SDL_Window (unique_ptr custom delete, appelle SDL_DestroyWindow)
 struct SDLWindowDeleter {
     void operator()(SDL_Window* w) const;
 };

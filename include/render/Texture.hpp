@@ -7,7 +7,6 @@
 
 class Renderer;
 
-/// @brief Functor deleter pour SDL_Texture (unique_ptr custom delete, appelle SDL_DestroyTexture)
 struct SDLTextureDeleter {
     void operator()(SDL_Texture* t) const;
 };

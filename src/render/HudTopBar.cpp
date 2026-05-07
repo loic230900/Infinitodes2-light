@@ -17,9 +17,7 @@ constexpr float COUNTDOWN_FULL      = 5.0f;  // doit correspondre a WaveManager:
 
 } // namespace
 
-HudTopBar::HudTopBar(const Font& font)
-    : font_(font)
-{}
+HudTopBar::HudTopBar(const Font& font) : font_(font) {}
 
 void HudTopBar::bind(const Partie& partie) {
     partie_ = &partie;

@@ -47,10 +47,10 @@ public:
     Partie(const Partie&) = delete;
     Partie& operator=(const Partie&) = delete;
 
-    void set_level_loaded_hook (LevelLoadedHook  h);
-    void set_enemy_added_hook  (EnemyAddedHook   h);
-    void set_tower_added_hook  (TowerAddedHook   h);
-    void set_notification_hook (NotificationHook h);
+    void set_level_loaded_hook(LevelLoadedHook h);
+    void set_enemy_added_hook(EnemyAddedHook h);
+    void set_tower_added_hook(TowerAddedHook h);
+    void set_notification_hook(NotificationHook h);
     void set_state_changed_hook(StateChangedHook h);
 
     /// @brief Charge le 1er niveau. A appeler une fois, apres avoir branche les hooks.
@@ -78,23 +78,23 @@ public:
     void select_next_spot();
     void select_prev_spot();
 
-    int                 money()                const { return money_; }
-    int                 lives()                const { return lives_; }
-    bool                paused()               const { return paused_; }
-    State               state()                const { return state_; }
-    std::size_t         selected_spot_index()  const { return selected_spot_; }
-    bool                has_next_level()       const;
+    int money() const { return money_; }
+    int lives() const { return lives_; }
+    bool paused() const { return paused_; }
+    State state() const { return state_; }
+    std::size_t selected_spot_index() const { return selected_spot_; }
+    bool has_next_level() const;
     std::optional<ModifierType> placing_modifier() const { return placing_modifier_; }
 
     /// @brief cost_of(type) * (1 + nb_deja_poses_de_ce_type).
-    int                 next_modifier_cost(ModifierType type) const;
+    int next_modifier_cost(ModifierType type) const;
 
-    const Map&                                      map()          const { return *map_; }
-    const WaveManager&                              wave_manager() const { return *wave_manager_; }
-    const std::vector<std::unique_ptr<Tower>>&      towers()       const { return towers_.raw(); }
-    const std::vector<std::unique_ptr<Enemy>>&      enemies()      const { return enemies_.raw(); }
-    const std::vector<std::unique_ptr<Projectile>>& projectiles()  const { return projectiles_.raw(); }
-    const std::vector<std::unique_ptr<Modifier>>&   modifiers()    const { return modifiers_.raw(); }
+    const Map& map() const { return *map_; }
+    const WaveManager& wave_manager() const { return *wave_manager_; }
+    const std::vector<std::unique_ptr<Tower>>& towers() const { return towers_.raw(); }
+    const std::vector<std::unique_ptr<Enemy>>& enemies() const { return enemies_.raw(); }
+    const std::vector<std::unique_ptr<Projectile>>& projectiles() const { return projectiles_.raw(); }
+    const std::vector<std::unique_ptr<Modifier>>& modifiers() const { return modifiers_.raw(); }
 
     /// @brief Tour sur le spot d'index donne, ou nullptr. Non-proprietaire.
     const Tower* tower_at_spot(std::size_t spot_index) const;
@@ -110,26 +110,26 @@ private:
     int starting_money_;
     int starting_lives_;
     std::vector<std::string> level_paths_;
-    std::size_t              current_level_ = 0;
+    std::size_t current_level_ = 0;
 
-    std::unique_ptr<Map>         map_;
+    std::unique_ptr<Map> map_;
     std::unique_ptr<WaveManager> wave_manager_;
 
-    EntityList<Tower>           towers_;
-    EntityList<Enemy>           enemies_;
-    EntityList<Projectile>      projectiles_;
-    EntityList<Modifier>        modifiers_;
+    EntityList<Tower> towers_;
+    EntityList<Enemy> enemies_;
+    EntityList<Projectile> projectiles_;
+    EntityList<Modifier> modifiers_;
     std::optional<ModifierType> placing_modifier_;
 
     std::size_t selected_spot_ = 0;
-    int         money_         = 0;
-    int         lives_         = 0;
-    bool        paused_        = false;
-    State       state_         = State::Playing;
+    int money_ = 0;
+    int lives_ = 0;
+    bool paused_ = false;
+    State state_ = State::Playing;
 
-    LevelLoadedHook  level_loaded_hook_;
-    EnemyAddedHook   enemy_added_hook_;
-    TowerAddedHook   tower_added_hook_;
+    LevelLoadedHook level_loaded_hook_;
+    EnemyAddedHook enemy_added_hook_;
+    TowerAddedHook tower_added_hook_;
     NotificationHook notification_hook_;
     StateChangedHook state_changed_hook_;
 };

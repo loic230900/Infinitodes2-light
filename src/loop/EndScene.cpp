@@ -13,9 +13,11 @@
 
 EndScene::EndScene(Partie& partie, HUD& hud,
                    int map_width, int map_height, int topbar_h)
-    : partie_(partie), hud_(hud)
-    , map_width_(map_width), map_height_(map_height), topbar_h_(topbar_h)
-{}
+    : partie_(partie),
+      hud_(hud),
+      map_width_(map_width),
+      map_height_(map_height),
+      topbar_h_(topbar_h) {}
 
 void EndScene::handle_input(const InputHandler& input) {
     if (input.mouse_clicked())

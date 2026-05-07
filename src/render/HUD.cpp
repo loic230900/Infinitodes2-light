@@ -7,14 +7,13 @@
 #include <utility>
 
 HUD::HUD(const std::string& font_path)
-    : font_       (font_path, FONT_SIZE)
-    , small_font_ (font_path, FONT_SIZE_SMALL)
-    , title_font_ (font_path, FONT_SIZE_TITLE)
-    , topbar_     (font_)
-    , sidepanel_  (font_, small_font_)
-    , bottombar_  (small_font_)
-    , endoverlay_ (font_, title_font_)
-{}
+    : font_(font_path, FONT_SIZE),
+      small_font_(font_path, FONT_SIZE_SMALL),
+      title_font_(font_path, FONT_SIZE_TITLE),
+      topbar_(font_),
+      sidepanel_(font_, small_font_),
+      bottombar_(small_font_),
+      endoverlay_(font_, title_font_) {}
 
 void HUD::bind(const Partie& partie, HudActions actions,
                int window_width, int window_height,

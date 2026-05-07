@@ -20,12 +20,10 @@ SDL_Color color_base_of(ModifierType type) {
 } // namespace
 
 Modifier::Modifier(Vec2 position, ModifierType type)
-    : position_(position)
-    , type_(type)
-{}
+    : position_(position), type_(type) {}
 
-Vec2         Modifier::position() const { return position_; }
-ModifierType Modifier::type()     const { return type_;     }
+Vec2 Modifier::position() const { return position_; }
+ModifierType Modifier::type() const { return type_; }
 
 bool Modifier::affects(const Tower& tower) const {
     return tower.position().distance_squared_to(position_) <= RADIUS * RADIUS;
@@ -63,9 +61,9 @@ int Modifier::cost_of(ModifierType type) {
     unreachable("ModifierType inattendu");
 }
 
-DamageBoost::DamageBoost(Vec2 position)      : Modifier(position, ModifierType::Damage)      {}
-RangeBoost::RangeBoost(Vec2 position)        : Modifier(position, ModifierType::Range)        {}
-AttackSpeedBoost::AttackSpeedBoost(Vec2 pos) : Modifier(pos,      ModifierType::AttackSpeed)  {}
+DamageBoost::DamageBoost(Vec2 position) : Modifier(position, ModifierType::Damage) {}
+RangeBoost::RangeBoost(Vec2 position) : Modifier(position, ModifierType::Range) {}
+AttackSpeedBoost::AttackSpeedBoost(Vec2 pos) : Modifier(pos, ModifierType::AttackSpeed) {}
 
 void DamageBoost::apply(float& damage_mult, float& /*range_mult*/,
                         float& /*attack_speed_mult*/) const {
@@ -90,7 +88,6 @@ void Modifier::draw_radius_circle(Renderer& renderer, Vec2 center, ModifierType 
     SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(renderer.get(), c.r, c.g, c.b, 180);
 
-    // On pré-calcul les points du cercle pour éviter de faire des appels à cos/sin à chaque frame
     std::array<SDL_Point, SEGMENTS + 1> pts;
     for (std::size_t i = 0; i < pts.size(); ++i) {
         const float a = (TAU * static_cast<float>(i)) / SEGMENTS;

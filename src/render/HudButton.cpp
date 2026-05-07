@@ -9,10 +9,7 @@
 
 HudButton::HudButton(SDL_Rect rect, std::string label,
                      std::function<void()> callback)
-    : rect_    (rect)
-    , label_   (std::move(label))
-    , callback_(std::move(callback))
-{}
+    : rect_(rect), label_(std::move(label)), callback_(std::move(callback)) {}
 
 bool HudButton::contains(Vec2 point) const {
     const int px = static_cast<int>(point.x);

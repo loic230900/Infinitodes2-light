@@ -66,7 +66,6 @@ struct Vec2 {
         return (*this - other).length_squared();
     }
 
-    /// @brief Angle en radians (atan2(y, x))
     float angle() const {
         return std::atan2(y, x);
     }

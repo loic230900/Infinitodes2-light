@@ -25,26 +25,26 @@ class Partie;
 ///        bind() (re-appelable si la Scene change).
 class HUD {
 public:
-    static constexpr int    SIDEBAR_W           = 220;
-    static constexpr int    TOPBAR_H            =  28;
-    static constexpr int    BOTTOMBAR_H         =  26;
-    static constexpr int    NOTIF_BAR_H         =  64;
-    static constexpr int    PADDING             =   6;
-    static constexpr int    LINE_HEIGHT         =  18;
-    static constexpr int    BUTTON_H            =  22;
-    static constexpr int    BUTTON_SPACING      =   4;
-    static constexpr int    COUNTDOWN_BAR_H     =   4;
-    static constexpr int    FONT_SIZE_SMALL     =  11;
+    static constexpr int SIDEBAR_W = 220;
+    static constexpr int TOPBAR_H = 28;
+    static constexpr int BOTTOMBAR_H = 26;
+    static constexpr int NOTIF_BAR_H = 64;
+    static constexpr int PADDING = 6;
+    static constexpr int LINE_HEIGHT = 18;
+    static constexpr int BUTTON_H = 22;
+    static constexpr int BUTTON_SPACING = 4;
+    static constexpr int COUNTDOWN_BAR_H = 4;
+    static constexpr int FONT_SIZE_SMALL = 11;
 
     // hauteurs des blocs ancres en bas du panneau (utilises dans
     // HudSidePanel::bind pour positionner les boutons modificateurs)
-    static constexpr int BESTIARY_ROWS    = 6;
-    static constexpr int BESTIARY_ROW_H   = 28;   // ICON_SIZE(24) + 4
-    static constexpr int BESTIARY_BLOCK_H = LINE_HEIGHT + PADDING
-                                          + BESTIARY_ROWS * BESTIARY_ROW_H;
+    static constexpr int BESTIARY_ROWS = 6;
+    static constexpr int BESTIARY_ROW_H = 28;   // ICON_SIZE(24) + 4
+    static constexpr int BESTIARY_BLOCK_H =
+        LINE_HEIGHT + PADDING + BESTIARY_ROWS * BESTIARY_ROW_H;
     static constexpr int MODIFIER_BUTTONS = 3;
-    static constexpr int MODIFIER_BLOCK_H = LINE_HEIGHT + PADDING
-                                          + MODIFIER_BUTTONS * (BUTTON_H + BUTTON_SPACING);
+    static constexpr int MODIFIER_BLOCK_H =
+        LINE_HEIGHT + PADDING + MODIFIER_BUTTONS * (BUTTON_H + BUTTON_SPACING);
 
     static constexpr std::size_t MAX_NOTIFICATIONS = 4;
 
@@ -83,7 +83,6 @@ public:
     /// @brief Decremente les timers, supprime les notifications expirees.
     void update(float delta);
 
-    /// @brief Nombre de notifications actives. Utile pour les tests.
     std::size_t notification_count() const;
 
 private:
@@ -95,8 +94,8 @@ private:
 
     void draw_notifications(Renderer&, int win_w, int win_h) const;
 
-    static constexpr int   FONT_SIZE       = 14;
-    static constexpr int   FONT_SIZE_TITLE = 32;
+    static constexpr int FONT_SIZE = 14;
+    static constexpr int FONT_SIZE_TITLE = 32;
     static constexpr float FADE_OUT_WINDOW = 1.0f;  // derniere seconde : fade
 
     Font font_;

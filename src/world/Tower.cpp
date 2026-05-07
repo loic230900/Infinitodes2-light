@@ -35,15 +35,14 @@ namespace {
 
 Tower::Tower(TowerType type, Vec2 position, float range, float damage, float attack_speed,
              float rotation_speed, float projectile_speed, int cost)
-    : type_(type)
-    , position_(position)
-    , range_(range)
-    , damage_(damage)
-    , attack_speed_(attack_speed)
-    , rotation_speed_(rotation_speed)
-    , projectile_speed_(projectile_speed)
-    , cost_(cost)
-{}
+    : type_(type),
+      position_(position),
+      range_(range),
+      damage_(damage),
+      attack_speed_(attack_speed),
+      rotation_speed_(rotation_speed),
+      projectile_speed_(projectile_speed),
+      cost_(cost) {}
 
 void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies,
                    std::vector<std::unique_ptr<Projectile>>& projectiles) {
@@ -89,8 +88,6 @@ void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemi
     }
 }
 
-// ciblage par defaut : les tours au sol ignorent les volants
-
 bool Tower::can_target(const Enemy& enemy) const {
     return !enemy.is_flying();
 }
@@ -110,11 +107,21 @@ void Tower::render(Renderer& renderer) const {
                          angle_deg, nullptr, SDL_FLIP_NONE);
     } else {
         switch (type_) {
-            case TowerType::Basic:    SDL_SetRenderDrawColor(renderer.get(),  80, 180,  80, 255); break;
-            case TowerType::Sniper:   SDL_SetRenderDrawColor(renderer.get(), 180, 180,  80, 255); break;
-            case TowerType::Cannon:   SDL_SetRenderDrawColor(renderer.get(), 180,  80,  80, 255); break;
-            case TowerType::Freezing: SDL_SetRenderDrawColor(renderer.get(),  80, 180, 220, 255); break;
-            case TowerType::Antiair:  SDL_SetRenderDrawColor(renderer.get(), 140,  80, 200, 255); break;
+            case TowerType::Basic:
+                SDL_SetRenderDrawColor(renderer.get(), 80, 180, 80, 255);
+                break;
+            case TowerType::Sniper:
+                SDL_SetRenderDrawColor(renderer.get(), 180, 180, 80, 255);
+                break;
+            case TowerType::Cannon:
+                SDL_SetRenderDrawColor(renderer.get(), 180, 80, 80, 255);
+                break;
+            case TowerType::Freezing:
+                SDL_SetRenderDrawColor(renderer.get(), 80, 180, 220, 255);
+                break;
+            case TowerType::Antiair:
+                SDL_SetRenderDrawColor(renderer.get(), 140, 80, 200, 255);
+                break;
         }
         SDL_RenderFillRect(renderer.get(), &rect);
 
@@ -154,30 +161,30 @@ void Tower::render(Renderer& renderer) const {
     }
 }
 
-Vec2      Tower::position() const { return position_; }
-TowerType Tower::type()     const { return type_;     }
-float     Tower::range()    const { return range_;    }
-float     Tower::damage()   const { return damage_;   }
-int       Tower::cost()     const { return cost_;     }
+Vec2 Tower::position() const { return position_; }
+TowerType Tower::type() const { return type_; }
+float Tower::range() const { return range_; }
+float Tower::damage() const { return damage_; }
+int Tower::cost() const { return cost_; }
 
 std::unique_ptr<Tower> Tower::create(TowerType type, Vec2 position) {
     switch (type) {
-        case TowerType::Basic:    return std::make_unique<Basic>(position);
-        case TowerType::Sniper:   return std::make_unique<Sniper>(position);
-        case TowerType::Cannon:   return std::make_unique<Cannon>(position);
+        case TowerType::Basic: return std::make_unique<Basic>(position);
+        case TowerType::Sniper: return std::make_unique<Sniper>(position);
+        case TowerType::Cannon: return std::make_unique<Cannon>(position);
         case TowerType::Freezing: return std::make_unique<Freezing>(position);
-        case TowerType::Antiair:  return std::make_unique<Antiair>(position);
+        case TowerType::Antiair: return std::make_unique<Antiair>(position);
     }
     unreachable("TowerType inattendu");
 }
 
 int Tower::cost_of(TowerType type) {
     switch (type) {
-        case TowerType::Basic:    return 50;
-        case TowerType::Sniper:   return 100;
-        case TowerType::Cannon:   return 120;
+        case TowerType::Basic: return 50;
+        case TowerType::Sniper: return 100;
+        case TowerType::Cannon: return 120;
         case TowerType::Freezing: return 80;
-        case TowerType::Antiair:  return 90;
+        case TowerType::Antiair: return 90;
     }
     unreachable("TowerType inattendu");
 }
@@ -204,7 +211,7 @@ void Tower::upgrade() {
 }
 
 void Tower::set_sprite(std::shared_ptr<Texture> sprite) { sprite_ = std::move(sprite); }
-void Tower::set_font(std::shared_ptr<Font> font)         { font_   = std::move(font);   }
+void Tower::set_font(std::shared_ptr<Font> font) { font_ = std::move(font); }
 
 void Tower::draw_range_circle(Renderer& renderer) const {
     constexpr int   SEGMENTS = 48;

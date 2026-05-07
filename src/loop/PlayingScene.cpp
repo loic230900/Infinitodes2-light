@@ -11,9 +11,11 @@
 
 PlayingScene::PlayingScene(Partie& partie, HUD& hud,
                            int map_width, int map_height, int topbar_h)
-    : partie_(partie), hud_(hud)
-    , map_width_(map_width), map_height_(map_height), topbar_h_(topbar_h)
-{}
+    : partie_(partie),
+      hud_(hud),
+      map_width_(map_width),
+      map_height_(map_height),
+      topbar_h_(topbar_h) {}
 
 Vec2 PlayingScene::to_world(Vec2 screen) const {
     return {screen.x, screen.y - static_cast<float>(topbar_h_)};

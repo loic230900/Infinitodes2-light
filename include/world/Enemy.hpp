@@ -31,14 +31,8 @@ struct EnemyStats {
 /// @brief Classe de base pour tous les ennemis, gere deplacement, HP, et rendu
 class Enemy {
 public:
-    /// @brief Constructeur primaire: spawn au debut du path (position = path.front(), waypoint = 0).
-    /// @param type Identifiant du type d'ennemi
-    /// @param max_hp Points de vie maximum
-    /// @param speed Vitesse en pixels par seconde
-    /// @param armor Facteur de reduction de degats (0.0 = aucune, 0.5 = 50%)
-    /// @param flying true si l'ennemi vole (ignore les tours non-antiair)
-    /// @param reward Argent gagne par le joueur quand cet ennemi meurt
-    /// @param path Reference vers le chemin ordonne de waypoints
+    /// @brief Spawn au debut du path (position = path.front(), waypoint = 0).
+    ///        armor : 0.0 = aucune, 0.5 = 50% de reduction.
     Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying, int reward,
         const std::vector<Vec2>& path);
 
@@ -47,10 +41,8 @@ public:
     Enemy(const Enemy&) = delete;
     Enemy& operator=(const Enemy&) = delete;
 
-    /// @brief Met a jour la position le long du chemin.
-    ///        Virtual pour permettre aux types derives d'ajouter un effet
-    ///        continu (Armored: regen passive).
-    /// @param delta Temps ecoule depuis la derniere frame en secondes
+    /// @brief Avance sur le path. Virtual pour permettre un effet continu
+    ///        aux derives (Armored : regen passive).
     virtual void update(float delta);
 
     /// @brief Dessine l'ennemi et sa barre de vie
@@ -74,32 +66,22 @@ public:
     /// @brief Angle d'orientation du sprite en radians (0 = vers la droite)
     float facing_angle() const;
 
-    /// @brief Applique des degats en tenant compte de l'armure
-    /// @param amount Degats bruts AVANT reduction
+    /// @brief amount = degats bruts avant reduction par l'armure.
     void take_damage(float amount);
 
-    /// @brief Ajoute des HP a l'ennemi, plafonne a max_hp. No-op si mort
-    ///        (pas de reanimation). Symetrique de take_damage, utilise par
-    ///        Armored (regen passive) et Heli::on_death (aura de soin).
-    /// @param amount Quantite a soigner (doit etre positive)
+    /// @brief Plafonne a max_hp_, no-op sur un mort. Utilise par Armored
+    ///        (regen passive) et Heli::on_death (aura de soin).
     void heal(float amount);
 
-    /// @brief Applique un effet de ralentissement
-    /// @param factor Multiplicateur de vitesse (0 a 1)
-    /// @param duration Duree en secondes
-    /// @note Virtuel : Jet override en no-operation (immunite au Freezing).
+    /// @brief factor : multiplicateur de vitesse (0 a 1). Jet override en
+    ///        no-op (immunite au Freezing).
     virtual void apply_slow(float factor, float duration);
 
-    /// @brief Hook appele par Game::update sur chaque ennemi mort, avant
-    ///        l'erase. Permet a chaque type de declencher un effet de mort :
-    ///        - Strong split en 2 Regular (pousse dans spawn_out)
-    ///        - Heli soigne les voisins Heli/Jet (ecrit dans enemies)
-    ///        - Jet / Fast / Regular / Armored : no-op par defaut
-    /// @param enemies   Liste courante des ennemis (lecture + mutation non-
-    ///                  destructive). Ne PAS push_back ici pour eviter
-    ///                  l'invalidation des references.
-    /// @param spawn_out Reservoir pour les ennemis produits par l'effet de
-    ///                  mort ; Game::update les insere apres la boucle.
+    /// @brief Hook appele sur chaque ennemi mort, avant l'erase. Permet a
+    ///        chaque type de declencher un effet de mort (Strong split,
+    ///        Heli aura). Ne PAS push_back dans `enemies` (invalidation).
+    ///        Les nouveaux ennemis vont dans `spawn_out`, inseres apres la
+    ///        boucle.
     virtual void on_death(std::vector<std::unique_ptr<Enemy>>& enemies,
                           std::vector<std::unique_ptr<Enemy>>& spawn_out);
 

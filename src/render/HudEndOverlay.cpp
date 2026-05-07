@@ -11,9 +11,7 @@
 #include <utility>
 
 HudEndOverlay::HudEndOverlay(const Font& font, const Font& title_font)
-    : font_      (font)
-    , title_font_(title_font)
-{}
+    : font_(font), title_font_(title_font) {}
 
 void HudEndOverlay::bind(const Partie& partie, HudActions actions,
                          int win_w, int win_h) {

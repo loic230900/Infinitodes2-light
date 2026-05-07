@@ -41,15 +41,6 @@ class Tower {
     friend struct TowerTestAccess;
 
 public:
-    /// @brief Constructeur de base, appele par chaque type derive
-    /// @param type Identifiant du type de tour
-    /// @param position Centre de la tour en coordonnees pixel
-    /// @param range Portee de detection en pixels
-    /// @param damage Degats infliges par projectile
-    /// @param attack_speed Cadence de tir en attaques par seconde
-    /// @param rotation_speed Vitesse de rotation en radians par seconde
-    /// @param projectile_speed Vitesse des projectiles en pixels par seconde
-    /// @param cost Cout de construction en argent
     Tower(TowerType type, Vec2 position,
           float range, float damage, float attack_speed,
           float rotation_speed, float projectile_speed, int cost);
@@ -59,25 +50,17 @@ public:
     Tower(const Tower&) = delete;
     Tower& operator=(const Tower&) = delete;
 
-    /// @brief Met a jour la rotation, le cooldown, et declenche le tir
-    /// @param delta Temps ecoule depuis la derniere frame en secondes
-    /// @param enemies Ennemis vivants presents sur la carte
-    /// @param projectiles Liste des projectiles en vol
+    /// @brief Met a jour la rotation, le cooldown, et declenche le tir.
     virtual void update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies,
                         std::vector<std::unique_ptr<Projectile>>& projectiles);
 
-    /// @brief Dessine la tour et un indicateur d'orientation
-    /// @param renderer Le renderer SDL
     virtual void render(Renderer& renderer) const;
 
-    /// @brief Vrai si la tour est autorisee a cibler cet ennemi
-    /// @param enemy Ennemi candidat
     virtual bool can_target(const Enemy& enemy) const;
 
-    /// @brief Construit le projectile emis par cette tour vers une cible.
-    ///        Non-const: passe this (mutable) au projectile pour que
-    ///        apply_impact puisse crediter l'XP via grant_xp (non-const).
-    /// @param target Ennemi cible observe
+    /// @brief Construit le projectile emis par cette tour. Non-const : passe
+    ///        this (mutable) au projectile pour que apply_impact puisse
+    ///        crediter l'XP via grant_xp (non-const).
     virtual std::unique_ptr<Projectile> emit_projectile(Enemy* target);
 
     Vec2 position() const;
@@ -148,11 +131,9 @@ public:
     int xp_to_next_tier() const;
 
 private:
-    /// @brief Credite de l'XP a la tour et declenche apply_tier_bonus()
-    ///        autant de fois que de seuils franchis par cet appel.
-    ///        Reserve aux Projectiles (friend) qui creditent les kills,
-    ///        et a TowerTestAccess pour les tests unitaires.
-    /// @param amount Nombre de points d'XP (typiquement 1 par kill)
+    /// @brief Credite de l'XP et declenche apply_tier_bonus() autant de fois
+    ///        que de seuils franchis. Reserve aux Projectiles (friend) qui
+    ///        creditent les kills, et a TowerTestAccess pour les tests.
     void grant_xp(int amount);
 
 protected:
@@ -189,11 +170,10 @@ protected:
     static constexpr float UPGRADE_RANGE_MULT        = 1.15f;
     static constexpr float UPGRADE_ATTACK_SPEED_MULT = 1.10f;
 
-    /// @brief Bonus applique au passage d'un tier XP.
-    ///        La base applique un boost generique (damage *1.10, range *1.05).
-    ///        Les derivees chainenttower::apply_tier_bonus puis ajoutent leur
-    ///        specialisation comportementale.
-    /// @param tier Numero du tier nouvellement atteint (1..MAX_TIER)
+    /// @brief Bonus applique au passage d'un tier XP. La base applique un
+    ///        boost generique (damage *1.10, range *1.05). Les derivees
+    ///        chainent Tower::apply_tier_bonus puis ajoutent leur
+    ///        specialisation.
     virtual void apply_tier_bonus(int tier);
 };
 

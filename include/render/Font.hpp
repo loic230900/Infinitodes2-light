@@ -5,7 +5,6 @@
 #include <memory>
 #include <string>
 
-/// @brief Functor deleter pour TTF_Font (unique_ptr custom delete, appelle TTF_CloseFont)
 struct SDLFontDeleter {
     void operator()(TTF_Font* f) const;
 };

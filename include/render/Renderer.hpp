@@ -6,7 +6,6 @@
 
 class Window;
 
-/// @brief Functor deleter pour SDL_Renderer
 struct SDLRendererDeleter {
     void operator()(SDL_Renderer* r) const;
 };

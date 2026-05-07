@@ -46,19 +46,19 @@ constexpr std::array<EnemyType, 6> BESTIARY_ORDER = {
 
 std::string tower_label(TowerType t) {
     switch (t) {
-        case TowerType::Basic:    return "Basic";
-        case TowerType::Sniper:   return "Sniper";
-        case TowerType::Cannon:   return "Cannon";
+        case TowerType::Basic: return "Basic";
+        case TowerType::Sniper: return "Sniper";
+        case TowerType::Cannon: return "Cannon";
         case TowerType::Freezing: return "Freezing";
-        case TowerType::Antiair:  return "Antiair";
+        case TowerType::Antiair: return "Antiair";
     }
     return "?";
 }
 
 std::string modifier_label(ModifierType t) {
     switch (t) {
-        case ModifierType::Damage:      return "Boost Degats";
-        case ModifierType::Range:       return "Boost Portee";
+        case ModifierType::Damage: return "Boost Degats";
+        case ModifierType::Range: return "Boost Portee";
         case ModifierType::AttackSpeed: return "Boost Cadence";
     }
     return "?";
@@ -67,11 +67,11 @@ std::string modifier_label(ModifierType t) {
 std::string enemy_label(EnemyType t) {
     switch (t) {
         case EnemyType::Regular: return "Regular";
-        case EnemyType::Fast:    return "Fast";
-        case EnemyType::Strong:  return "Strong";
+        case EnemyType::Fast: return "Fast";
+        case EnemyType::Strong: return "Strong";
         case EnemyType::Armored: return "Armored";
-        case EnemyType::Heli:    return "Heli";
-        case EnemyType::Jet:     return "Jet";
+        case EnemyType::Heli: return "Heli";
+        case EnemyType::Jet: return "Jet";
     }
     return "?";
 }
@@ -92,9 +92,7 @@ std::string fmt_rate(float v) {
 } // namespace
 
 HudSidePanel::HudSidePanel(const Font& font, const Font& small_font)
-    : font_      (font)
-    , small_font_(small_font)
-{}
+    : font_(font), small_font_(small_font) {}
 
 void HudSidePanel::bind(const Partie& partie, HudActions actions,
                         int win_w, int win_h,
@@ -189,17 +187,16 @@ void HudSidePanel::render(Renderer& renderer, Vec2 mouse,
     y += HUD::PADDING + 2;
 
     const Tower* tower = partie_->tower_at_spot(idx);
-    const int    money = partie_->money();
+    const int money = partie_->money();
 
     if (tower == nullptr) {
         hud::render_text(renderer, font_.get(),
                          "Vide - couts :", x, y, hud::COLOR_DIM);
 
         for (std::size_t i = 0; i < place_buttons_.size(); ++i) {
-            const HudButton& btn     = place_buttons_[i];
-            const bool       enabled = money >= Tower::cost_of(PLACE_ORDER[i]);
-            const bool       hovered = btn.contains(mouse);
-            btn.render(renderer, font_, hovered, enabled);
+            const HudButton& btn = place_buttons_[i];
+            const bool enabled = money >= Tower::cost_of(PLACE_ORDER[i]);
+            btn.render(renderer, font_, btn.contains(mouse), enabled);
         }
 
         // preview des stats du type survole, sous les boutons.
@@ -220,20 +217,19 @@ void HudSidePanel::render(Renderer& renderer, Vec2 mouse,
                      * (HUD::BUTTON_H + HUD::BUTTON_SPACING) + HUD::PADDING;
 
             hud::render_text(renderer, font_.get(),
-                "Apercu : " + tower_label(ht),
-                x, py, hud::COLOR_WARN);                                  py += HUD::LINE_HEIGHT;
+                "Apercu : " + tower_label(ht), x, py, hud::COLOR_WARN);
+            py += HUD::LINE_HEIGHT;
             hud::render_text(renderer, font_.get(),
-                "Degats : "     + fmt_int(hs.damage),
-                x, py, hud::COLOR_DIM);                                   py += HUD::LINE_HEIGHT;
+                "Degats : " + fmt_int(hs.damage), x, py, hud::COLOR_DIM);
+            py += HUD::LINE_HEIGHT;
             hud::render_text(renderer, font_.get(),
-                "Portee : "     + fmt_int(hs.range),
-                x, py, hud::COLOR_DIM);                                   py += HUD::LINE_HEIGHT;
+                "Portee : " + fmt_int(hs.range), x, py, hud::COLOR_DIM);
+            py += HUD::LINE_HEIGHT;
             hud::render_text(renderer, font_.get(),
-                "Cadence : "    + fmt_rate(hs.attack_speed) + "/s",
-                x, py, hud::COLOR_DIM);                                   py += HUD::LINE_HEIGHT;
+                "Cadence : " + fmt_rate(hs.attack_speed) + "/s", x, py, hud::COLOR_DIM);
+            py += HUD::LINE_HEIGHT;
             hud::render_text(renderer, font_.get(),
-                "Vit. proj. : " + fmt_int(hs.projectile_speed),
-                x, py, hud::COLOR_DIM);
+                "Vit. proj. : " + fmt_int(hs.projectile_speed), x, py, hud::COLOR_DIM);
         }
     } else {
         std::ostringstream header;
@@ -262,20 +258,18 @@ void HudSidePanel::render(Renderer& renderer, Vec2 mouse,
             y += HUD::LINE_HEIGHT;
         };
 
-        draw_stat("Degats",     fmt_int(cur.damage),
-                                fmt_int(nx.damage),
-                                cur.damage != nx.damage);
-        draw_stat("Portee",     fmt_int(cur.range),
-                                fmt_int(nx.range),
-                                cur.range != nx.range);
-        draw_stat("Cadence",    fmt_rate(cur.attack_speed) + "/s",
-                                fmt_rate(nx.attack_speed) + "/s",
-                                cur.attack_speed != nx.attack_speed);
+        draw_stat("Degats", fmt_int(cur.damage), fmt_int(nx.damage),
+                  cur.damage != nx.damage);
+        draw_stat("Portee", fmt_int(cur.range), fmt_int(nx.range),
+                  cur.range != nx.range);
+        draw_stat("Cadence", fmt_rate(cur.attack_speed) + "/s",
+                  fmt_rate(nx.attack_speed) + "/s",
+                  cur.attack_speed != nx.attack_speed);
         draw_stat("Vit. proj.", fmt_int(cur.projectile_speed),
-                                fmt_int(nx.projectile_speed),
-                                cur.projectile_speed != nx.projectile_speed);
+                  fmt_int(nx.projectile_speed),
+                  cur.projectile_speed != nx.projectile_speed);
 
-        // (#4) boosts actifs : affiche les multiplicateurs modificateurs > 1
+        // boosts actifs : affiche les multiplicateurs modificateurs > 1
         {
             const TowerStats base = tower->stats();
             const float dm = cur.damage       / base.damage;
@@ -454,15 +448,14 @@ void HudSidePanel::draw_modifier_block(Renderer& renderer, Vec2 mouse,
         panel_x + panel_w - HUD::PADDING, sep_y);
 
     for (std::size_t i = 0; i < modifier_buttons_.size(); ++i) {
-        const HudButton&   btn     = modifier_buttons_[i];
-        const ModifierType type    = MODIFIER_ORDER[i];
-        const int          cost    = partie_->next_modifier_cost(type);
-        const bool         enabled = partie_->money() >= cost;
-        const bool         hovered = btn.contains(mouse);
-        btn.render(renderer, font_, hovered, enabled);
+        const HudButton& btn = modifier_buttons_[i];
+        const ModifierType type = MODIFIER_ORDER[i];
+        const int cost = partie_->next_modifier_cost(type);
+        const bool enabled = partie_->money() >= cost;
+        btn.render(renderer, font_, btn.contains(mouse), enabled);
 
         // cout progressif affiche a droite du bouton (comme upgrade_button_)
-        const SDL_Rect    r        = btn.rect();
+        const SDL_Rect r = btn.rect();
         const std::string cost_str = std::to_string(cost) + " $";
         int cw = 0, ch = 0;
         TTF_SizeUTF8(font_.get(), cost_str.c_str(), &cw, &ch);
@@ -490,7 +483,7 @@ bool HudSidePanel::handle_click(Vec2 mouse) {
     if (idx >= spots.size()) return false;
 
     const Tower* tower = partie_->tower_at_spot(idx);
-    const int    money = partie_->money();
+    const int money = partie_->money();
 
     if (tower == nullptr) {
         for (std::size_t i = 0; i < place_buttons_.size(); ++i) {

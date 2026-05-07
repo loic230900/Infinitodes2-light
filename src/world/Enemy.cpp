@@ -15,17 +15,16 @@ namespace {
 
 Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying,
              int reward, const std::vector<Vec2>& path)
-    : type_(type)
-    , hp_(max_hp)
-    , max_hp_(max_hp)
-    , speed_(speed)
-    , base_speed_(speed)
-    , armor_(armor)
-    , flying_(flying)
-    , reward_(reward)
-    , position_(path.front())
-    , path_(path)
-{
+    : type_(type),
+      hp_(max_hp),
+      max_hp_(max_hp),
+      speed_(speed),
+      base_speed_(speed),
+      armor_(armor),
+      flying_(flying),
+      reward_(reward),
+      position_(path.front()),
+      path_(path) {
     if (path.size() >= 2) {
         facing_angle_ = (path[1] - path[0]).angle();
     }
@@ -35,8 +34,7 @@ Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying
 // La delegation evite de dupliquer l'initializer list.
 Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying,
              int reward, const std::vector<Vec2>& path, Vec2 start_pos, int start_waypoint)
-    : Enemy(type, max_hp, speed, armor, flying, reward, path)
-{
+    : Enemy(type, max_hp, speed, armor, flying, reward, path) {
     position_ = start_pos;
     current_waypoint_ = start_waypoint;
     if (static_cast<std::size_t>(start_waypoint) < path.size()) {
@@ -100,7 +98,7 @@ int Enemy::progress() const { return current_waypoint_; }
 float Enemy::facing_angle() const { return facing_angle_; }
 
 const std::vector<Vec2>& Enemy::path() const { return path_; }
-int Enemy::current_waypoint() const          { return current_waypoint_; }
+int Enemy::current_waypoint() const { return current_waypoint_; }
 
 void Enemy::take_damage(float amount) {
     float effective_damage = amount * (1.0f - armor_);
@@ -109,7 +107,6 @@ void Enemy::take_damage(float amount) {
 }
 
 // Heal symetrique : plafonne a max_hp_, no-op sur un mort (pas de resurrection).
-// Le garde hp_ <= 0 est ce qui distingue heal() d'une simple addition arithmetique.
 void Enemy::heal(float amount) {
     if (hp_ <= 0.0f) return;
     hp_ += amount;
@@ -142,12 +139,24 @@ void Enemy::render(Renderer& renderer) const {
                          angle_deg, nullptr, SDL_FLIP_NONE);
     } else {
         switch (type_) {
-            case EnemyType::Regular: SDL_SetRenderDrawColor(renderer.get(),   0, 200,   0, 255); break;
-            case EnemyType::Fast:    SDL_SetRenderDrawColor(renderer.get(), 255, 255,   0, 255); break;
-            case EnemyType::Strong:  SDL_SetRenderDrawColor(renderer.get(), 200,   0,   0, 255); break;
-            case EnemyType::Armored: SDL_SetRenderDrawColor(renderer.get(), 100, 100, 100, 255); break;
-            case EnemyType::Heli:    SDL_SetRenderDrawColor(renderer.get(),   0, 200, 200, 255); break;
-            case EnemyType::Jet:     SDL_SetRenderDrawColor(renderer.get(),   0, 100, 255, 255); break;
+            case EnemyType::Regular:
+                SDL_SetRenderDrawColor(renderer.get(), 0, 200, 0, 255);
+                break;
+            case EnemyType::Fast:
+                SDL_SetRenderDrawColor(renderer.get(), 255, 255, 0, 255);
+                break;
+            case EnemyType::Strong:
+                SDL_SetRenderDrawColor(renderer.get(), 200, 0, 0, 255);
+                break;
+            case EnemyType::Armored:
+                SDL_SetRenderDrawColor(renderer.get(), 100, 100, 100, 255);
+                break;
+            case EnemyType::Heli:
+                SDL_SetRenderDrawColor(renderer.get(), 0, 200, 200, 255);
+                break;
+            case EnemyType::Jet:
+                SDL_SetRenderDrawColor(renderer.get(), 0, 100, 255, 255);
+                break;
         }
         SDL_RenderFillRect(renderer.get(), &rect);
     }
@@ -238,12 +247,12 @@ void Enemy::set_sprite(std::shared_ptr<Texture> sprite) {
 
 EnemyStats Enemy::base_stats_of(EnemyType type) {
     switch (type) {
-        case EnemyType::Regular: return {100.0f,  80.0f, 10, false};
-        case EnemyType::Fast:    return { 60.0f, 150.0f, 12, false};
-        case EnemyType::Strong:  return {250.0f,  50.0f, 25, false};
-        case EnemyType::Armored: return {180.0f,  60.0f, 20, false};
-        case EnemyType::Heli:    return { 80.0f, 100.0f, 15, true};
-        case EnemyType::Jet:     return { 50.0f, 200.0f, 18, true};
+        case EnemyType::Regular: return {100.0f, 80.0f, 10, false};
+        case EnemyType::Fast: return {60.0f, 150.0f, 12, false};
+        case EnemyType::Strong: return {250.0f, 50.0f, 25, false};
+        case EnemyType::Armored: return {180.0f, 60.0f, 20, false};
+        case EnemyType::Heli: return {80.0f, 100.0f, 15, true};
+        case EnemyType::Jet: return {50.0f, 200.0f, 18, true};
     }
     unreachable("EnemyType inattendu");
 }

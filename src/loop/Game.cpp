@@ -9,14 +9,10 @@
 #include <utility>
 
 Game::Game(std::vector<std::string> level_paths)
-    : window_("Infinitode 2 version devs amateurs", WINDOW_WIDTH, WINDOW_HEIGHT)
-    , renderer_(window_)
-    , input_()
-    , hud_(FONT_PATH)
-    , textures_()
-    , sprites_()
-    , partie_(std::move(level_paths), STARTING_MONEY, STARTING_LIVES)
-{
+    : window_("Infinitode 2 version devs amateurs", WINDOW_WIDTH, WINDOW_HEIGHT),
+      renderer_(window_),
+      hud_(FONT_PATH),
+      partie_(std::move(level_paths), STARTING_MONEY, STARTING_LIVES) {
     tower_label_font_ = std::make_shared<Font>(FONT_PATH, TOWER_LABEL_FONT_SIZE);
     load_sprites();
 
@@ -47,17 +43,16 @@ Game::Game(std::vector<std::string> level_paths)
     current_scene_ = std::make_unique<PlayingScene>(
         partie_, hud_, MAP_WIDTH, MAP_HEIGHT, HUD::TOPBAR_H);
 
-    std::cout << " Infinitode 2 " << std::endl;
-    std::cout << "Carte : " << partie_.map().width() << "x"
-              << partie_.map().height() << ", "
-              << partie_.map().tower_spots().size() << " emplacements tour" << std::endl;
-    std::cout << "FLECHES       : selection emplacement de tour" << std::endl;
-    std::cout << "1-5           : poser Basic / Sniper / Cannon / Freezing / Antiair" << std::endl;
-    std::cout << "6-8           : modificateur Degats / Portee / Cadence (clic sur la carte)" << std::endl;
-    std::cout << "ENTREE        : lancer la vague / sauter le delai" << std::endl;
-    std::cout << "ESPACE        : play / pause" << std::endl;
-    std::cout << "R / N         : rejouer / niveau suivant (ecran de fin)" << std::endl;
-    std::cout << "ECHAP         : quitter" << std::endl;
+    std::cout << "Infinitode 2\n"
+              << "Carte : " << partie_.map().width() << "x" << partie_.map().height()
+              << ", " << partie_.map().tower_spots().size() << " emplacements tour\n"
+              << "Fleches : selection emplacement\n"
+              << "1-5 : poser Basic/Sniper/Cannon/Freezing/Antiair\n"
+              << "6-8 : modificateur Degats/Portee/Cadence (clic sur la carte)\n"
+              << "Entree : lancer la vague / sauter le delai\n"
+              << "Espace : pause\n"
+              << "R / N : rejouer / niveau suivant (ecran de fin)\n"
+              << "Echap : quitter\n";
 }
 
 void Game::run() {

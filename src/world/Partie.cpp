@@ -7,17 +7,16 @@
 
 Partie::Partie(std::vector<std::string> level_paths,
                int starting_money, int starting_lives)
-    : starting_money_(starting_money)
-    , starting_lives_(starting_lives)
-    , level_paths_(std::move(level_paths))
-{
+    : starting_money_(starting_money),
+      starting_lives_(starting_lives),
+      level_paths_(std::move(level_paths)) {
     assert(!level_paths_.empty() && "Partie necessite au moins un niveau");
 }
 
-void Partie::set_level_loaded_hook (LevelLoadedHook  h) { level_loaded_hook_  = std::move(h); }
-void Partie::set_enemy_added_hook  (EnemyAddedHook   h) { enemy_added_hook_   = std::move(h); }
-void Partie::set_tower_added_hook  (TowerAddedHook   h) { tower_added_hook_   = std::move(h); }
-void Partie::set_notification_hook (NotificationHook h) { notification_hook_  = std::move(h); }
+void Partie::set_level_loaded_hook(LevelLoadedHook h) { level_loaded_hook_ = std::move(h); }
+void Partie::set_enemy_added_hook(EnemyAddedHook h) { enemy_added_hook_ = std::move(h); }
+void Partie::set_tower_added_hook(TowerAddedHook h) { tower_added_hook_ = std::move(h); }
+void Partie::set_notification_hook(NotificationHook h) { notification_hook_ = std::move(h); }
 void Partie::set_state_changed_hook(StateChangedHook h) { state_changed_hook_ = std::move(h); }
 
 void Partie::set_state(State s) {
@@ -91,9 +90,7 @@ void Partie::update(float delta) {
 
     for (auto& e : enemies_) e->update(delta);
 
-    // passe 1 : recalcul des multiplicateurs avant tir
     for (auto& t : towers_) t->refresh_modifiers(modifiers_.raw());
-    // passe 2 : ciblage + tir avec stats effectives
     for (auto& t : towers_) t->update(delta, enemies_.raw(), projectiles_.raw());
 
     for (auto& p : projectiles_) p->update(delta, enemies_.raw());

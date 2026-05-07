@@ -31,16 +31,10 @@ public:
     Map(const Map&) = delete;
     Map& operator=(const Map&) = delete;
 
-    /// @brief type de case a la position (ligne, colonne)
     CaseType case_at(int row, int col) const;
 
-    /// @brief Nombre de colonnes de la grille
     int width() const;
-
-    /// @brief Nombre de lignes de la grille
     int height() const;
-
-    /// @brief taille d'une case en pixels
     int case_size() const;
 
     /// @brief Chemins de la carte, indexes par type de route.
@@ -56,7 +50,6 @@ public:
     /// @brief Convertit une position grille en pixel -> centre de la case
     Vec2 grid_to_pixel(int row, int col) const;
 
-    /// @brief Convertit une position pixel en indices grilles
     std::pair<int, int> pixel_to_grid(Vec2 pos) const;
 
     /// @brief Dessine la carte. Utilise les tuiles si elles ont ete fournies
@@ -91,7 +84,6 @@ private:
     /// @brief vrai si case marchable (pour le path terrestre)
     static bool is_walkable(CaseType type);
 
-    /// @brief Trouve toutes les cases d'un type donne (positions grille)
     std::vector<std::pair<int,int>> find_cases(CaseType type) const;
 
     /// @brief Trouve la premiere case d'un type donne, assert si absente ou multiple

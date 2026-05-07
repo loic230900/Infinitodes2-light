@@ -8,12 +8,11 @@
 
 Projectile::Projectile(Vec2 position, Enemy* target, float speed, float damage,
                        Tower* origin)
-    : position_(position)
-    , target_(target)
-    , origin_(origin)
-    , speed_(speed)
-    , damage_(damage)
-{}
+    : position_(position),
+      target_(target),
+      origin_(origin),
+      speed_(speed),
+      damage_(damage) {}
 
 void Projectile::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies) {
     if (!alive_) return;
@@ -77,10 +76,9 @@ void Projectile::render(Renderer& renderer) const {
 SlowProjectile::SlowProjectile(Vec2 position, Enemy* target, float speed, float damage,
                                float slow_factor, float slow_duration,
                                Tower* origin)
-    : Projectile(position, target, speed, damage, origin)
-    , slow_factor_(slow_factor)
-    , slow_duration_(slow_duration)
-{}
+    : Projectile(position, target, speed, damage, origin),
+      slow_factor_(slow_factor),
+      slow_duration_(slow_duration) {}
 
 void SlowProjectile::apply_impact(Enemy& target,
                                   const std::vector<std::unique_ptr<Enemy>>& enemies) {
@@ -90,9 +88,8 @@ void SlowProjectile::apply_impact(Enemy& target,
 
 AoeProjectile::AoeProjectile(Vec2 position, Enemy* target, float speed, float damage,
                              float aoe_radius, Tower* origin)
-    : Projectile(position, target, speed, damage, origin)
-    , aoe_radius_(aoe_radius)
-{}
+    : Projectile(position, target, speed, damage, origin),
+      aoe_radius_(aoe_radius) {}
 
 void AoeProjectile::apply_impact(Enemy& target,
                                  const std::vector<std::unique_ptr<Enemy>>& enemies) {
@@ -117,9 +114,8 @@ void AoeProjectile::apply_impact(Enemy& target,
 PenetrationProjectile::PenetrationProjectile(Vec2 position, Enemy* target,
                                              float speed, float damage,
                                              int max_penetration, Tower* origin)
-    : Projectile(position, target, speed, damage, origin)
-    , max_penetration_(max_penetration)
-{
+    : Projectile(position, target, speed, damage, origin),
+      max_penetration_(max_penetration) {
     already_hit_.reserve(static_cast<std::size_t>(max_penetration + 1));
 }
 

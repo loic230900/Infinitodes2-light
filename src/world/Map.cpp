@@ -69,7 +69,7 @@ int Map::width() const { return width_; }
 int Map::height() const { return height_; }
 int Map::case_size() const { return CASE_SIZE; }
 
-const std::vector<std::vector<Vec2>>& Map::paths()       const { return paths_; }
+const std::vector<std::vector<Vec2>>& Map::paths() const { return paths_; }
 const std::vector<Vec2>& Map::tower_spots() const { return tower_spots_; }
 
 Vec2 Map::grid_to_pixel(int row, int col) const {
@@ -104,11 +104,9 @@ std::pair<int,int> Map::find_unique_case(CaseType type) const {
 }
 
 void Map::build_paths() {
-    // Chemin terrestre tracé sur la grille (S -> # -> E).
     build_ground_path();
 
-    // Chemin aérien: ligne droite spawn -> exit.
-    // Les volants ne suivent pas le terrain, ils coupent.
+    // Chemin aerien : les volants ne suivent pas le terrain, ils coupent.
     assert(!paths_.empty() && paths_[0].size() >= 2
            && "Le path terrestre doit etre construit en premier");
     paths_.push_back({paths_[0].front(), paths_[0].back()});
@@ -201,11 +199,21 @@ void Map::render(Renderer& renderer) const {
             } else {
                 // fallback couleurs si sprite non charge
                 switch (type) {
-                    case CaseType::Empty:     SDL_SetRenderDrawColor(renderer.get(),  34, 139,  34, 255); break;
-                    case CaseType::Path:      SDL_SetRenderDrawColor(renderer.get(), 210, 180, 140, 255); break;
-                    case CaseType::TowerSpot: SDL_SetRenderDrawColor(renderer.get(), 160, 160, 160, 255); break;
-                    case CaseType::Spawn:     SDL_SetRenderDrawColor(renderer.get(),  70, 130, 180, 255); break;
-                    case CaseType::Exit:      SDL_SetRenderDrawColor(renderer.get(), 180,  60,  60, 255); break;
+                    case CaseType::Empty:
+                        SDL_SetRenderDrawColor(renderer.get(), 34, 139, 34, 255);
+                        break;
+                    case CaseType::Path:
+                        SDL_SetRenderDrawColor(renderer.get(), 210, 180, 140, 255);
+                        break;
+                    case CaseType::TowerSpot:
+                        SDL_SetRenderDrawColor(renderer.get(), 160, 160, 160, 255);
+                        break;
+                    case CaseType::Spawn:
+                        SDL_SetRenderDrawColor(renderer.get(), 70, 130, 180, 255);
+                        break;
+                    case CaseType::Exit:
+                        SDL_SetRenderDrawColor(renderer.get(), 180, 60, 60, 255);
+                        break;
                 }
                 SDL_RenderFillRect(renderer.get(), &rect);
             }

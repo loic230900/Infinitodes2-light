@@ -18,10 +18,8 @@ public:
     HudButton() = default;
     HudButton(SDL_Rect rect, std::string label, std::function<void()> callback);
 
-    /// @brief True si point est dans le rect du bouton.
     bool contains(Vec2 point) const;
 
-    /// @brief Declenche la callback si elle est attachee.
     void trigger() const;
 
     /// @brief Rendu du bouton avec etat hovered/enabled.
