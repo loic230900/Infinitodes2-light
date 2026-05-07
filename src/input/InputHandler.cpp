@@ -62,3 +62,7 @@ bool InputHandler::mouse_clicked() const {
 bool InputHandler::mouse_right_clicked() const {
     return right_click_this_frame_;
 }
+
+bool InputHandler::mouse_left_held() const {
+    return (SDL_GetMouseState(nullptr, nullptr) & SDL_BUTTON(SDL_BUTTON_LEFT)) != 0;
+}

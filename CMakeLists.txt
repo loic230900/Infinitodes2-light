@@ -20,6 +20,8 @@ set(GAME_SOURCES
     src/loop/Game.cpp
     src/loop/PlayingScene.cpp
     src/loop/EndScene.cpp
+    src/loop/EditorScene.cpp
+    src/loop/Editor.cpp
 
     src/world/Partie.cpp
     src/world/Tower.cpp

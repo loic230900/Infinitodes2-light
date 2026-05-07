@@ -33,6 +33,10 @@ public:
     /// @brief Vrai si le bouton droit vient d'etre enfonce cette frame (bord montant)
     bool mouse_right_clicked() const;
 
+    /// @brief Etat instantane du bouton gauche (pour le drag-paint).
+    ///        Lit SDL_GetMouseState au lieu d'un flag de frame.
+    bool mouse_left_held() const;
+
 private:
     bool quit_ = false;
     std::unordered_set<SDL_Scancode> pressed_this_frame_;

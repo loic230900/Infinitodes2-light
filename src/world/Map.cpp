@@ -1,5 +1,6 @@
 #include "world/Map.hpp"
 #include "render/Renderer.hpp"
+#include "Unreachable.hpp"
 #include <fstream>
 #include <stdexcept>
 #include <algorithm>
@@ -155,7 +156,9 @@ void Map::build_ground_path() {
             break;
         }
 
-        assert(found_next && "Chemin interrompu: pas de voisin marchable");
+        if (!found_next) {
+            throw std::runtime_error("Chemin interrompu: pas de voisin marchable");
+        }
     }
 
     paths_.push_back(std::move(path));
@@ -164,6 +167,72 @@ void Map::build_ground_path() {
 void Map::collect_tower_spots() {
     for (const auto& [r, c] : find_cases(CaseType::TowerSpot)) {
         tower_spots_.push_back(grid_to_pixel(r, c));
+    }
+}
+
+std::unique_ptr<Map> Map::empty(int width, int height) {
+    assert(width > 0 && height > 0 && "Dimensions de carte invalides");
+    auto map = std::unique_ptr<Map>(new Map());
+    map->width_  = width;
+    map->height_ = height;
+    map->grid_.assign(height, std::vector<CaseType>(width, CaseType::Empty));
+    return map;
+}
+
+void Map::set_case(int row, int col, CaseType type) {
+    assert(row >= 0 && row < height_ && "row hors limites");
+    assert(col >= 0 && col < width_ && "col hors limites");
+    grid_[row][col] = type;
+    try_rebuild();
+}
+
+bool Map::is_playable() const {
+    return !paths_.empty() && paths_[0].size() >= 2;
+}
+
+char Map::case_to_char(CaseType type) noexcept {
+    switch (type) {
+        case CaseType::Empty:     return '.';
+        case CaseType::Path:      return '#';
+        case CaseType::TowerSpot: return 'T';
+        case CaseType::Spawn:     return 'S';
+        case CaseType::Exit:      return 'E';
+    }
+    unreachable("case_to_char: CaseType inconnu");
+}
+
+void Map::save_to_file(const std::string& path) const {
+    std::ofstream out(path);
+    if (!out.is_open()) {
+        throw std::runtime_error("Impossible d'ecrire la carte: " + path);
+    }
+    for (int r = 0; r < height_; ++r) {
+        for (int c = 0; c < width_; ++c) {
+            out << case_to_char(grid_[r][c]);
+        }
+        out << '\n';
+    }
+}
+
+void Map::try_rebuild() {
+    paths_.clear();
+    tower_spots_.clear();
+
+    int spawn = 0;
+    int exit  = 0;
+    for (int r = 0; r < height_; ++r) {
+        for (int c = 0; c < width_; ++c) {
+            if (grid_[r][c] == CaseType::Spawn) ++spawn;
+            else if (grid_[r][c] == CaseType::Exit) ++exit;
+        }
+    }
+    collect_tower_spots();
+    if (spawn != 1 || exit != 1) return;
+
+    try {
+        build_paths();
+    } catch (const std::runtime_error&) {
+        paths_.clear();
     }
 }
 

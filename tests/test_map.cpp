@@ -164,6 +164,97 @@ TEST_CASE("Map : set_sprites accepte des shared_ptr nuls (fallback rectangle pre
     remove_test_map(path);
 }
 
+TEST_CASE("Map : empty produit une grille toute Empty et n'est pas jouable") {
+    auto map = Map::empty(5, 3);
+
+    REQUIRE(map != nullptr);
+    CHECK(map->width()  == 5);
+    CHECK(map->height() == 3);
+
+    for (int r = 0; r < map->height(); ++r) {
+        for (int c = 0; c < map->width(); ++c) {
+            CHECK(map->case_at(r, c) == CaseType::Empty);
+        }
+    }
+    CHECK_FALSE(map->is_playable());
+    CHECK(map->paths().empty());
+    CHECK(map->tower_spots().empty());
+}
+
+TEST_CASE("Map : set_case modifie une case et rafraichit tower_spots") {
+    auto map = Map::empty(4, 3);
+
+    map->set_case(1, 2, CaseType::TowerSpot);
+    CHECK(map->case_at(1, 2) == CaseType::TowerSpot);
+    CHECK(map->case_at(0, 0) == CaseType::Empty);
+    CHECK(map->tower_spots().size() == 1);
+
+    map->set_case(1, 2, CaseType::Empty);
+    CHECK(map->tower_spots().empty());
+}
+
+TEST_CASE("Map : is_playable detecte un trace spawn-exit valide puis coupe") {
+    auto map = Map::empty(5, 1);
+    map->set_case(0, 0, CaseType::Spawn);
+    map->set_case(0, 1, CaseType::Path);
+    map->set_case(0, 2, CaseType::Path);
+    map->set_case(0, 3, CaseType::Path);
+    map->set_case(0, 4, CaseType::Exit);
+
+    REQUIRE(map->is_playable());
+
+    map->set_case(0, 2, CaseType::Empty);
+    CHECK_FALSE(map->is_playable());
+}
+
+TEST_CASE("Map : save_to_file produit un fichier round-trip") {
+    auto map = Map::empty(5, 1);
+    map->set_case(0, 0, CaseType::Spawn);
+    map->set_case(0, 1, CaseType::Path);
+    map->set_case(0, 2, CaseType::Path);
+    map->set_case(0, 3, CaseType::Path);
+    map->set_case(0, 4, CaseType::Exit);
+    REQUIRE(map->is_playable());
+
+    const std::string path = "test_editor_roundtrip.txt";
+    map->save_to_file(path);
+
+    Map reloaded(path);
+    CHECK(reloaded.width()  == 5);
+    CHECK(reloaded.height() == 1);
+    CHECK(reloaded.case_at(0, 0) == CaseType::Spawn);
+    CHECK(reloaded.case_at(0, 2) == CaseType::Path);
+    CHECK(reloaded.case_at(0, 4) == CaseType::Exit);
+    CHECK(reloaded.is_playable());
+
+    remove_test_map(path);
+}
+
+TEST_CASE("Map : case_to_char round-trip ASCII pour toutes les cases") {
+    // grille 5x2 jouable (S###E ligne 0) avec en plus un TowerSpot et un Empty
+    // sur la ligne 1 -> couvre les 5 caracteres ASCII en un round-trip
+    auto map = Map::empty(5, 2);
+    map->set_case(0, 0, CaseType::Spawn);
+    map->set_case(0, 1, CaseType::Path);
+    map->set_case(0, 2, CaseType::Path);
+    map->set_case(0, 3, CaseType::Path);
+    map->set_case(0, 4, CaseType::Exit);
+    map->set_case(1, 2, CaseType::TowerSpot);
+    REQUIRE(map->is_playable());
+
+    const std::string path = "test_editor_chars.txt";
+    map->save_to_file(path);
+
+    Map reloaded(path);
+    CHECK(reloaded.case_at(0, 0) == CaseType::Spawn);
+    CHECK(reloaded.case_at(0, 2) == CaseType::Path);
+    CHECK(reloaded.case_at(0, 4) == CaseType::Exit);
+    CHECK(reloaded.case_at(1, 2) == CaseType::TowerSpot);
+    CHECK(reloaded.case_at(1, 0) == CaseType::Empty);
+
+    remove_test_map(path);
+}
+
 TEST_CASE("Map : paths[1] est la ligne droite spawn-exit pour les volants") {
     // Meme carte en L que les autres cas : terrestre fait 5 cases,
     // aerien doit etre reduit a {spawn, exit} (2 points) quelle que soit la forme.
