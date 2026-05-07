@@ -1,7 +1,7 @@
 #include "render/HUD.hpp"
 #include "render/Renderer.hpp"
 #include "world/Partie.hpp"
-#include "input/Map.hpp"
+#include "world/Map.hpp"
 #include "world/Modifier.hpp"
 #include "world/Tower.hpp"
 #include "world/Wave.hpp"

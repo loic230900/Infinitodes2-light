@@ -25,6 +25,7 @@ set(TEST_SOURCES
     ../src/world/Projectile.cpp
     ../src/world/Wave.cpp
     ../src/world/Modifier.cpp
+    ../src/world/Map.cpp
 
     ../src/render/Window.cpp
     ../src/render/Renderer.cpp
@@ -35,7 +36,6 @@ set(TEST_SOURCES
     ../src/render/HUD.cpp
 
     ../src/input/InputHandler.cpp
-    ../src/input/Map.cpp
 )
 
 add_executable(tests ${TEST_SOURCES})

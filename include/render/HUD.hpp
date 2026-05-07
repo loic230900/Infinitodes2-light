@@ -2,7 +2,7 @@
 #define HUD_HPP
 
 #include "render/Font.hpp"
-#include "loop/HudActions.hpp"
+#include "render/HudActions.hpp"
 #include "world/Modifier.hpp"
 #include "world/Tower.hpp"
 #include "world/Enemy.hpp"

@@ -1,5 +1,5 @@
 #include "loop/Game.hpp"
-#include "loop/HudActions.hpp"
+#include "render/HudActions.hpp"
 #include "loop/PlayingScene.hpp"
 #include "loop/EndScene.hpp"
 

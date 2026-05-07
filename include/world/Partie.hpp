@@ -1,7 +1,7 @@
 #ifndef PARTIE_HPP
 #define PARTIE_HPP
 
-#include "input/Map.hpp"
+#include "world/Map.hpp"
 #include "world/Enemy.hpp"
 #include "world/Tower.hpp"
 #include "world/Projectile.hpp"

@@ -1,4 +1,4 @@
-#include "input/Map.hpp"
+#include "world/Map.hpp"
 #include "render/Renderer.hpp"
 #include <fstream>
 #include <stdexcept>
