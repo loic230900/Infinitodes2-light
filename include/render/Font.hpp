@@ -10,10 +10,9 @@ struct SDLFontDeleter {
     void operator()(TTF_Font* f) const;
 };
 
-/// @brief Alias pour smart_ptr
 using SDLFontPtr = std::unique_ptr<TTF_Font, SDLFontDeleter>;
 
-/// @brief Wrapper autour de TTF_Font
+/// @brief Wrapper RAII autour de TTF_Font
 class Font {
 public:
     /// @brief Charge une police TTF a la taille demandee
@@ -22,14 +21,10 @@ public:
     /// @throws std::runtime_error si TTF_OpenFont echoue
     Font(const std::string& path, int point_size);
 
-    // ressource unique : non copiable
     Font(const Font&) = delete;
     Font& operator=(const Font&) = delete;
 
-    /// @brief acces au handle brut SDL_ttf pour le rendu
     TTF_Font* get() const;
-
-    /// @brief taille en points de la police chargee
     int point_size() const;
 
 private:

@@ -240,8 +240,6 @@ TEST_CASE("Enemy : Heli reste ralenti par le Freezing") {
     CHECK(heli.position().y == doctest::Approx(10.0f));
 }
 
-// ── Tests base_stats_of (bestiaire HUD) ──────────────────────────────────────
-
 TEST_CASE("Enemy : base_stats_of Regular") {
     const EnemyStats s = Enemy::base_stats_of(EnemyType::Regular);
     CHECK(s.hp     == doctest::Approx(100.0f));

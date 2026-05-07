@@ -8,8 +8,6 @@
 #include <SDL2/SDL.h>
 #include "render/Texture.hpp"
 
-// construction
-
 Map::Map(const std::string& filepath) {
     std::ifstream file(filepath);
     if (!file.is_open()){
@@ -43,8 +41,6 @@ Map::Map(const std::string& filepath) {
     collect_tower_spots();
 }
 
-// conversion caractere vers case
-
 CaseType Map::char_to_case(char c) {
     switch(c) {
         case '.': return CaseType::Empty;
@@ -63,8 +59,6 @@ bool Map::is_walkable(CaseType type) {
         || type == CaseType::Exit;
 }
 
-// accesseurs
-
 CaseType Map::case_at(int row, int col) const {
     assert(row >= 0 && row < height_ && "row hors limites");
     assert(col >= 0 && col < width_ && "col hors limites");
@@ -78,8 +72,6 @@ int Map::case_size() const { return CASE_SIZE; }
 const std::vector<std::vector<Vec2>>& Map::paths()       const { return paths_; }
 const std::vector<Vec2>& Map::tower_spots() const { return tower_spots_; }
 
-// conversions grille/pixel
-
 Vec2 Map::grid_to_pixel(int row, int col) const {
     return Vec2(
         static_cast<float>(col * CASE_SIZE + CASE_SIZE / 2),
@@ -92,8 +84,6 @@ std::pair<int, int> Map::pixel_to_grid(Vec2 pos) const {
     int row = static_cast<int>(pos.y) / CASE_SIZE;
     return {row, col};
 }
-
-// recherche de cases par type
 
 std::vector<std::pair<int,int>> Map::find_cases(CaseType type) const {
     std::vector<std::pair<int,int>> results;
@@ -112,8 +102,6 @@ std::pair<int,int> Map::find_unique_case(CaseType type) const {
     assert(positions.size() == 1 && "Exactement une case de ce type attendue");
     return positions.front();
 }
-
-// construction des chemins
 
 void Map::build_paths() {
     // Chemin terrestre tracé sur la grille (S -> # -> E).
@@ -175,8 +163,6 @@ void Map::build_ground_path() {
     paths_.push_back(std::move(path));
 }
 
-// collecte des emplacements de tours
-
 void Map::collect_tower_spots() {
     for (const auto& [r, c] : find_cases(CaseType::TowerSpot)) {
         tower_spots_.push_back(grid_to_pixel(r, c));
@@ -190,7 +176,6 @@ void Map::set_sprites(std::shared_ptr<Texture> grass, std::shared_ptr<Texture> p
     spot_sprite_  = std::move(spot);
 }
 
-//rendu
 void Map::render(Renderer& renderer) const {
     for (int r = 0; r < height_; ++r) {
         for (int c = 0; c < width_; ++c) {
@@ -225,7 +210,7 @@ void Map::render(Renderer& renderer) const {
                 SDL_RenderFillRect(renderer.get(), &rect);
             }
 
-            // 2.overlays : socle sur TowerSpot, marqueur bleu sur Spawn, rouge sur Exit
+            // 2.overlays: socle sur TowerSpot, marqueur bleu sur Spawn, rouge sur Exit
             if (type == CaseType::TowerSpot && spot_sprite_) {
                 SDL_RenderCopy(renderer.get(), spot_sprite_->get(), nullptr, &rect);
             } else if (type == CaseType::Spawn && base) {

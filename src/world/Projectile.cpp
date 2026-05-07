@@ -6,8 +6,6 @@
 #include <algorithm>
 #include <cmath>
 
-// constructeur de base
-
 Projectile::Projectile(Vec2 position, Enemy* target, float speed, float damage,
                        Tower* origin)
     : position_(position)
@@ -16,8 +14,6 @@ Projectile::Projectile(Vec2 position, Enemy* target, float speed, float damage,
     , speed_(speed)
     , damage_(damage)
 {}
-
-// mise a jour: re-validation de la cible, homing, collision
 
 void Projectile::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies) {
     if (!alive_) return;
@@ -54,8 +50,6 @@ void Projectile::update(float delta, const std::vector<std::unique_ptr<Enemy>>& 
     }
 }
 
-// effet par defaut: degats + credit XP si kill
-
 void Projectile::apply_impact(Enemy& target,
                               const std::vector<std::unique_ptr<Enemy>>& /*enemies*/) {
     const bool was_alive = target.is_alive();
@@ -65,11 +59,9 @@ void Projectile::apply_impact(Enemy& target,
     }
 }
 
-// accesseurs
 bool Projectile::is_alive()  const { return alive_;    }
 Vec2 Projectile::position()  const { return position_; }
 
-// rendu: petit carre jaune
 void Projectile::render(Renderer& renderer) const {
     if (!alive_) return;
     const int size = 6;
@@ -81,8 +73,6 @@ void Projectile::render(Renderer& renderer) const {
     SDL_SetRenderDrawColor(renderer.get(), 240, 240, 100, 255);
     SDL_RenderFillRect(renderer.get(), &rect);
 }
-
-// SlowProjectile
 
 SlowProjectile::SlowProjectile(Vec2 position, Enemy* target, float speed, float damage,
                                float slow_factor, float slow_duration,
@@ -97,8 +87,6 @@ void SlowProjectile::apply_impact(Enemy& target,
     Projectile::apply_impact(target, enemies);   // degats + credit XP centralises
     target.apply_slow(slow_factor_, slow_duration_);
 }
-
-// AoeProjectile
 
 AoeProjectile::AoeProjectile(Vec2 position, Enemy* target, float speed, float damage,
                              float aoe_radius, Tower* origin)
@@ -128,8 +116,6 @@ void AoeProjectile::apply_impact(Enemy& target,
         }
     }
 }
-
-// PenetrationProjectile
 
 PenetrationProjectile::PenetrationProjectile(Vec2 position, Enemy* target,
                                              float speed, float damage,

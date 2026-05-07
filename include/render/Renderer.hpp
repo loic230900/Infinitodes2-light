@@ -13,7 +13,7 @@ struct SDLRendererDeleter {
 
 using SDLRendererPtr = std::unique_ptr<SDL_Renderer, SDLRendererDeleter>;
 
-/// @brief wrapper autour de SDL_Renderer
+/// @brief Wrapper RAII autour de SDL_Renderer
 class Renderer {
 public:
     /// @brief Cree un renderer accelere attache a une fenetre
@@ -21,21 +21,15 @@ public:
     /// @throws std::runtime_error si SDL_CreateRenderer echoue
     explicit Renderer(const Window& window);
 
-    // ressoruce unique: non copiable
     Renderer(const Renderer&) = delete;
     Renderer& operator=(const Renderer&) = delete;
 
-    /// @brief efface l'ecran
     void clear();
-
-    /// @brief Affiche le frame rendu
     void present();
-
-    /// @brief acces au handle brut SDL pour dessiner
     SDL_Renderer* get() const;
 
 private:
     SDLRendererPtr renderer_;
 };
 
-#endif 
+#endif

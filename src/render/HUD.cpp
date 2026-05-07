@@ -19,7 +19,6 @@
 
 namespace {
 
-// palettes
 constexpr SDL_Color COLOR_TEXT        = {235, 235, 235, 255};
 constexpr SDL_Color COLOR_DIM         = {170, 170, 170, 255};
 constexpr SDL_Color COLOR_WARN        = {230, 180,  60, 255};
@@ -115,8 +114,6 @@ std::string fmt_rate(float v) {
 
 } // namespace
 
-//HUD button
-
 HUD::Button::Button(SDL_Rect rect, std::string label, std::function<void()> callback)
     :rect_(rect)
     , label_(std::move(label))
@@ -167,8 +164,6 @@ void HUD::Button::render(Renderer& renderer, Font& font, bool hovered, bool enab
     const SDL_Color text_color = enabled ? COLOR_TEXT : COLOR_DIM;
     render_text(renderer, font.get(), label_, text_left, ty, text_color);
 }
-
-//HUD principal
 
 HUD::HUD(const std::string& font_path)
     : font_       (font_path, FONT_SIZE)

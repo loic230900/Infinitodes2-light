@@ -265,8 +265,6 @@ TEST_CASE("Tower : base_stats_of coherent avec une instance fraiche") {
     CHECK(via_static.projectile_speed == doctest::Approx(via_instance.projectile_speed));
 }
 
-// ── Tests XP / paliers ──────────────────────────────────────────────────────
-
 TEST_CASE("Tower : XP initial nul, tier 0, xp_to_next_tier connu") {
     Basic b({0.0f, 0.0f});
     CHECK(b.xp() == 0);

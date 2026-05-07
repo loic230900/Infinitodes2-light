@@ -42,10 +42,8 @@ public:
     Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying, int reward,
         const std::vector<Vec2>& path);
 
-    /// @brief Destructueur virtuel pour polymorphisme
     virtual ~Enemy() = default;
 
-    /// @brief non copiable
     Enemy(const Enemy&) = delete;
     Enemy& operator=(const Enemy&) = delete;
 
@@ -57,8 +55,6 @@ public:
 
     /// @brief Dessine l'ennemi et sa barre de vie
     virtual void render(Renderer& renderer) const;
-
-    // accesseurs
 
     bool is_alive() const;
     bool has_reached_exit() const;

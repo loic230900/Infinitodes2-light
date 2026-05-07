@@ -1,7 +1,9 @@
 #include "world/Wave.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cctype>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -139,8 +141,6 @@ void WaveManager::load_defaults(float scale) {
     });
 }
 
-// construction de la queue melangee
-
 void WaveManager::build_spawn_queue() {
     spawn_queue_.clear();
 
@@ -162,8 +162,6 @@ void WaveManager::build_spawn_queue() {
     spawn_index_ = 0;
 }
 
-// demarrage d'une vague
-
 void WaveManager::start_wave() {
     ++current_wave_;
     spawn_timer_ = 0.0f;
@@ -177,8 +175,6 @@ void WaveManager::start_wave() {
     std::cout << "Vague " << (current_wave_ + 1)
               << "/" << waves_.size() << " lancee" << std::endl;
 }
-
-// Game signale que la carte est vide
 
 void WaveManager::notify_map_clear() {
     if (!waiting_for_clear_) return;
@@ -197,8 +193,6 @@ void WaveManager::notify_map_clear() {
               << "s - ENTREE pour lancer" << std::endl;
 }
 
-// le joueur appuie sur Entree
-
 void WaveManager::call_next_wave() {
     if (first_wave_) {
         start_wave();
@@ -207,8 +201,6 @@ void WaveManager::call_next_wave() {
     if (!countdown_) return;
     start_wave();
 }
-
-// routage: choisit le path selon le type d'ennemi
 
 const std::vector<Vec2>& WaveManager::route_for(EnemyType type,
                                                  const std::vector<std::vector<Vec2>>& paths) {
@@ -219,8 +211,6 @@ const std::vector<Vec2>& WaveManager::route_for(EnemyType type,
     if (flying && paths.size() >= 2) return paths[1];
     return paths[0];
 }
-
-// mise a jour
 
 void WaveManager::update(float delta,
                          std::vector<std::unique_ptr<Enemy>>& enemies,
@@ -264,10 +254,9 @@ std::unique_ptr<Enemy> WaveManager::create_enemy(EnemyType type,
         case EnemyType::Heli:    return std::make_unique<Heli>(path);
         case EnemyType::Jet:     return std::make_unique<Jet>(path);
     }
-    return std::make_unique<Regular>(path);
+    assert(false && "EnemyType inattendu");
+    std::abort();
 }
-
-// accesseurs
 
 bool WaveManager::spawning() const { return spawning_; }
 bool WaveManager::counting_down() const { return countdown_; }

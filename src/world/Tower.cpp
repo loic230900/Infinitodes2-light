@@ -10,12 +10,11 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <cstdlib>
 
 namespace {
     constexpr float PI = 3.14159265358979323846f;
 }
-
-// constructeur de base
 
 Tower::Tower(TowerType type, Vec2 position, float range, float damage, float attack_speed,
              float rotation_speed, float projectile_speed, int cost)
@@ -28,8 +27,6 @@ Tower::Tower(TowerType type, Vec2 position, float range, float damage, float att
     , projectile_speed_(projectile_speed)
     , cost_(cost)
 {}
-
-// mise a jour: cible, rotation, cooldown
 
 void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies,
                    std::vector<std::unique_ptr<Projectile>>& projectiles) {
@@ -77,8 +74,6 @@ void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemi
 bool Tower::can_target(const Enemy& enemy) const {
     return !enemy.is_flying();
 }
-
-// rendu : sprite ou fallback rectangle colore
 
 void Tower::render(Renderer& renderer) const {
     const int size = 40;
@@ -139,15 +134,11 @@ void Tower::render(Renderer& renderer) const {
     }
 }
 
-// accesseurs
-
 Vec2      Tower::position() const { return position_; }
 TowerType Tower::type()     const { return type_;     }
 float     Tower::range()    const { return range_;    }
 float     Tower::damage()   const { return damage_;   }
 int       Tower::cost()     const { return cost_;     }
-
-// fabrique
 
 std::unique_ptr<Tower> Tower::create(TowerType type, Vec2 position) {
     switch (type) {
@@ -157,7 +148,8 @@ std::unique_ptr<Tower> Tower::create(TowerType type, Vec2 position) {
         case TowerType::Freezing: return std::make_unique<Freezing>(position);
         case TowerType::Antiair:  return std::make_unique<Antiair>(position);
     }
-    return std::make_unique<Basic>(position);
+    assert(false && "TowerType inattendu");
+    std::abort();
 }
 
 int Tower::cost_of(TowerType type) {
@@ -168,17 +160,14 @@ int Tower::cost_of(TowerType type) {
         case TowerType::Freezing: return 80;
         case TowerType::Antiair:  return 90;
     }
-    return 0;
+    assert(false && "TowerType inattendu");
+    std::abort();
 }
-
-// emission du projectile par defaut
 
 std::unique_ptr<Projectile> Tower::emit_projectile(Enemy* target) {
     const float eff_damage = damage_ * mod_damage_mult_;
     return std::make_unique<Projectile>(position_, target, projectile_speed_, eff_damage, this);
 }
-
-// upgrade par argent
 
 bool Tower::can_upgrade() const { return upgrade_level_ < MAX_UPGRADE_LEVEL; }
 int  Tower::upgrade_level() const { return upgrade_level_; }
@@ -199,8 +188,6 @@ void Tower::upgrade() {
 void Tower::set_sprite(std::shared_ptr<Texture> sprite) { sprite_ = std::move(sprite); }
 void Tower::set_font(std::shared_ptr<Font> font)         { font_   = std::move(font);   }
 
-// stats snapshot et preview
-
 TowerStats Tower::stats() const {
     return {damage_, range_, attack_speed_, projectile_speed_};
 }
@@ -218,8 +205,6 @@ TowerStats Tower::next_level_stats() const {
 TowerStats Tower::base_stats_of(TowerType type) {
     return create(type, {0.0f, 0.0f})->stats();
 }
-
-// XP et paliers
 
 int Tower::xp() const { return xp_; }
 
@@ -253,8 +238,6 @@ void Tower::apply_tier_bonus(int /*tier*/) {
     range_  *= 1.05f;
 }
 
-// constructeurs des types derives
-
 Basic::Basic(Vec2 position)
     : Tower(TowerType::Basic, position, 150.0f, 15.0f, 1.0f, 4.0f, 300.0f, 50) {}
 
@@ -277,8 +260,6 @@ bool Freezing::can_target(const Enemy&) const {
 bool Antiair::can_target(const Enemy& enemy) const {
     return enemy.is_flying();
 }
-
-// emit_projectile des derives : type concret selon le tier courant
 
 std::unique_ptr<Projectile> Sniper::emit_projectile(Enemy* target) {
     const float eff_damage = damage_ * mod_damage_mult_;
@@ -307,8 +288,6 @@ std::unique_ptr<Projectile> Freezing::emit_projectile(Enemy* target) {
         slow_factor_, slow_duration_, this);
 }
 
-// apply_tier_bonus des derives
-
 void Basic::apply_tier_bonus(int tier) {
     Tower::apply_tier_bonus(tier);
     // pas de specialisation : Basic mise sur les boosts generiques
@@ -329,8 +308,6 @@ void Freezing::apply_tier_bonus(int tier) {
     Tower::apply_tier_bonus(tier);
     slow_factor_ *= 0.85f;   // 0.50 -> 0.42 -> 0.36 -> 0.31
 }
-
-// modificateurs
 
 void Tower::refresh_modifiers(const std::vector<std::unique_ptr<Modifier>>& modifiers) {
     mod_damage_mult_       = 1.0f;
@@ -366,8 +343,6 @@ void Antiair::apply_tier_bonus(int tier) {
     Tower::apply_tier_bonus(tier);
     ++max_targets_;   // tier 1 -> 2 cibles, tier 2 -> 3, tier 3 -> 4
 }
-
-// Antiair::update : multi-cible selon max_targets_
 
 void Antiair::update(float delta,
                      const std::vector<std::unique_ptr<Enemy>>& enemies,

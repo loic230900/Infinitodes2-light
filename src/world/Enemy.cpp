@@ -3,6 +3,8 @@
 #include <SDL2/SDL.h>
 #include "render/Texture.hpp"
 #include <algorithm>
+#include <cassert>
+#include <cstdlib>
 
 namespace {
     constexpr float PI = 3.14159265358979323846f;
@@ -11,8 +13,6 @@ namespace {
     constexpr float HELI_AURA_RADIUS      = 150.0f;
     constexpr float HELI_AURA_HEAL        = 30.0f;
 }
-
-// constructeur primaire
 
 Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying,
              int reward, const std::vector<Vec2>& path)
@@ -47,8 +47,6 @@ Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying
         }
     }
 }
-
-// deplacement
 
 void Enemy::update(float delta) {
     if(reached_exit_ || !is_alive()) return;
@@ -90,7 +88,6 @@ void Enemy::update(float delta) {
     }
 }
 
-//accesseurs
 bool Enemy::is_alive() const { return hp_ > 0.0f; }
 bool Enemy::has_reached_exit() const { return reached_exit_; }
 Vec2 Enemy::position() const { return position_; }
@@ -102,11 +99,8 @@ bool Enemy::is_flying() const { return flying_; }
 int Enemy::reward() const { return reward_; }
 float Enemy::facing_angle() const { return facing_angle_; }
 
-// accesseurs protected pour les derives (split, forwards vers un spawn)
 const std::vector<Vec2>& Enemy::path() const { return path_; }
 int Enemy::current_waypoint() const          { return current_waypoint_; }
-
-// interaction combat
 
 void Enemy::take_damage(float amount) {
     float effective_damage = amount * (1.0f - armor_);
@@ -127,12 +121,9 @@ void Enemy::apply_slow(float factor, float duration) {
     slow_timer_ = duration;
 }
 
-// Default on_death : rien.
 void Enemy::on_death(std::vector<std::unique_ptr<Enemy>>& /*enemies*/,
                      std::vector<std::unique_ptr<Enemy>>& /*spawn_out*/) {
 }
-
-// rendu
 
 void Enemy::render(Renderer& renderer) const {
     if (!is_alive() || reached_exit_) return;
@@ -177,8 +168,6 @@ void Enemy::render(Renderer& renderer) const {
         SDL_RenderFillRect(renderer.get(), &fg);
     }
 }
-
-// Constructeurs des types derives
 
 Regular::Regular(const std::vector<Vec2>& path)
     : Enemy(EnemyType::Regular, 100.0f, 80.0f, 0.0f, false, 10, path) {}
@@ -256,5 +245,6 @@ EnemyStats Enemy::base_stats_of(EnemyType type) {
         case EnemyType::Heli:    return { 80.0f, 100.0f, 15, true};
         case EnemyType::Jet:     return { 50.0f, 200.0f, 18, true};
     }
-    return {};
+    assert(false && "EnemyType inattendu");
+    std::abort();
 }

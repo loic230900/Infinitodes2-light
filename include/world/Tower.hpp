@@ -49,10 +49,8 @@ public:
           float range, float damage, float attack_speed,
           float rotation_speed, float projectile_speed, int cost);
 
-    /// @brief Destructeur virtuel pour polymorphisme
     virtual ~Tower() = default;
 
-    /// @brief Non copiable : etat mutable et ressource unique
     Tower(const Tower&) = delete;
     Tower& operator=(const Tower&) = delete;
 
@@ -76,8 +74,6 @@ public:
     ///        apply_impact puisse crediter l'XP via grant_xp (non-const).
     /// @param target Ennemi cible observe
     virtual std::unique_ptr<Projectile> emit_projectile(Enemy* target);
-
-    // accesseurs
 
     Vec2 position() const;
     TowerType type() const;
@@ -161,7 +157,7 @@ protected:
     float attack_cooldown_ = 0.0f;
     float current_angle_   = 0.0f;
 
-    // multiplicateurs appliques par les modificateurs adjacents ; remis a 1.0 a chaque refresh
+    // multiplicateurs appliques par les modificateurs adjacents; remis a 1.0 a chaque refresh
     float mod_damage_mult_       = 1.0f;
     float mod_range_mult_        = 1.0f;
     float mod_attack_speed_mult_ = 1.0f;

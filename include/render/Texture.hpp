@@ -12,10 +12,9 @@ struct SDLTextureDeleter {
     void operator()(SDL_Texture* t) const;
 };
 
-/// @brief Alias pour smart_ptr
 using SDLTexturePtr = std::unique_ptr<SDL_Texture, SDLTextureDeleter>;
 
-/// @brief Wrapper autour de SDL_Texture charge depuis un fichier image
+/// @brief Wrapper RAII autour de SDL_Texture charge depuis un fichier image
 class Texture {
 public:
     /// @brief Charge une image depuis le disque via SDL_image
@@ -24,13 +23,10 @@ public:
     /// @throws std::runtime_error si IMG_LoadTexture echoue
     Texture(Renderer& renderer, const std::string& path);
 
-    // ressource unique: non copiable
     Texture(const Texture&) = delete;
     Texture& operator=(const Texture&) = delete;
 
-    /// @brief acces au handle brut SDL pour le rendu
     SDL_Texture* get() const;
-
     int width()  const;
     int height() const;
 

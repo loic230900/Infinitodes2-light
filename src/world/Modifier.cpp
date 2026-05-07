@@ -3,7 +3,9 @@
 #include "world/Tower.hpp"
 #include <SDL2/SDL.h>
 #include <array>
+#include <cassert>
 #include <cmath>
+#include <cstdlib>
 
 namespace {
 
@@ -13,7 +15,8 @@ SDL_Color color_base_of(ModifierType type) {
         case ModifierType::Range:       return {120,  60, 200, 200};
         case ModifierType::AttackSpeed: return { 60, 180,  80, 200};
     }
-    return {255, 255, 255, 200};
+    assert(false && "ModifierType inattendu");
+    std::abort();
 }
 
 } // namespace
@@ -50,7 +53,8 @@ std::unique_ptr<Modifier> Modifier::create(ModifierType type, Vec2 position) {
         case ModifierType::Range:       return std::make_unique<RangeBoost>(position);
         case ModifierType::AttackSpeed: return std::make_unique<AttackSpeedBoost>(position);
     }
-    return std::make_unique<DamageBoost>(position);
+    assert(false && "ModifierType inattendu");
+    std::abort();
 }
 
 int Modifier::cost_of(ModifierType type) {
@@ -59,16 +63,13 @@ int Modifier::cost_of(ModifierType type) {
         case ModifierType::Range:       return 50;
         case ModifierType::AttackSpeed: return 70;
     }
-    return 0;
+    assert(false && "ModifierType inattendu");
+    std::abort();
 }
-
-// constructeurs derives
 
 DamageBoost::DamageBoost(Vec2 position)      : Modifier(position, ModifierType::Damage)      {}
 RangeBoost::RangeBoost(Vec2 position)        : Modifier(position, ModifierType::Range)        {}
 AttackSpeedBoost::AttackSpeedBoost(Vec2 pos) : Modifier(pos,      ModifierType::AttackSpeed)  {}
-
-// apply : chaque type touche exactement un multiplicateur
 
 void DamageBoost::apply(float& damage_mult, float& /*range_mult*/,
                         float& /*attack_speed_mult*/) const {

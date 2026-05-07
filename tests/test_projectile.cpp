@@ -102,8 +102,6 @@ TEST_CASE("SlowProjectile : applique degats et ralentissement") {
     CHECK(e->position().x == doctest::Approx(40.0f));
 }
 
-// ── Tests XP via projectile ──────────────────────────────────────────────────
-
 TEST_CASE("Projectile : credite XP a l'origine quand le hit tue l'ennemi") {
     auto path = make_test_path();
     std::vector<std::unique_ptr<Enemy>> enemies;
@@ -161,8 +159,6 @@ TEST_CASE("SlowProjectile : credite XP a l'origine en cas de kill") {
     CHECK(origin.xp() == 1);
 }
 
-// ── Tests AoeProjectile ──────────────────────────────────────────────────────
-
 TEST_CASE("AoeProjectile : touche les ennemis dans le rayon") {
     auto path = make_test_path();
     std::vector<std::unique_ptr<Enemy>> enemies;
@@ -216,8 +212,6 @@ TEST_CASE("AoeProjectile : credite XP pour chaque kill splash") {
     CHECK_FALSE(enemies[1]->is_alive());
     CHECK(origin.xp() == 2);   // 1 kill primaire + 1 kill splash
 }
-
-// ── Tests PenetrationProjectile ──────────────────────────────────────────────
 
 TEST_CASE("PenetrationProjectile : touche la cible primaire") {
     auto path = make_test_path();

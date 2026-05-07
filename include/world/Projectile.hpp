@@ -23,10 +23,8 @@ public:
     Projectile(Vec2 position, Enemy* target, float speed, float damage,
                Tower* origin = nullptr);
 
-    /// @brief Destructeur virtuel pour polymorphisme
     virtual ~Projectile() = default;
 
-    /// @brief Non copiable
     Projectile(const Projectile&) = delete;
     Projectile& operator=(const Projectile&) = delete;
 

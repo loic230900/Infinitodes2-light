@@ -26,7 +26,6 @@ public:
     ///                         retombe sur load_defaults().
     explicit WaveManager(int tower_spot_count, const std::string& waves_path = {});
 
-    /// @brief Non copiable
     WaveManager(const WaveManager&) = delete;
     WaveManager& operator=(const WaveManager&) = delete;
 
