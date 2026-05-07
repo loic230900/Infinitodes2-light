@@ -14,6 +14,7 @@ Game::Game(std::vector<std::string> level_paths)
     , input_()
     , hud_(FONT_PATH)
     , textures_()
+    , sprites_()
     , partie_(std::move(level_paths), STARTING_MONEY, STARTING_LIVES)
 {
     tower_label_font_ = std::make_shared<Font>(FONT_PATH, TOWER_LABEL_FONT_SIZE);
@@ -89,36 +90,19 @@ void Game::run() {
 }
 
 void Game::load_sprites() {
-    tower_sprites_[TowerType::Basic]    = textures_.load(renderer_, "assets/sprites/tower_basic.png");
-    tower_sprites_[TowerType::Sniper]   = textures_.load(renderer_, "assets/sprites/tower_sniper.png");
-    tower_sprites_[TowerType::Cannon]   = textures_.load(renderer_, "assets/sprites/tower_cannon.png");
-    tower_sprites_[TowerType::Freezing] = textures_.load(renderer_, "assets/sprites/tower_freezing.png");
-    tower_sprites_[TowerType::Antiair]  = textures_.load(renderer_, "assets/sprites/tower_antiair.png");
-
-    enemy_sprites_[EnemyType::Regular] = textures_.load(renderer_, "assets/sprites/enemy_regular.png");
-    enemy_sprites_[EnemyType::Fast]    = textures_.load(renderer_, "assets/sprites/enemy_fast.png");
-    enemy_sprites_[EnemyType::Strong]  = textures_.load(renderer_, "assets/sprites/enemy_strong.png");
-    enemy_sprites_[EnemyType::Armored] = textures_.load(renderer_, "assets/sprites/enemy_armored.png");
-    enemy_sprites_[EnemyType::Heli]    = textures_.load(renderer_, "assets/sprites/enemy_heli.png");
-    enemy_sprites_[EnemyType::Jet]     = textures_.load(renderer_, "assets/sprites/enemy_jet.png");
-
-    grass_tile_ = textures_.load(renderer_, "assets/sprites/tile_grass.png");
-    path_tile_  = textures_.load(renderer_, "assets/sprites/tile_path.png");
-    spot_tile_  = textures_.load(renderer_, "assets/sprites/tile_spot.png");
+    sprites_.load_all(renderer_, textures_);
 }
 
 void Game::on_level_loaded(Map& map) {
-    map.set_sprites(grass_tile_, path_tile_, spot_tile_);
+    map.set_sprites(sprites_.grass_tile(), sprites_.path_tile(), sprites_.spot_tile());
 }
 
 void Game::on_enemy_added(Enemy& enemy) {
-    auto it = enemy_sprites_.find(enemy.type());
-    if (it != enemy_sprites_.end()) enemy.set_sprite(it->second);
+    enemy.set_sprite(sprites_.enemy(enemy.type()));
 }
 
 void Game::on_tower_added(Tower& tower) {
-    auto it = tower_sprites_.find(tower.type());
-    if (it != tower_sprites_.end()) tower.set_sprite(it->second);
+    tower.set_sprite(sprites_.tower(tower.type()));
     tower.set_font(tower_label_font_);
 }
 
@@ -137,11 +121,9 @@ void Game::on_state_changed(Partie::State state) {
 }
 
 const Texture* Game::tower_sprite(TowerType type) const {
-    auto it = tower_sprites_.find(type);
-    return (it == tower_sprites_.end()) ? nullptr : it->second.get();
+    return sprites_.tower(type).get();
 }
 
 const Texture* Game::enemy_sprite(EnemyType type) const {
-    auto it = enemy_sprites_.find(type);
-    return (it == enemy_sprites_.end()) ? nullptr : it->second.get();
+    return sprites_.enemy(type).get();
 }

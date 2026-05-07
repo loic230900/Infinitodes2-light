@@ -30,6 +30,7 @@ set(TEST_SOURCES
     ../src/render/Renderer.cpp
     ../src/render/Texture.cpp
     ../src/render/TextureManager.cpp
+    ../src/render/SpriteRegistry.cpp
     ../src/render/Font.cpp
     ../src/render/HUD.cpp
 
