@@ -13,25 +13,22 @@ struct SDLTextureDeleter {
 
 using SDLTexturePtr = std::unique_ptr<SDL_Texture, SDLTextureDeleter>;
 
-/// @brief Wrapper RAII autour de SDL_Texture charge depuis un fichier image
+/// @brief Wrapper RAII autour de SDL_Texture charge depuis un fichier image.
 class Texture {
 public:
-    /// @brief Charge une image depuis le disque via SDL_image
-    /// @param renderer Renderer attache (necessaire pour creer la texture)
-    /// @param path Chemin vers le fichier image
-    /// @throws std::runtime_error si IMG_LoadTexture echoue
+    /// @throws std::runtime_error si IMG_LoadTexture echoue.
     Texture(Renderer& renderer, const std::string& path);
 
     Texture(const Texture&) = delete;
     Texture& operator=(const Texture&) = delete;
 
     SDL_Texture* get() const;
-    int width()  const;
+    int width() const;
     int height() const;
 
 private:
     SDLTexturePtr texture_;
-    int width_  = 0;
+    int width_ = 0;
     int height_ = 0;
 };
 

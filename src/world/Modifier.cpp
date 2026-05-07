@@ -1,18 +1,17 @@
 #include "world/Modifier.hpp"
 #include "render/Renderer.hpp"
+#include "render/draw_helpers.hpp"
 #include "world/Tower.hpp"
 #include "Unreachable.hpp"
 #include <SDL2/SDL.h>
-#include <array>
-#include <cmath>
 
 namespace {
 
 SDL_Color color_base_of(ModifierType type) {
     switch (type) {
-        case ModifierType::Damage:      return {220, 100,  40, 200};
-        case ModifierType::Range:       return {120,  60, 200, 200};
-        case ModifierType::AttackSpeed: return { 60, 180,  80, 200};
+        case ModifierType::Damage: return {220, 100, 40, 200};
+        case ModifierType::Range: return {120, 60, 200, 200};
+        case ModifierType::AttackSpeed: return {60, 180, 80, 200};
     }
     unreachable("ModifierType inattendu");
 }
@@ -45,8 +44,8 @@ void Modifier::render(Renderer& renderer) const {
 
 std::unique_ptr<Modifier> Modifier::create(ModifierType type, Vec2 position) {
     switch (type) {
-        case ModifierType::Damage:      return std::make_unique<DamageBoost>(position);
-        case ModifierType::Range:       return std::make_unique<RangeBoost>(position);
+        case ModifierType::Damage: return std::make_unique<DamageBoost>(position);
+        case ModifierType::Range: return std::make_unique<RangeBoost>(position);
         case ModifierType::AttackSpeed: return std::make_unique<AttackSpeedBoost>(position);
     }
     unreachable("ModifierType inattendu");
@@ -54,8 +53,8 @@ std::unique_ptr<Modifier> Modifier::create(ModifierType type, Vec2 position) {
 
 int Modifier::cost_of(ModifierType type) {
     switch (type) {
-        case ModifierType::Damage:      return 60;
-        case ModifierType::Range:       return 50;
+        case ModifierType::Damage: return 60;
+        case ModifierType::Range: return 50;
         case ModifierType::AttackSpeed: return 70;
     }
     unreachable("ModifierType inattendu");
@@ -81,20 +80,9 @@ void AttackSpeedBoost::apply(float& /*damage_mult*/, float& /*range_mult*/,
 }
 
 void Modifier::draw_radius_circle(Renderer& renderer, Vec2 center, ModifierType type) {
-    constexpr int   SEGMENTS = 48;
-    constexpr float TAU      = 2.0f * 3.14159265359f;
-    const SDL_Color c = color_base_of(type);
-
-    SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(renderer.get(), c.r, c.g, c.b, 180);
-
-    std::array<SDL_Point, SEGMENTS + 1> pts;
-    for (std::size_t i = 0; i < pts.size(); ++i) {
-        const float a = (TAU * static_cast<float>(i)) / SEGMENTS;
-        pts[i].x = static_cast<int>(center.x + RADIUS * std::cos(a));
-        pts[i].y = static_cast<int>(center.y + RADIUS * std::sin(a));
-    }
-    SDL_RenderDrawLines(renderer.get(), pts.data(), static_cast<int>(pts.size()));
+    SDL_Color c = color_base_of(type);
+    c.a = 180;
+    draw::circle(renderer, center, RADIUS, c);
 }
 
 void Modifier::draw_ghost(Renderer& renderer, Vec2 center, ModifierType type) {

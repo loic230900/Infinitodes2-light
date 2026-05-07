@@ -97,14 +97,14 @@ HudSidePanel::HudSidePanel(const Font& font, const Font& small_font)
 void HudSidePanel::bind(const Partie& partie, HudActions actions,
                         int win_w, int win_h,
                         TowerSpriteFn tower_sprite, EnemySpriteFn enemy_sprite) {
-    partie_       = &partie;
-    actions_      = std::move(actions);
+    partie_ = &partie;
+    actions_ = std::move(actions);
     tower_sprite_ = std::move(tower_sprite);
     enemy_sprite_ = std::move(enemy_sprite);
 
     const int panel_x = win_w - HUD::SIDEBAR_W;
-    const int btn_x   = panel_x + HUD::PADDING;
-    const int btn_w   = HUD::SIDEBAR_W - 2 * HUD::PADDING;
+    const int btn_x = panel_x + HUD::PADDING;
+    const int btn_w = HUD::SIDEBAR_W - 2 * HUD::PADDING;
 
     const int place_y_base = HUD::TOPBAR_H + HUD::PADDING + 3 * HUD::LINE_HEIGHT;
     for (std::size_t i = 0; i < PLACE_ORDER.size(); ++i) {
@@ -130,10 +130,10 @@ void HudSidePanel::bind(const Partie& partie, HudActions actions,
         [this] { if (actions_.upgrade_tower) actions_.upgrade_tower(); });
 
     // boutons modificateurs : ancres juste au-dessus du bestiaire
-    const int panel_y      = HUD::TOPBAR_H;
-    const int panel_h      = win_h - HUD::TOPBAR_H - HUD::BOTTOMBAR_H;
-    const int bestiary_y0  = panel_y + panel_h - HUD::BESTIARY_BLOCK_H - HUD::PADDING;
-    const int mods_y_base  = bestiary_y0 - HUD::MODIFIER_BLOCK_H - HUD::PADDING;
+    const int panel_y = HUD::TOPBAR_H;
+    const int panel_h = win_h - HUD::TOPBAR_H - HUD::BOTTOMBAR_H;
+    const int bestiary_y0 = panel_y + panel_h - HUD::BESTIARY_BLOCK_H - HUD::PADDING;
+    const int mods_y_base = bestiary_y0 - HUD::MODIFIER_BLOCK_H - HUD::PADDING;
     for (std::size_t i = 0; i < MODIFIER_ORDER.size(); ++i) {
         const ModifierType type = MODIFIER_ORDER[i];
         SDL_Rect rect{
@@ -238,8 +238,8 @@ void HudSidePanel::render(Renderer& renderer, Vec2 mouse,
         y += HUD::LINE_HEIGHT;
 
         const TowerStats cur = tower->effective_stats();
-        const bool       upg = tower->can_upgrade();
-        const TowerStats nx  = upg ? tower->next_level_effective_stats() : cur;
+        const bool upg = tower->can_upgrade();
+        const TowerStats nx = upg ? tower->next_level_effective_stats() : cur;
 
         // colonne preview : "-> N" aligne a droite du panneau,
         // COLOR_WARN pour attirer l'oeil sur le gain apporte
@@ -272,8 +272,8 @@ void HudSidePanel::render(Renderer& renderer, Vec2 mouse,
         // boosts actifs : affiche les multiplicateurs modificateurs > 1
         {
             const TowerStats base = tower->stats();
-            const float dm = cur.damage       / base.damage;
-            const float rm = cur.range        / base.range;
+            const float dm = cur.damage / base.damage;
+            const float rm = cur.range / base.range;
             const float am = cur.attack_speed / base.attack_speed;
             if (dm > 1.001f || rm > 1.001f || am > 1.001f) {
                 auto fmt_mult = [](float m) {
@@ -296,7 +296,7 @@ void HudSidePanel::render(Renderer& renderer, Vec2 mouse,
         // bloc XP : compteur kills + barre de progression + label prochain palier
         {
             const int xp_cur = tower->xp();
-            const int tier   = tower->current_tier();
+            const int tier = tower->current_tier();
 
             std::ostringstream xp_line;
             xp_line << "Kills : " << xp_cur;
@@ -308,10 +308,10 @@ void HudSidePanel::render(Renderer& renderer, Vec2 mouse,
                 const int prev_seuil = (tier == 0)
                                        ? 0
                                        : Tower::XP_TIER_THRESHOLDS[tier - 1];
-                const int   seg_total = next_seuil - prev_seuil;
-                const int   seg_done  = xp_cur - prev_seuil;
-                const float ratio     = static_cast<float>(seg_done)
-                                      / static_cast<float>(seg_total);
+                const int seg_total = next_seuil - prev_seuil;
+                const int seg_done = xp_cur - prev_seuil;
+                const float ratio = static_cast<float>(seg_done)
+                                    / static_cast<float>(seg_total);
 
                 const int bar_x = panel.x + HUD::SIDEBAR_W - HUD::PADDING - 80;
                 const int bar_y = y + (HUD::LINE_HEIGHT - 6) / 2;
@@ -363,21 +363,21 @@ void HudSidePanel::render(Renderer& renderer, Vec2 mouse,
     }
 
     draw_modifier_block(renderer, mouse, panel.x, panel.y, HUD::SIDEBAR_W, panel.h);
-    draw_bestiary      (renderer,        panel.x, panel.y, HUD::SIDEBAR_W, panel.h);
+    draw_bestiary(renderer, panel.x, panel.y, HUD::SIDEBAR_W, panel.h);
 }
 
 void HudSidePanel::draw_bestiary(Renderer& renderer,
                                  int panel_x, int panel_y,
                                  int panel_w, int panel_h) const {
     constexpr int ICON_SIZE = 24;
-    constexpr int ROW_H     = ICON_SIZE + 4;
+    constexpr int ROW_H = ICON_SIZE + 4;
 
     // bloc ancre en bas du panneau : toujours au meme endroit, jamais en
     // conflit avec les boutons et stats au-dessus
     const int block_h = HUD::LINE_HEIGHT + HUD::PADDING
                       + static_cast<int>(BESTIARY_ORDER.size()) * ROW_H;
     const int y0 = panel_y + panel_h - block_h - HUD::PADDING;
-    const int x  = panel_x + HUD::PADDING;
+    const int x = panel_x + HUD::PADDING;
 
     hud::render_text(renderer, font_.get(),
                      "Bestiaire :", x, y0, hud::COLOR_WARN);
@@ -399,10 +399,10 @@ void HudSidePanel::draw_bestiary(Renderer& renderer,
             SDL_RenderCopy(renderer.get(), icon->get(), nullptr, &dst);
         }
 
-        const EnemyStats es      = Enemy::base_stats_of(type);
-        const int        ty      = row_y + (ICON_SIZE - HUD::FONT_SIZE_SMALL) / 2;
-        const int        name_x  = x + ICON_SIZE + HUD::PADDING;
-        const int        stats_x = name_x + 54;
+        const EnemyStats es = Enemy::base_stats_of(type);
+        const int ty = row_y + (ICON_SIZE - HUD::FONT_SIZE_SMALL) / 2;
+        const int name_x = x + ICON_SIZE + HUD::PADDING;
+        const int stats_x = name_x + 54;
 
         std::ostringstream stats_line;
         stats_line << "PV " << fmt_int(es.hp) << "  " << fmt_int(es.speed) << "v";
@@ -410,7 +410,7 @@ void HudSidePanel::draw_bestiary(Renderer& renderer,
         hud::render_text(renderer, small_font_.get(),
             enemy_label(type), name_x, ty, hud::COLOR_TEXT);
         hud::render_text(renderer, small_font_.get(),
-            stats_line.str(),  stats_x, ty, hud::COLOR_DIM);
+            stats_line.str(), stats_x, ty, hud::COLOR_DIM);
 
         row_y += ROW_H;
     }
@@ -421,8 +421,8 @@ void HudSidePanel::draw_modifier_block(Renderer& renderer, Vec2 mouse,
                                        int panel_w, int panel_h) const {
     // meme ancrage que dans bind()
     const int bestiary_y0 = panel_y + panel_h - HUD::BESTIARY_BLOCK_H - HUD::PADDING;
-    const int y0          = bestiary_y0 - HUD::MODIFIER_BLOCK_H - HUD::PADDING;
-    const int x           = panel_x + HUD::PADDING;
+    const int y0 = bestiary_y0 - HUD::MODIFIER_BLOCK_H - HUD::PADDING;
+    const int x = panel_x + HUD::PADDING;
 
     // header : indique le mode courant
     const auto placing = partie_->placing_modifier();

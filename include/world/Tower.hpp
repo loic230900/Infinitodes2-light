@@ -22,16 +22,14 @@ enum class TowerType {
     Antiair
 };
 
-/// @brief Stats observables d'une tour: exposees a la HUD pour l'affichage
-///         courant, la preview upgrade, et la comparaison avant placement.
-///         Agregat sans invariants.
+/// @brief Stats observables d'une tour : exposees a la HUD pour l'affichage
+///        courant, la preview upgrade, et la comparaison avant placement.
 struct TowerStats {
     float damage;
     float range;
     float attack_speed;     ///< tirs par seconde
     float projectile_speed; ///< px/s
 };
-
 
 /// @brief Classe de base pour toutes les tours : stats, ciblage, rotation, rendu
 class Tower {
@@ -58,9 +56,8 @@ public:
 
     virtual bool can_target(const Enemy& enemy) const;
 
-    /// @brief Construit le projectile emis par cette tour. Non-const : passe
-    ///        this (mutable) au projectile pour que apply_impact puisse
-    ///        crediter l'XP via grant_xp (non-const).
+    /// @brief Non-const : passe `this` au projectile pour que apply_impact
+    ///        puisse crediter l'XP via grant_xp.
     virtual std::unique_ptr<Projectile> emit_projectile(Enemy* target);
 
     Vec2 position() const;
@@ -69,29 +66,22 @@ public:
     float damage() const;
     int cost() const;
 
-    /// @brief Associe un sprite a la tour. Non-possessive.
     void set_sprite(std::shared_ptr<Texture> sprite);
 
-    /// @brief Associe la police pour le label "Niv .X". Nullable.
+    /// @brief Police du label "Niv .X". Nullable.
     void set_font(std::shared_ptr<Font> font);
 
-    /// @brief Dessine le cercle de portee effective (avec upgrades et
-    ///        modificateurs adjacents) autour de la tour. Utilise par
-    ///        PlayingScene au survol souris pour visualiser la zone d'action.
+    /// @brief Cercle de portee effective (upgrades + modificateurs adjacents).
+    ///        Utilise par PlayingScene au survol souris.
     void draw_range_circle(Renderer& renderer) const;
 
-    /// @brief Fabrique une tour du type demande
     static std::unique_ptr<Tower> create(TowerType type, Vec2 position);
-
-    /// @brief Cout de construction associe a un type (consultable sans instance)
     static int cost_of(TowerType type);
 
-    /// @brief Niveau maximum d'amelioration atteignable par argent
     static constexpr int MAX_UPGRADE_LEVEL = 3;
 
-    /// @brief Nombre de paliers XP ; seuils cumules dans XP_TIER_THRESHOLDS.
-    ///        Public pour permettre a la HUD de tracer la barre de progression
-    ///        sans dupliquer les seuils.
+    /// @brief Public pour que la HUD trace la barre de progression sans
+    ///        dupliquer les seuils.
     static constexpr int MAX_TIER = 3;
     static constexpr std::array<int, MAX_TIER> XP_TIER_THRESHOLDS = {4, 7, 10};
 
@@ -100,40 +90,31 @@ public:
     int upgrade_cost() const;
     void upgrade();
 
-    /// @brief Snapshot des stats courantes (apres tous les upgrades appliques, sans modificateurs)
+    /// @brief Stats apres tous les upgrades, sans modificateurs.
     TowerStats stats() const;
 
-    /// @brief Stats qu'aurait la tour apres un upgrade supplementaire (sans modificateurs).
+    /// @brief Stats apres un upgrade supplementaire, sans modificateurs.
     ///        No-op safe : retourne stats() si deja au niveau max.
     TowerStats next_level_stats() const;
 
-    /// @brief Recalcule les multiplicateurs de modificateurs pour cette tour.
+    /// @brief Recalcule les multiplicateurs de modificateurs adjacents.
     ///        Doit etre appele en debut de frame, avant update().
     void refresh_modifiers(const std::vector<std::unique_ptr<Modifier>>& modifiers);
 
-    /// @brief Stats effectives avec modificateurs appliques.
     TowerStats effective_stats() const;
 
-    /// @brief Stats effectives apres un upgrade supplementaire (avec modificateurs).
-    ///        No-op safe : retourne effective_stats() si deja au niveau max.
+    /// @brief No-op safe : retourne effective_stats() si deja au niveau max.
     TowerStats next_level_effective_stats() const;
 
-    /// @brief Stats de base d'un type sans instance prealable
     static TowerStats base_stats_of(TowerType type);
 
-    /// @brief Cumul d'XP gagne par cette tour (1 XP = 1 kill credite)
     int xp() const;
-
-    /// @brief Tier courant : 0 a MAX_TIER selon les seuils franchis
     int current_tier() const;
-
-    /// @brief Kills restants avant le prochain palier ; 0 si deja au max
     int xp_to_next_tier() const;
 
 private:
-    /// @brief Credite de l'XP et declenche apply_tier_bonus() autant de fois
-    ///        que de seuils franchis. Reserve aux Projectiles (friend) qui
-    ///        creditent les kills, et a TowerTestAccess pour les tests.
+    /// @brief Credite l'XP et declenche apply_tier_bonus() autant de fois que
+    ///        de seuils franchis. Reserve aux friends.
     void grant_xp(int amount);
 
 protected:
@@ -146,18 +127,18 @@ protected:
     float projectile_speed_;
     int cost_;
     int upgrade_level_ = 0;
-    int xp_            = 0;
+    int xp_ = 0;
 
     float attack_cooldown_ = 0.0f;
-    float current_angle_   = 0.0f;
+    float current_angle_ = 0.0f;
 
     // multiplicateurs appliques par les modificateurs adjacents; remis a 1.0 a chaque refresh
-    float mod_damage_mult_       = 1.0f;
-    float mod_range_mult_        = 1.0f;
+    float mod_damage_mult_ = 1.0f;
+    float mod_range_mult_ = 1.0f;
     float mod_attack_speed_mult_ = 1.0f;
 
     std::shared_ptr<Texture> sprite_;
-    std::shared_ptr<Font>    font_;
+    std::shared_ptr<Font> font_;
 
     // Cache du label "Niv .X": reconstruit uniquement quand upgrade_level_ change.
     mutable SDLTexturePtr label_texture_;
@@ -165,15 +146,15 @@ protected:
     mutable int label_cached_w_ = 0;
     mutable int label_cached_h_ = 0;
 
+    static constexpr int SPRITE_SIZE = 40;
+
     // multiplicateurs appliques a chaque upgrade argent
-    static constexpr float UPGRADE_DAMAGE_MULT       = 1.25f;
-    static constexpr float UPGRADE_RANGE_MULT        = 1.15f;
+    static constexpr float UPGRADE_DAMAGE_MULT = 1.25f;
+    static constexpr float UPGRADE_RANGE_MULT = 1.15f;
     static constexpr float UPGRADE_ATTACK_SPEED_MULT = 1.10f;
 
-    /// @brief Bonus applique au passage d'un tier XP. La base applique un
-    ///        boost generique (damage *1.10, range *1.05). Les derivees
-    ///        chainent Tower::apply_tier_bonus puis ajoutent leur
-    ///        specialisation.
+    /// @brief Boost generique de base (damage *1.10, range *1.05).
+    ///        Les derivees chainent Tower::apply_tier_bonus puis specialisent.
     virtual void apply_tier_bonus(int tier);
 };
 
@@ -219,7 +200,7 @@ public:
 protected:
     void apply_tier_bonus(int tier) override;
 private:
-    float slow_factor_   = 0.5f;
+    float slow_factor_ = 0.5f;
     float slow_duration_ = 2.0f;
 };
 

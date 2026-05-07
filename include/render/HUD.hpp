@@ -18,11 +18,10 @@ class Renderer;
 class Partie;
 
 /// @brief Facade de la HUD : compose les sous-modules par zone d'ecran
-///        (topbar, sidepanel, bottombar, endoverlay) et conserve la file
-///        de notifications transverses. Possede les 3 fonts partagees ;
-///        les sous-modules les recoivent par reference const a la
-///        construction et les Partie/HudActions/sprite providers via
-///        bind() (re-appelable si la Scene change).
+///        (topbar, sidepanel, bottombar, endoverlay), garde la file des
+///        notifications. Possede les 3 fonts partagees, distribuees aux
+///        sous-modules par reference const. bind() est re-appelable si la
+///        Scene change.
 class HUD {
 public:
     static constexpr int SIDEBAR_W = 220;
@@ -53,34 +52,28 @@ public:
     HUD(const HUD&) = delete;
     HUD& operator=(const HUD&) = delete;
 
-    /// @brief Lie la HUD a la simulation a observer + callbacks a
-    ///        declencher + providers de sprites. Re-appelable si on swappe
-    ///        la Scene plus tard (ex: editeur de cartes).
+    /// @brief Re-appelable si on swappe la Scene plus tard (ex: editeur).
     void bind(const Partie& partie, HudActions actions,
               int window_width, int window_height,
               TowerSpriteFn tower_sprite, EnemySpriteFn enemy_sprite);
 
-    /// @brief Rendu des panneaux normaux : topbar, sidebar, notifications,
-    ///        bottombar. N'affiche pas l'ecran de fin.
+    /// @brief Topbar + sidebar + notifications + bottombar. Pas l'ecran de fin.
     void render(Renderer& renderer, Vec2 mouse_pos) const;
 
-    /// @brief Rendu de l'overlay sombre + titre + boutons rejouer / niveau
-    ///        suivant. Appele par EndScene apres render().
+    /// @brief Overlay sombre + titre + boutons rejouer / niveau suivant.
+    ///        Appele par EndScene apres render().
     void render_end_overlay(Renderer& renderer, Vec2 mouse_pos) const;
 
-    /// @brief Gestion d'un clic en mode gameplay : modificateurs / pose /
-    ///        upgrade. Retourne true si un bouton a consomme le clic.
+    /// @brief Mode gameplay : modificateurs / pose / upgrade.
+    ///        Retourne true si un bouton a consomme le clic.
     bool handle_click(Vec2 mouse_pos);
 
-    /// @brief Gestion d'un clic en mode fin de partie : restart / niveau
-    ///        suivant. Tout clic est consomme (ecran modal).
+    /// @brief Mode fin de partie : tout clic est consomme (ecran modal).
     void handle_click_end(Vec2 mouse_pos);
 
-    /// @brief Ajoute un message dans la file. Si la file est pleine, la
-    ///        plus vieille est ejectee.
+    /// @brief File pleine -> ejecte la plus vieille notification.
     void push_notification(std::string text, float duration = 3.0f);
 
-    /// @brief Decremente les timers, supprime les notifications expirees.
     void update(float delta);
 
     std::size_t notification_count() const;

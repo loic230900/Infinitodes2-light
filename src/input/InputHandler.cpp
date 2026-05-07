@@ -3,7 +3,7 @@
 void InputHandler::poll() {
     // reset des flags "bord montant" : ne persistent qu'une frame
     pressed_this_frame_.clear();
-    left_click_this_frame_  = false;
+    left_click_this_frame_ = false;
     right_click_this_frame_ = false;
     // mouse_pos_ conserve sa derniere valeur : le curseur ne disparait pa
     

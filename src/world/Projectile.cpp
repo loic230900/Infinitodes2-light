@@ -30,8 +30,8 @@ void Projectile::update(float delta, const std::vector<std::unique_ptr<Enemy>>& 
     }
 
     const Vec2 target_pos = target_->position();
-    const Vec2 to_target  = target_pos - position_;
-    const float dist      = to_target.length();
+    const Vec2 to_target = target_pos - position_;
+    const float dist = to_target.length();
 
     if (dist <= HIT_RADIUS) {
         apply_impact(*target_, enemies);
@@ -96,12 +96,12 @@ void AoeProjectile::apply_impact(Enemy& target,
     // damage + XP sur la cible primaire
     Projectile::apply_impact(target, enemies);
 
-    // splash sur les voisins dans le rayon — XP aussi sur les kills splash
-    // (sinon AOE serait penalisee vs damage direct pour le gain d'XP)
+    // splash sur les voisins dans le rayon, XP aussi sur les kills splash
+    // (sinon AOE serait penalisee vs damage direct pour le gain d'XP).
     // On reutilise Projectile::apply_impact pour ne pas dupliquer la logique
     // "take_damage + grant_xp on kill" et profiter du friend declare sur Tower.
-    const Vec2  epicenter = target.position();
-    const float r_sq      = aoe_radius_ * aoe_radius_;
+    const Vec2 epicenter = target.position();
+    const float r_sq = aoe_radius_ * aoe_radius_;
     for (const auto& e : enemies) {
         Enemy* other = e.get();
         if (other == &target) continue;
@@ -121,8 +121,8 @@ PenetrationProjectile::PenetrationProjectile(Vec2 position, Enemy* target,
 
 Enemy* PenetrationProjectile::find_next_target(
     const std::vector<std::unique_ptr<Enemy>>& enemies) const {
-    Enemy* best      = nullptr;
-    float  best_d_sq = std::numeric_limits<float>::max();
+    Enemy* best = nullptr;
+    float best_d_sq = std::numeric_limits<float>::max();
 
     for (const auto& e : enemies) {
         Enemy* candidate = e.get();
@@ -133,13 +133,13 @@ Enemy* PenetrationProjectile::find_next_target(
                 != already_hit_.end()) continue;
 
         // filtre cone avant : ne pas faire demi-tour vers un ennemi depasse
-        const Vec2  to_other = candidate->position() - position_;
+        const Vec2 to_other = candidate->position() - position_;
         if (to_other.normalized().dot(last_direction_) <= 0.0f) continue;
 
         const float d_sq = to_other.length_squared();
         if (d_sq < best_d_sq) {
             best_d_sq = d_sq;
-            best      = candidate;
+            best = candidate;
         }
     }
     return best;
@@ -161,9 +161,9 @@ void PenetrationProjectile::update(float delta,
         if (target_ == nullptr) { alive_ = false; return; }
     }
 
-    const Vec2  target_pos = target_->position();
-    const Vec2  to_target  = target_pos - position_;
-    const float dist       = to_target.length();
+    const Vec2 target_pos = target_->position();
+    const Vec2 to_target = target_pos - position_;
+    const float dist = to_target.length();
 
     if (dist > 1e-6f) last_direction_ = to_target.normalized();
 

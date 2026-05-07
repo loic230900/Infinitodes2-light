@@ -5,6 +5,7 @@
 #include "render/Texture.hpp"
 #include "render/Font.hpp"
 #include "render/SDLDeleters.hpp"
+#include "render/draw_helpers.hpp"
 #include "Unreachable.hpp"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
@@ -51,7 +52,7 @@ void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemi
     }
 
     const float eff_range = range_ * mod_range_mult_;
-    const float range_sq  = eff_range * eff_range;
+    const float range_sq = eff_range * eff_range;
 
     std::vector<Enemy*> viable;
     viable.reserve(enemies.size());
@@ -66,15 +67,15 @@ void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemi
     Enemy* target = *std::min_element(viable.begin(), viable.end(),
                                       TargetPriority{position_});
 
-    const Vec2  to_target    = target->position() - position_;
+    const Vec2 to_target = target->position() - position_;
     const float target_angle = to_target.angle();
 
     float diff = target_angle - current_angle_;
-    while (diff >  PI) diff -= 2.0f * PI;
+    while (diff > PI) diff -= 2.0f * PI;
     while (diff < -PI) diff += 2.0f * PI;
 
     const float max_step = rotation_speed_ * delta;
-    const bool  aligned  = std::abs(diff) <= max_step;
+    const bool aligned = std::abs(diff) <= max_step;
     if (aligned) {
         current_angle_ = target_angle;
     } else {
@@ -93,7 +94,7 @@ bool Tower::can_target(const Enemy& enemy) const {
 }
 
 void Tower::render(Renderer& renderer) const {
-    const int size = 40;
+    const int size = SPRITE_SIZE;
     SDL_Rect rect = {
         static_cast<int>(position_.x) - size / 2,
         static_cast<int>(position_.y) - size / 2,
@@ -141,8 +142,8 @@ void Tower::render(Renderer& renderer) const {
             if (surf) {
                 label_texture_.reset(SDL_CreateTextureFromSurface(renderer.get(), surf.get()));
                 if (label_texture_) {
-                    label_cached_w_     = surf->w;
-                    label_cached_h_     = surf->h;
+                    label_cached_w_ = surf->w;
+                    label_cached_h_ = surf->h;
                     label_cached_level_ = upgrade_level_;
                 }
             }
@@ -214,20 +215,7 @@ void Tower::set_sprite(std::shared_ptr<Texture> sprite) { sprite_ = std::move(sp
 void Tower::set_font(std::shared_ptr<Font> font) { font_ = std::move(font); }
 
 void Tower::draw_range_circle(Renderer& renderer) const {
-    constexpr int   SEGMENTS = 48;
-    constexpr float TAU      = 2.0f * PI;
-    const float     radius   = effective_stats().range;
-
-    SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(renderer.get(), 255, 255, 255, 180);
-
-    std::array<SDL_Point, SEGMENTS + 1> pts;
-    for (std::size_t i = 0; i < pts.size(); ++i) {
-        const float a = (TAU * static_cast<float>(i)) / SEGMENTS;
-        pts[i].x = static_cast<int>(position_.x + radius * std::cos(a));
-        pts[i].y = static_cast<int>(position_.y + radius * std::sin(a));
-    }
-    SDL_RenderDrawLines(renderer.get(), pts.data(), static_cast<int>(pts.size()));
+    draw::circle(renderer, position_, effective_stats().range, SDL_Color{255, 255, 255, 180});
 }
 
 TowerStats Tower::stats() const {
@@ -352,8 +340,8 @@ void Freezing::apply_tier_bonus(int tier) {
 }
 
 void Tower::refresh_modifiers(const std::vector<std::unique_ptr<Modifier>>& modifiers) {
-    mod_damage_mult_       = 1.0f;
-    mod_range_mult_        = 1.0f;
+    mod_damage_mult_ = 1.0f;
+    mod_range_mult_ = 1.0f;
     mod_attack_speed_mult_ = 1.0f;
     for (const auto& m : modifiers) {
         if (m && m->affects(*this)) {
@@ -394,7 +382,7 @@ void Antiair::update(float delta,
     }
 
     const float eff_range = range_ * mod_range_mult_;
-    const float range_sq  = eff_range * eff_range;
+    const float range_sq = eff_range * eff_range;
 
     std::vector<Enemy*> viable;
     viable.reserve(enemies.size());
@@ -409,21 +397,21 @@ void Antiair::update(float delta,
     // Garde les max_targets_ plus prioritaires en tete via partial_sort
     // (les plus avances sur le path, tie-break par distance).
     const std::size_t max_n = static_cast<std::size_t>(max_targets_);
-    const std::size_t k     = std::min(max_n, viable.size());
+    const std::size_t k = std::min(max_n, viable.size());
     std::partial_sort(viable.begin(), viable.begin() + k, viable.end(),
                       TargetPriority{position_});
     viable.resize(k);
 
-    Enemy*      primary      = viable.front();
-    const Vec2  to_primary   = primary->position() - position_;
+    Enemy* primary = viable.front();
+    const Vec2 to_primary = primary->position() - position_;
     const float target_angle = to_primary.angle();
 
     float diff = target_angle - current_angle_;
-    while (diff >  PI) diff -= 2.0f * PI;
+    while (diff > PI) diff -= 2.0f * PI;
     while (diff < -PI) diff += 2.0f * PI;
 
     const float max_step = rotation_speed_ * delta;
-    const bool  aligned  = std::abs(diff) <= max_step;
+    const bool aligned = std::abs(diff) <= max_step;
     if (aligned) {
         current_angle_ = target_angle;
     } else {

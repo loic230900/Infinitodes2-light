@@ -18,7 +18,7 @@
 #include <vector>
 
 /// @brief Une partie en cours : entites, argent, vies, etat, actions joueur.
-///        Pas de SDL : la simulation tourne sans fenetre, donc se teste seule.
+///        Pas de SDL : la simulation tourne sans fenetre et se teste seule.
 ///        Sprites, font de label, notifications HUD et changements d'etat
 ///        sont injectes par Game via les hooks.
 class Partie {
@@ -26,21 +26,19 @@ public:
     /// @brief Playing : gameplay normal. Victory/Defeat : gele, seuls R/N actifs.
     enum class State { Playing, Victory, Defeat };
 
-    /// @brief Apres (re)chargement d'un niveau. Game y rebinde les sprites de tuiles.
-    using LevelLoadedHook  = std::function<void(Map&)>;
-    /// @brief Apres ajout d'un ennemi (vague ou split). Game y branche le sprite.
-    using EnemyAddedHook   = std::function<void(Enemy&)>;
-    /// @brief Apres ajout d'une tour. Game y branche sprite et font de label.
-    using TowerAddedHook   = std::function<void(Tower&)>;
-    /// @brief Message UX. Game le branche sur HUD::push_notification.
+    /// @brief Game y rebinde les sprites de tuiles apres (re)chargement.
+    using LevelLoadedHook = std::function<void(Map&)>;
+    /// @brief Game y branche le sprite de l'ennemi spawne (vague ou split).
+    using EnemyAddedHook = std::function<void(Enemy&)>;
+    /// @brief Game y branche sprite et font de label.
+    using TowerAddedHook = std::function<void(Tower&)>;
+    /// @brief Game le branche sur HUD::push_notification.
     using NotificationHook = std::function<void(const std::string&)>;
-    /// @brief Transition d'etat (Playing <-> Victory/Defeat). Game y swap la Scene.
+    /// @brief Game y swap la Scene (Playing <-> Victory/Defeat).
     using StateChangedHook = std::function<void(State)>;
 
-    /// @brief Ne charge pas de niveau (two-phase init). Brancher les hooks
-    ///        puis appeler start().
-    /// @param level_paths Au moins un chemin de carte ASCII ; l'ordre pilote
-    ///                    le bouton "Niveau suivant".
+    /// @brief Two-phase init : ne charge pas de niveau. Brancher les hooks
+    ///        puis appeler start(). level_paths pilote "Niveau suivant".
     explicit Partie(std::vector<std::string> level_paths,
                     int starting_money, int starting_lives);
 
@@ -53,18 +51,18 @@ public:
     void set_notification_hook(NotificationHook h);
     void set_state_changed_hook(StateChangedHook h);
 
-    /// @brief Charge le 1er niveau. A appeler une fois, apres avoir branche les hooks.
+    /// @brief Charge le 1er niveau. A appeler apres avoir branche les hooks.
     void start();
 
-    /// @brief Tick simulation. No-op si paused() ou state() != Playing.
+    /// @brief No-op si paused() ou state() != Playing.
     void update(float delta);
 
     void try_place_tower(TowerType type);
     void try_upgrade_tower();
     void try_start_placing_modifier(ModifierType type);
 
-    /// @brief Pose le modificateur courant. world_pos en repere map (deja
-    ///        translate du TOPBAR par Game). Quitte le mode placement quoi qu'il arrive.
+    /// @brief world_pos en repere map (translate du TOPBAR par Game).
+    ///        Quitte le mode placement quoi qu'il arrive.
     void try_place_modifier_at(Vec2 world_pos);
 
     void cancel_placing_modifier();
@@ -73,7 +71,7 @@ public:
     void call_next_wave();
     void toggle_pause();
 
-    /// @brief Selectionne le spot sous world_pos (rejet si aucun spot proche).
+    /// @brief Rejet si aucun spot proche.
     void select_spot_at_world(Vec2 world_pos);
     void select_next_spot();
     void select_prev_spot();
@@ -96,15 +94,14 @@ public:
     const std::vector<std::unique_ptr<Projectile>>& projectiles() const { return projectiles_.raw(); }
     const std::vector<std::unique_ptr<Modifier>>& modifiers() const { return modifiers_.raw(); }
 
-    /// @brief Tour sur le spot d'index donne, ou nullptr. Non-proprietaire.
+    /// @brief Non-proprietaire ; nullptr si le spot n'a pas de tour.
     const Tower* tower_at_spot(std::size_t spot_index) const;
 
 private:
-    /// @brief Vide les entites, recree map_ et wave_manager_, remet argent/vies/state.
     void restart(std::size_t level_index);
     void notify(const std::string& msg) const;
     void rebind_enemies();
-    /// @brief Centralise l'ecriture de state_ : declenche le hook si la valeur change.
+    /// @brief Centralise l'ecriture de state_ : declenche le hook si change.
     void set_state(State s);
 
     int starting_money_;

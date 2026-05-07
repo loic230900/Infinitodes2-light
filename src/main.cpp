@@ -11,18 +11,18 @@
 
 int main(int argc, char* argv[]) {
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
-        std::cerr << "SDL_Init: " << SDL_GetError() << std::endl;
+        std::cerr << "SDL_Init: " << SDL_GetError() << "\n";
         return 1;
     }
     if (TTF_Init() != 0) {
-        std::cerr << "TTF_Init: " << TTF_GetError() << std::endl;
+        std::cerr << "TTF_Init: " << TTF_GetError() << "\n";
         SDL_Quit();
         return 1;
     }
     // IMG_Init(IMG_INIT_PNG) charge le plugin PNG. Retour = bitmask des plugins
     // reellement inities: si 0 ou PNG absent on arrete.
     if ((IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG) == 0) {
-        std::cerr << "IMG_Init: " << IMG_GetError() << std::endl;
+        std::cerr << "IMG_Init: " << IMG_GetError() << "\n";
         TTF_Quit();
         SDL_Quit();
         return 1;
@@ -75,7 +75,7 @@ int main(int argc, char* argv[]) {
             game.run();
         }
     } catch (const std::exception& e) {
-        std::cerr << "Erreur: " << e.what() << std::endl;
+        std::cerr << "Erreur: " << e.what() << "\n";
         IMG_Quit();
         TTF_Quit();
         SDL_Quit();

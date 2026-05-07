@@ -11,14 +11,11 @@ struct SDLWindowDeleter {
 
 using SDLWindowPtr = std::unique_ptr<SDL_Window, SDLWindowDeleter>;
 
-/// @brief Wrapper RAII autour de SDL_Window
-class Window{
+/// @brief Wrapper RAII autour de SDL_Window.
+class Window {
 public:
-    /// @brief Cree une fenetre SDL centree
-    /// @param title Titre affiche dans la barre de la fenetre
-    /// @param width Largeur en pixels
-    /// @param height Hauteur en pixels
-    /// @throws std::runtime_error si SDL_CreateWindow echoue
+    /// @brief Fenetre centree.
+    /// @throws std::runtime_error si SDL_CreateWindow echoue.
     explicit Window(const std::string& title, int width, int height);
 
     Window(const Window&) = delete;

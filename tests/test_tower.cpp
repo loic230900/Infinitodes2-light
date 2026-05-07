@@ -37,20 +37,20 @@ TEST_CASE("Tower : chaque type a ses stats propres") {
 }
 
 TEST_CASE("Tower : cost_of coherent entre types") {
-    CHECK(Tower::cost_of(TowerType::Basic)    == 50);
-    CHECK(Tower::cost_of(TowerType::Sniper)   == 100);
-    CHECK(Tower::cost_of(TowerType::Cannon)   == 120);
+    CHECK(Tower::cost_of(TowerType::Basic) == 50);
+    CHECK(Tower::cost_of(TowerType::Sniper) == 100);
+    CHECK(Tower::cost_of(TowerType::Cannon) == 120);
     CHECK(Tower::cost_of(TowerType::Freezing) == 80);
-    CHECK(Tower::cost_of(TowerType::Antiair)  == 90);
+    CHECK(Tower::cost_of(TowerType::Antiair) == 90);
 }
 
 TEST_CASE("Tower : fabrique cree le bon type") {
-    auto basic   = Tower::create(TowerType::Basic,   {0.0f, 0.0f});
-    auto sniper  = Tower::create(TowerType::Sniper,  {0.0f, 0.0f});
+    auto basic = Tower::create(TowerType::Basic, {0.0f, 0.0f});
+    auto sniper = Tower::create(TowerType::Sniper, {0.0f, 0.0f});
     auto antiair = Tower::create(TowerType::Antiair, {0.0f, 0.0f});
 
-    CHECK(basic->type()   == TowerType::Basic);
-    CHECK(sniper->type()  == TowerType::Sniper);
+    CHECK(basic->type() == TowerType::Basic);
+    CHECK(sniper->type() == TowerType::Sniper);
     CHECK(antiair->type() == TowerType::Antiair);
 }
 
@@ -145,7 +145,7 @@ TEST_CASE("Tower : cible l'ennemi le plus avance sur le path") {
     enemies.push_back(std::make_unique<Regular>(path, Vec2{150.0f, 0.0f}, 2));
 
     Enemy* arriere = enemies.front().get();
-    Enemy* avant   = enemies.back().get();
+    Enemy* avant = enemies.back().get();
 
     Basic b({75.0f, 0.0f});
     std::vector<std::unique_ptr<Projectile>> projectiles;
@@ -201,7 +201,7 @@ TEST_CASE("Tower : niveau initial est 0, peut etre amelioree") {
 
 TEST_CASE("Tower : upgrade incremente le niveau et renforce les stats") {
     Basic b({0.0f, 0.0f});
-    const float dmg_before   = b.damage();
+    const float dmg_before = b.damage();
     const float range_before = b.range();
 
     b.upgrade();
@@ -233,8 +233,8 @@ TEST_CASE("Tower : ne peut pas upgrader au-dela du niveau max") {
 TEST_CASE("Tower : upgrade au max ne change rien") {
     Basic b({0.0f, 0.0f});
     while (b.can_upgrade()) b.upgrade();
-    const float dmg   = b.damage();
-    const int   level = b.upgrade_level();
+    const float dmg = b.damage();
+    const int level = b.upgrade_level();
     b.upgrade();
     CHECK(b.damage() == doctest::Approx(dmg));
     CHECK(b.upgrade_level() == level);
@@ -271,10 +271,10 @@ TEST_CASE("Tower : stats() suit chaque upgrade applique") {
 TEST_CASE("Tower : next_level_stats() applique les multiplicateurs virtuellement") {
     Basic b({0.0f, 0.0f});
     const TowerStats cur = b.stats();
-    const TowerStats nx  = b.next_level_stats();
-    CHECK(nx.damage           == doctest::Approx(cur.damage       * 1.25f));
-    CHECK(nx.range            == doctest::Approx(cur.range        * 1.15f));
-    CHECK(nx.attack_speed     == doctest::Approx(cur.attack_speed * 1.10f));
+    const TowerStats nx = b.next_level_stats();
+    CHECK(nx.damage == doctest::Approx(cur.damage * 1.25f));
+    CHECK(nx.range == doctest::Approx(cur.range * 1.15f));
+    CHECK(nx.attack_speed == doctest::Approx(cur.attack_speed * 1.10f));
     CHECK(nx.projectile_speed == doctest::Approx(cur.projectile_speed));
     CHECK(b.stats().damage == doctest::Approx(cur.damage));
     CHECK(b.upgrade_level() == 0);
@@ -285,20 +285,20 @@ TEST_CASE("Tower : next_level_stats() au niveau max retourne stats() sans crash"
     while (b.can_upgrade()) b.upgrade();
     REQUIRE(b.upgrade_level() == Tower::MAX_UPGRADE_LEVEL);
     const TowerStats cur = b.stats();
-    const TowerStats nx  = b.next_level_stats();
-    CHECK(nx.damage           == doctest::Approx(cur.damage));
-    CHECK(nx.range            == doctest::Approx(cur.range));
-    CHECK(nx.attack_speed     == doctest::Approx(cur.attack_speed));
+    const TowerStats nx = b.next_level_stats();
+    CHECK(nx.damage == doctest::Approx(cur.damage));
+    CHECK(nx.range == doctest::Approx(cur.range));
+    CHECK(nx.attack_speed == doctest::Approx(cur.attack_speed));
     CHECK(nx.projectile_speed == doctest::Approx(cur.projectile_speed));
 }
 
 TEST_CASE("Tower : base_stats_of coherent avec une instance fraiche") {
-    const TowerStats via_static   = Tower::base_stats_of(TowerType::Sniper);
+    const TowerStats via_static = Tower::base_stats_of(TowerType::Sniper);
     Sniper fresh({0.0f, 0.0f});
     const TowerStats via_instance = fresh.stats();
-    CHECK(via_static.damage           == doctest::Approx(via_instance.damage));
-    CHECK(via_static.range            == doctest::Approx(via_instance.range));
-    CHECK(via_static.attack_speed     == doctest::Approx(via_instance.attack_speed));
+    CHECK(via_static.damage == doctest::Approx(via_instance.damage));
+    CHECK(via_static.range == doctest::Approx(via_instance.range));
+    CHECK(via_static.attack_speed == doctest::Approx(via_instance.attack_speed));
     CHECK(via_static.projectile_speed == doctest::Approx(via_instance.projectile_speed));
 }
 
@@ -327,7 +327,7 @@ TEST_CASE("Tower : grant_xp(0) ou negatif est un no-op") {
 
 TEST_CASE("Tower : franchir tier 1 applique le boost generique") {
     Basic b({0.0f, 0.0f});
-    const float dmg_before   = b.damage();
+    const float dmg_before = b.damage();
     const float range_before = b.range();
     TowerTestAccess::grant_xp(b, Tower::XP_TIER_THRESHOLDS[0]);
     CHECK(b.current_tier() == 1);

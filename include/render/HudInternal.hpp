@@ -9,9 +9,7 @@
 #include <SDL2/SDL_ttf.h>
 #include <string>
 
-/// @brief Palette + helpers de rendu partages par les sous-modules
-///        de la HUD (HudButton, HudTopBar, HudSidePanel, HudBottomBar,
-///        HudEndOverlay, HUD facade pour les notifications).
+/// @brief Palette + helpers de rendu partages par les sous-modules de la HUD.
 ///        Header non public : inclu uniquement par les .cpp de la HUD.
 namespace hud {
 
@@ -29,7 +27,7 @@ constexpr SDL_Color COLOR_OVERLAY = {0, 0, 0, 180};
 constexpr SDL_Color COLOR_TITLE_WIN = COLOR_MONEY;
 constexpr SDL_Color COLOR_TITLE_LOSE = COLOR_LIVES_LOW;
 
-/// @brief Fond colore + bordure pour un panneau de la HUD.
+/// @brief Fond colore + bordure.
 inline void draw_panel(Renderer& renderer, SDL_Rect rect, SDL_Color color) {
     SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(renderer.get(), color.r, color.g, color.b, color.a);
@@ -39,8 +37,7 @@ inline void draw_panel(Renderer& renderer, SDL_Rect rect, SDL_Color color) {
     SDL_RenderDrawRect(renderer.get(), &rect);
 }
 
-/// @brief Rasterise text TTF en surface puis en texture, blit a (x, y).
-///        font non-proprietaire : la duree de vie est garantie par l'appelant.
+/// @brief Rasterise text TTF en surface, blit a (x, y).
 inline void render_text(Renderer& renderer, TTF_Font* font,
                         const std::string& text, int x, int y, SDL_Color color) {
     if (text.empty()) return;

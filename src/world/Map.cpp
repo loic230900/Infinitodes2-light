@@ -148,7 +148,7 @@ void Map::build_ground_path() {
             path.push_back(grid_to_pixel(new_row, new_col));
             current_row = new_row;
             current_col = new_col;
-            found_next  = true;
+            found_next = true;
 
             if (grid_[new_row][new_col] == CaseType::Exit) {
                 reached_exit = true;
@@ -172,8 +172,8 @@ void Map::collect_tower_spots() {
 
 std::unique_ptr<Map> Map::empty(int width, int height) {
     assert(width > 0 && height > 0 && "Dimensions de carte invalides");
-    auto map = std::unique_ptr<Map>(new Map());
-    map->width_  = width;
+    auto map = std::make_unique<Map>();
+    map->width_ = width;
     map->height_ = height;
     map->grid_.assign(height, std::vector<CaseType>(width, CaseType::Empty));
     return map;
@@ -219,7 +219,7 @@ void Map::try_rebuild() {
     tower_spots_.clear();
 
     int spawn = 0;
-    int exit  = 0;
+    int exit = 0;
     for (int r = 0; r < height_; ++r) {
         for (int c = 0; c < width_; ++c) {
             if (grid_[r][c] == CaseType::Spawn) ++spawn;
@@ -239,8 +239,8 @@ void Map::try_rebuild() {
 void Map::set_sprites(std::shared_ptr<Texture> grass, std::shared_ptr<Texture> path,
                       std::shared_ptr<Texture> spot) {
     grass_sprite_ = std::move(grass);
-    path_sprite_  = std::move(path);
-    spot_sprite_  = std::move(spot);
+    path_sprite_ = std::move(path);
+    spot_sprite_ = std::move(spot);
 }
 
 void Map::render(Renderer& renderer) const {

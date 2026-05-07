@@ -65,11 +65,11 @@ void HUD::draw_notifications(Renderer& renderer, int win_w, int win_h) const {
     int y = bar.y + PADDING;
     for (auto it = notifications_.rbegin(); it != notifications_.rend(); ++it) {
         const Notification& n = *it;
-        const float window    = std::min(n.initial, FADE_OUT_WINDOW);
-        const float ratio     = (n.remaining < FADE_OUT_WINDOW)
-                                ? n.remaining / window
-                                : 1.0f;
-        const Uint8 alpha     = static_cast<Uint8>(ratio * 235.0f);
+        const float window = std::min(n.initial, FADE_OUT_WINDOW);
+        const float ratio = (n.remaining < FADE_OUT_WINDOW)
+                            ? n.remaining / window
+                            : 1.0f;
+        const Uint8 alpha = static_cast<Uint8>(ratio * 235.0f);
         hud::render_text(renderer, small_font_.get(), n.text,
                          PADDING, y, {235, 235, 235, alpha});
         y += LINE_H;
@@ -79,9 +79,9 @@ void HUD::draw_notifications(Renderer& renderer, int win_w, int win_h) const {
 void HUD::render(Renderer& renderer, Vec2 mouse_pos) const {
     int win_w = 0, win_h = 0;
     SDL_GetRendererOutputSize(renderer.get(), &win_w, &win_h);
-    topbar_   .render(renderer,            win_w);
+    topbar_.render(renderer, win_w);
     sidepanel_.render(renderer, mouse_pos, win_w, win_h);
-    draw_notifications(renderer,           win_w, win_h);
+    draw_notifications(renderer, win_w, win_h);
     bottombar_.render(renderer,            win_w, win_h);
 }
 

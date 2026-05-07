@@ -63,10 +63,10 @@ void Partie::restart(std::size_t level_index) {
         static_cast<int>(map_->tower_spots().size()),
         waves_path);
 
-    money_         = starting_money_;
-    lives_         = starting_lives_;
+    money_ = starting_money_;
+    lives_ = starting_lives_;
     selected_spot_ = 0;
-    paused_        = false;
+    paused_ = false;
     set_state(State::Playing);
 
     if (level_loaded_hook_) level_loaded_hook_(*map_);
@@ -293,7 +293,7 @@ void Partie::select_prev_spot() {
 
 void Partie::select_spot_at_world(Vec2 world_pos) {
     const auto& spots = map_->tower_spots();
-    const float half  = map_->case_size() * 0.5f;
+    const float half = map_->case_size() * 0.5f;
     for (std::size_t i = 0; i < spots.size(); ++i) {
         const Vec2 s = spots[i];
         if (std::abs(s.x - world_pos.x) <= half &&

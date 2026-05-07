@@ -132,7 +132,7 @@ TEST_CASE("Projectile : pas d'XP si le hit ne tue pas") {
     CHECK(origin.xp() == 0);
 }
 
-TEST_CASE("Projectile : origin nullptr — kill sans crash") {
+TEST_CASE("Projectile : origin nullptr, kill sans crash") {
     auto path = make_test_path();
     std::vector<std::unique_ptr<Enemy>> enemies;
     enemies.push_back(std::make_unique<Regular>(path));
@@ -166,7 +166,7 @@ TEST_CASE("AoeProjectile : touche les ennemis dans le rayon") {
     enemies.push_back(std::make_unique<Regular>(path));
     enemies.push_back(std::make_unique<Regular>(path));
     Enemy* primary = enemies[0].get();
-    Enemy* other   = enemies[1].get();
+    Enemy* other = enemies[1].get();
 
     const float hp_before = other->hp();
     AoeProjectile p({0.0f, 0.0f}, primary, 200.0f, 30.0f, 50.0f);
@@ -183,7 +183,7 @@ TEST_CASE("AoeProjectile : ennemis hors rayon non affectes") {
     enemies.push_back(std::make_unique<Regular>(path));
     enemies.push_back(std::make_unique<Regular>(path));
     Enemy* primary = enemies[0].get();
-    Enemy* other   = enemies[1].get();
+    Enemy* other = enemies[1].get();
 
     // faire avancer 'other' loin (80 px > rayon 50)
     other->update(1.0f);
@@ -245,6 +245,8 @@ TEST_CASE("PenetrationProjectile : traverse un ennemi additionnel") {
         p.update(0.05f, enemies);
         if (!p.is_alive()) break;
     }
-    CHECK(e1->hp() < 100.0f);
-    CHECK(e2->hp() < 100.0f);
+    // un seul hit par ennemi : already_hit_ doit empecher tout re-impact en
+    // traversant le meme. 30 degats * 1 hit = 100 - 30 = 70 HP.
+    CHECK(e1->hp() == doctest::Approx(70.0f));
+    CHECK(e2->hp() == doctest::Approx(70.0f));
 }

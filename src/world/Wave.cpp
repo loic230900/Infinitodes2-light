@@ -83,12 +83,12 @@ void WaveManager::load_from_file(const std::string& path, float scale) {
                     "ligne " + std::to_string(line_no)
                     + " : token mal forme '" + token + "' (attendu Type:count:interval)");
             }
-            const std::string ty_str  = token.substr(0, p1);
+            const std::string ty_str = token.substr(0, p1);
             const std::string cnt_str = token.substr(p1 + 1, p2 - p1 - 1);
             const std::string itv_str = token.substr(p2 + 1);
 
             try {
-                const int   count    = std::stoi(cnt_str);
+                const int count = std::stoi(cnt_str);
                 const float interval = std::stof(itv_str);
                 if (count <= 0 || interval <= 0.0f) {
                     throw std::runtime_error("count/interval doivent etre > 0");

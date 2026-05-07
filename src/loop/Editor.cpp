@@ -29,9 +29,9 @@ Editor::Editor(std::string save_path, int map_width_cells, int map_height_cells)
     sprites_.load_all(renderer_, textures_);
 
     const int statusbar_y = map_->height() * CASE_PIXELS;
-    const int palette_x   = map_->width()  * CASE_PIXELS;
-    const int win_w       = palette_x + PALETTE_W;
-    const int win_h       = statusbar_y + STATUSBAR_H;
+    const int palette_x = map_->width() * CASE_PIXELS;
+    const int win_w = palette_x + PALETTE_W;
+    const int win_h = statusbar_y + STATUSBAR_H;
 
     scene_ = std::make_unique<EditorScene>(
         std::move(map_), save_path_,

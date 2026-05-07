@@ -15,22 +15,22 @@ namespace {
 
 const char* brush_label(CaseType type) {
     switch (type) {
-        case CaseType::Empty:     return "Gomme";
-        case CaseType::Path:      return "Chemin";
+        case CaseType::Empty: return "Gomme";
+        case CaseType::Path: return "Chemin";
         case CaseType::TowerSpot: return "Emplacement";
-        case CaseType::Spawn:     return "Spawn";
-        case CaseType::Exit:      return "Sortie";
+        case CaseType::Spawn: return "Spawn";
+        case CaseType::Exit: return "Sortie";
     }
     unreachable("brush_label: CaseType inconnu");
 }
 
 SDL_Color brush_color(CaseType type) {
     switch (type) {
-        case CaseType::Empty:     return {34,  139, 34,  140};
-        case CaseType::Path:      return {210, 180, 140, 140};
+        case CaseType::Empty: return {34, 139, 34, 140};
+        case CaseType::Path: return {210, 180, 140, 140};
         case CaseType::TowerSpot: return {160, 160, 160, 140};
-        case CaseType::Spawn:     return {70,  130, 180, 160};
-        case CaseType::Exit:      return {180, 60,  60,  160};
+        case CaseType::Spawn: return {70, 130, 180, 160};
+        case CaseType::Exit: return {180, 60, 60, 160};
     }
     unreachable("brush_color: CaseType inconnu");
 }
@@ -66,7 +66,7 @@ EditorScene::EditorScene(std::unique_ptr<Map> map,
 void EditorScene::build_palette() {
     const int btn_x = palette_x_ + HUD::PADDING;
     const int btn_w = palette_w_ - 2 * HUD::PADDING;
-    int       btn_y = HUD::PADDING;
+    int btn_y = HUD::PADDING;
 
     int shortcut = 1;
     auto add_brush = [&](CaseType type) {
@@ -93,9 +93,9 @@ void EditorScene::build_palette() {
         btn_y += HUD::BUTTON_H + HUD::BUTTON_SPACING;
     };
 
-    add_action("Sauver (S)",     [this]{ save();          });
-    add_action("Recharger (L)",  [this]{ reload();        });
-    add_action("Nouvelle (N)",   [this]{ new_blank_map(); });
+    add_action("Sauver (S)", [this]{ save(); });
+    add_action("Recharger (L)", [this]{ reload(); });
+    add_action("Nouvelle (N)", [this]{ new_blank_map(); });
 }
 
 bool EditorScene::inside_map(Vec2 mouse) const {
@@ -198,18 +198,18 @@ void EditorScene::update(float) {}
 
 std::string EditorScene::diagnose() const {
     int spawn = 0;
-    int exit  = 0;
+    int exit = 0;
     for (int r = 0; r < map_->height(); ++r) {
         for (int c = 0; c < map_->width(); ++c) {
             const CaseType t = map_->case_at(r, c);
-            if      (t == CaseType::Spawn) ++spawn;
-            else if (t == CaseType::Exit)  ++exit;
+            if (t == CaseType::Spawn) ++spawn;
+            else if (t == CaseType::Exit) ++exit;
         }
     }
     if (spawn == 0) return "[manque Spawn]";
-    if (spawn > 1)  return "[plusieurs Spawn]";
-    if (exit  == 0) return "[manque Sortie]";
-    if (exit  > 1)  return "[plusieurs Sortie]";
+    if (spawn > 1) return "[plusieurs Spawn]";
+    if (exit == 0) return "[manque Sortie]";
+    if (exit > 1) return "[plusieurs Sortie]";
     if (!map_->is_playable()) return "[Spawn et Sortie non relies par un chemin]";
     return "[OK]";
 }
@@ -221,7 +221,7 @@ void EditorScene::draw_ghost(Renderer& renderer, Vec2 mouse) const {
 
     SDL_Rect rect{
         col * map_->case_size(), row * map_->case_size(),
-        map_->case_size(),       map_->case_size()
+        map_->case_size(), map_->case_size()
     };
     const SDL_Color color = brush_color(brush_);
     SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
@@ -262,7 +262,7 @@ void EditorScene::render(Renderer& renderer, Vec2 mouse_pos) const {
     for (std::size_t i = 0; i < palette_buttons_.size(); ++i) {
         const HudButton& btn = palette_buttons_[i];
         const bool is_brush_btn = i < 5;
-        const bool active  = is_brush_btn && brush_of_button_[i] == brush_;
+        const bool active = is_brush_btn && brush_of_button_[i] == brush_;
         const bool hovered = btn.contains(mouse_pos) || active;
         btn.render(renderer, font_, hovered, true);
     }

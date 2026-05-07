@@ -26,8 +26,8 @@ void HudButton::render(Renderer& renderer, const Font& font,
                        bool hovered, bool enabled) const {
     SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
     const SDL_Color bg = !enabled ? hud::COLOR_BTN_DISABLE
-                       : hovered  ? hud::COLOR_BTN_HOVER
-                                  : hud::COLOR_BTN_BG;
+                         : hovered ? hud::COLOR_BTN_HOVER
+                                   : hud::COLOR_BTN_BG;
     SDL_SetRenderDrawColor(renderer.get(), bg.r, bg.g, bg.b, 255);
     SDL_RenderFillRect(renderer.get(), &rect_);
     SDL_SetRenderDrawColor(renderer.get(),
@@ -35,7 +35,7 @@ void HudButton::render(Renderer& renderer, const Font& font,
         hud::COLOR_BORDER.b, hud::COLOR_BORDER.a);
     SDL_RenderDrawRect(renderer.get(), &rect_);
 
-    constexpr int ICON_SIZE    = 20;
+    constexpr int ICON_SIZE = 20;
     constexpr int ICON_PADDING = 4;
     int text_left = rect_.x + 6;
     if (icon_) {

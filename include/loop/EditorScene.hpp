@@ -15,8 +15,8 @@ class Texture;
 class InputHandler;
 
 /// @brief Scene d'edition de cartes : peinture case-par-case (clic + drag),
-///        palette de brushs, sauvegarde et rechargement. Possede la Map en
-///        cours d'edition. Mode autonome, ne touche ni a Partie ni au HUD.
+///        palette de brushs, save/reload. Mode autonome, ne touche ni a
+///        Partie ni au HUD.
 class EditorScene : public Scene {
 public:
     EditorScene(std::unique_ptr<Map> map,
@@ -46,23 +46,23 @@ private:
     void draw_statusbar(Renderer& renderer) const;
     void draw_ghost(Renderer& renderer, Vec2 mouse) const;
 
-    std::unique_ptr<Map>     map_;
-    std::string              save_path_;
-    int                      statusbar_y_;
-    int                      palette_x_;
-    int                      palette_w_;
-    int                      window_w_;
-    int                      window_h_;
-    CaseType                 brush_ = CaseType::Empty;
-    bool                     dirty_ = false;
-    int                      last_painted_row_ = -1;
-    int                      last_painted_col_ = -1;
+    std::unique_ptr<Map> map_;
+    std::string save_path_;
+    int statusbar_y_;
+    int palette_x_;
+    int palette_w_;
+    int window_w_;
+    int window_h_;
+    CaseType brush_ = CaseType::Empty;
+    bool dirty_ = false;
+    int last_painted_row_ = -1;
+    int last_painted_col_ = -1;
     std::shared_ptr<Texture> grass_;
     std::shared_ptr<Texture> path_tile_;
     std::shared_ptr<Texture> spot_tile_;
-    const Font&              font_;
-    std::vector<HudButton>   palette_buttons_;
-    std::vector<CaseType>    brush_of_button_;
+    const Font& font_;
+    std::vector<HudButton> palette_buttons_;
+    std::vector<CaseType> brush_of_button_;
 };
 
 #endif

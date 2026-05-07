@@ -11,8 +11,7 @@ class Renderer;
 class Font;
 class Texture;
 
-/// @brief Bouton rectangulaire de la HUD : libelle, callback, icone
-///        optionnelle a gauche.
+/// @brief Bouton rectangulaire : libelle, callback, icone optionnelle.
 class HudButton {
 public:
     HudButton() = default;
@@ -22,24 +21,19 @@ public:
 
     void trigger() const;
 
-    /// @brief Rendu du bouton avec etat hovered/enabled.
     void render(Renderer& renderer, const Font& font,
                 bool hovered, bool enabled) const;
 
-    /// @brief Expose le rect fige a la construction pour positionner du
-    ///        contenu relatif au bouton sans dupliquer le layout.
     SDL_Rect rect() const { return rect_; }
 
-    /// @brief Attache une icone affichee a gauche du libelle.
-    ///        Non-proprietaire ; duree de vie garantie par l'appelant
-    ///        (cache sprite de Game). nullptr = pas d'icone.
+    /// @brief icone non-proprietaire ; duree de vie garantie par l'appelant.
     void set_icon(const Texture* icon) { icon_ = icon; }
 
 private:
-    SDL_Rect              rect_     = {0, 0, 0, 0};
-    std::string           label_;
+    SDL_Rect rect_ = {0, 0, 0, 0};
+    std::string label_;
     std::function<void()> callback_;
-    const Texture*        icon_     = nullptr;  ///< nullable, non-proprietaire
+    const Texture* icon_ = nullptr;  ///< nullable, non-proprietaire
 };
 
 #endif

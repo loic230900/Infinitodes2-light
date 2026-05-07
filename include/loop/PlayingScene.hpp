@@ -22,10 +22,10 @@ private:
     bool inside_map(Vec2 world) const;
 
     Partie& partie_;
-    HUD&    hud_;
-    int     map_width_;
-    int     map_height_;
-    int     topbar_h_;
+    HUD& hud_;
+    int map_width_;
+    int map_height_;
+    int topbar_h_;
 };
 
 #endif

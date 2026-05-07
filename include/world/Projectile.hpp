@@ -10,16 +10,12 @@ class Enemy;
 class Renderer;
 class Tower;
 
-/// @brief Projectile a tete chercheuse: vise un ennemi observe sans possession,
-///        applique des degats a l'impact. Classe de base de la hierarchie.
+/// @brief Projectile a tete chercheuse : vise un ennemi observe sans possession,
+///        applique des degats a l'impact. Base de la hierarchie.
 class Projectile {
 public:
-    /// @brief Cree un projectile ciblant un ennemi
-    /// @param position Position initiale (typiquement le centre de la tour)
-    /// @param target Ennemi observe, re-valide a chaque frame
-    /// @param speed Vitesse de deplacement en pixels par seconde
-    /// @param damage Degats infliges a l'impact
-    /// @param origin Tour d'origine non-proprietaire ; nullptr admis (projectile orphelin)
+    /// @brief origin = tour d'origine non-proprietaire ; nullptr accepte
+    ///        (projectile orphelin, pas de credit XP).
     Projectile(Vec2 position, Enemy* target, float speed, float damage,
                Tower* origin = nullptr);
 
@@ -28,26 +24,19 @@ public:
     Projectile(const Projectile&) = delete;
     Projectile& operator=(const Projectile&) = delete;
 
-    /// @brief Avance le projectile vers sa cible, gere l'impact et la disparition.
-    ///        Virtual pour permettre aux derives (PenetrationProjectile) de
-    ///        continuer apres l'impact au lieu de mourir.
-    /// @param delta Temps ecoule depuis la derniere frame en secondes
-    /// @param enemies Liste des ennemis vivants, pour re-valider la cible
+    /// @brief Virtual pour les derives (PenetrationProjectile continue apres
+    ///        l'impact au lieu de mourir).
     virtual void update(float delta,
                         const std::vector<std::unique_ptr<Enemy>>& enemies);
 
-    /// @brief Dessine le projectile
     virtual void render(Renderer& renderer) const;
 
     bool is_alive() const;
     Vec2 position() const;
 
 protected:
-    /// @brief Effet applique a l'ennemi a l'impact, avec acces a la liste complete
-    ///        des ennemis pour les variantes AOE. Par defaut : degats simples
-    ///        + XP a l'origine si l'ennemi meurt.
-    /// @param target Ennemi touche en cible primaire
-    /// @param enemies Liste des ennemis vivants (utilise par AOE, ignore par defaut)
+    /// @brief Effet a l'impact : degats + XP a l'origine si kill. Override
+    ///        par les variantes AOE / slow / penetration.
     virtual void apply_impact(Enemy& target,
                               const std::vector<std::unique_ptr<Enemy>>& enemies);
 
@@ -77,11 +66,10 @@ private:
     float slow_duration_;
 };
 
-/// @brief Projectile AOE : applique des degats a tous les ennemis dans un rayon
-///        autour de la cible primaire. Cannon en emet a partir du tier 1.
+/// @brief Projectile AOE : degats a tous les ennemis dans un rayon autour de
+///        la cible primaire. Cannon en emet a partir du tier 1.
 class AoeProjectile : public Projectile {
 public:
-    /// @param aoe_radius Rayon de splash en pixels autour du point d'impact
     AoeProjectile(Vec2 position, Enemy* target, float speed, float damage,
                   float aoe_radius, Tower* origin = nullptr);
 
@@ -97,22 +85,20 @@ private:
 ///        max_penetration ennemis additionnels. Sniper en emet au tier 1.
 class PenetrationProjectile : public Projectile {
 public:
-    /// @param max_penetration Nb d'ennemis traverses en plus de la cible primaire
     PenetrationProjectile(Vec2 position, Enemy* target, float speed, float damage,
                           int max_penetration, Tower* origin = nullptr);
 
     /// @brief Override complet : ne meurt pas au premier impact, cherche
-    ///        la prochaine cible et continue jusqu'a max_penetration impacts.
+    ///        la prochaine cible jusqu'a max_penetration impacts.
     void update(float delta,
                 const std::vector<std::unique_ptr<Enemy>>& enemies) override;
 
 private:
-    /// @brief Cherche la prochaine cible dans la direction de vol.
-    ///        Filtre : non encore touchee, vivante, dans le cone avant.
+    /// @brief Filtre : non touchee, vivante, dans le cone avant.
     Enemy* find_next_target(const std::vector<std::unique_ptr<Enemy>>& enemies) const;
 
     int max_penetration_;
-    int impacts_done_  = 0;
+    int impacts_done_ = 0;
     Vec2 last_direction_{1.0f, 0.0f};
     std::vector<const Enemy*> already_hit_;  ///< raw observation, pas d'ownership
 };

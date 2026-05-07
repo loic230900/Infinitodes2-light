@@ -15,17 +15,17 @@ HudEndOverlay::HudEndOverlay(const Font& font, const Font& title_font)
 
 void HudEndOverlay::bind(const Partie& partie, HudActions actions,
                          int win_w, int win_h) {
-    partie_  = &partie;
+    partie_ = &partie;
     actions_ = std::move(actions);
 
     // boutons d'ecran de fin : centres dans la zone de jeu (hors
     // sidebar/bars). Taille plus genereuse que les boutons du panneau
     // pour lisibilite.
-    const int end_btn_w   = 220;
-    const int end_btn_h   = HUD::BUTTON_H + 8;
-    const int game_cx     = (win_w - HUD::SIDEBAR_W) / 2;
+    const int end_btn_w = 220;
+    const int end_btn_h = HUD::BUTTON_H + 8;
+    const int game_cx = (win_w - HUD::SIDEBAR_W) / 2;
     const int game_area_h = win_h - HUD::TOPBAR_H - HUD::BOTTOMBAR_H;
-    const int game_cy     = HUD::TOPBAR_H + game_area_h / 2;
+    const int game_cy = HUD::TOPBAR_H + game_area_h / 2;
 
     SDL_Rect restart_rect{
         game_cx - end_btn_w / 2,
@@ -60,16 +60,16 @@ void HudEndOverlay::render(Renderer& renderer, Vec2 mouse,
     SDL_RenderFillRect(renderer.get(), &overlay);
 
     // titre centre, couleur selon l'issue
-    const bool        won   = (partie_->state() == Partie::State::Victory);
+    const bool won = (partie_->state() == Partie::State::Victory);
     const std::string title = won ? "VICTOIRE" : "DEFAITE";
-    const SDL_Color   color = won ? hud::COLOR_TITLE_WIN : hud::COLOR_TITLE_LOSE;
+    const SDL_Color color = won ? hud::COLOR_TITLE_WIN : hud::COLOR_TITLE_LOSE;
 
     int tw = 0, th = 0;
     TTF_SizeUTF8(title_font_.get(), title.c_str(), &tw, &th);
 
     const int game_area_h = win_h - HUD::TOPBAR_H - HUD::BOTTOMBAR_H;
-    const int center_x    = (win_w - HUD::SIDEBAR_W) / 2;
-    const int center_y    = HUD::TOPBAR_H + game_area_h / 2;
+    const int center_x = (win_w - HUD::SIDEBAR_W) / 2;
+    const int center_y = HUD::TOPBAR_H + game_area_h / 2;
 
     hud::render_text(renderer, title_font_.get(), title,
                      center_x - tw / 2,

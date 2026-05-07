@@ -5,36 +5,31 @@
 #include <SDL2/SDL.h>
 #include <unordered_set>
 
-/// @brief Centralise le polling des evenements SDL et expose
-///        les touches pressees pendant la frame courante, ainsi que
-///        la position du curseur et les clics souris.
+/// @brief Polling SDL : touches pressees dans la frame, position souris,
+///        clics. Bord montant pour les touches et clics, etat instantane
+///        pour mouse_left_held (drag).
 class InputHandler {
 public:
     InputHandler() = default;
 
-    /// @brief Poll tous les evenements accumules depuis le dernier appel
-    ///        et reinitialise les flags de la frame (touches + clics souris).
-    ///        La position souris reste memorisee entre frames.
+    /// @brief Reinitialise les flags de la frame ; la position souris reste
+    ///        memorisee entre frames.
     void poll();
 
-    /// @brief Vrai si l'utilisateur veut quitter (croix, Echap)
     bool quit_requested() const;
 
-    /// @brief Vrai si la touche vient d'etre pressee pendant cette frame
-    /// @param code Scancode SDL
+    /// @brief Bord montant : vrai si la touche vient d'etre pressee.
     bool pressed(SDL_Scancode code) const;
 
-    /// @brief Derniere position connue du curseur en coordonnees fenetre
     Vec2 mouse_position() const;
 
-    /// @brief Vrai si le bouton gauche vient d'etre enfonce cette frame (bord montant)
+    /// @brief Bord montant gauche.
     bool mouse_clicked() const;
 
-    /// @brief Vrai si le bouton droit vient d'etre enfonce cette frame (bord montant)
+    /// @brief Bord montant droit.
     bool mouse_right_clicked() const;
 
-    /// @brief Etat instantane du bouton gauche (pour le drag-paint).
-    ///        Lit SDL_GetMouseState au lieu d'un flag de frame.
+    /// @brief Etat instantane (SDL_GetMouseState), pour le drag-paint.
     bool mouse_left_held() const;
 
 private:
@@ -42,7 +37,7 @@ private:
     std::unordered_set<SDL_Scancode> pressed_this_frame_;
 
     Vec2 mouse_pos_{};
-    bool left_click_this_frame_  = false;
+    bool left_click_this_frame_ = false;
     bool right_click_this_frame_ = false;
 };
 

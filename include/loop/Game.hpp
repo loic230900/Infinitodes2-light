@@ -20,11 +20,9 @@
 class Texture;
 class Map;
 
-/// @brief Boucle de jeu et possession des ressources SDL.
-///        Toute la simulation vit dans Partie. Le rendu et la gestion
-///        des entrees sont delegues a une Scene polymorphique courante,
-///        que Game swap au gre des transitions d'etat de Partie via le
-///        hook state_changed.
+/// @brief Boucle de jeu, possession des ressources SDL. La simulation vit
+///        dans Partie ; rendu et entrees sont delegues a une Scene
+///        polymorphique que Game swap via le hook state_changed.
 class Game {
 public:
     explicit Game(std::vector<std::string> level_paths);
@@ -39,10 +37,10 @@ private:
     const Texture* tower_sprite(TowerType type) const;
     const Texture* enemy_sprite(EnemyType type) const;
 
-    void on_level_loaded  (Map& map);
-    void on_enemy_added   (Enemy& enemy);
-    void on_tower_added   (Tower& tower);
-    void on_state_changed (Partie::State state);
+    void on_level_loaded(Map& map);
+    void on_enemy_added(Enemy& enemy);
+    void on_tower_added(Tower& tower);
+    void on_state_changed(Partie::State state);
 
     static constexpr int MAP_WIDTH = 800;
     static constexpr int MAP_HEIGHT = 600;

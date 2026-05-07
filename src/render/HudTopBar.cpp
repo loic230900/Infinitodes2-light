@@ -12,8 +12,8 @@
 
 namespace {
 
-constexpr int   LIVES_LOW_THRESHOLD = 5;     // sous ce seuil les vies passent en rouge
-constexpr float COUNTDOWN_FULL      = 5.0f;  // doit correspondre a WaveManager::COUNTDOWN_DURATION
+constexpr int LIVES_LOW_THRESHOLD = 5;     // sous ce seuil les vies passent en rouge
+constexpr float COUNTDOWN_FULL = 5.0f;     // doit correspondre a WaveManager::COUNTDOWN_DURATION
 
 } // namespace
 
@@ -58,19 +58,24 @@ void HudTopBar::render(Renderer& renderer, int win_w) const {
     // etat de la vague, centre-droite
     std::ostringstream right;
     right << "Vague " << wm.current_wave_number() << "/" << wm.total_waves() << "  ";
-    if      (wm.all_waves_spawned()) right << "terminee";
-    else if (wm.counting_down())     right << "dans "
-                                           << static_cast<int>(wm.time_until_next_wave() + 0.5f)
-                                           << "s";
-    else if (wm.spawning())          right << "en cours";
-    else                             right << "ENTREE pour lancer";
+    if (wm.all_waves_spawned()) {
+        right << "terminee";
+    } else if (wm.counting_down()) {
+        right << "dans "
+              << static_cast<int>(wm.time_until_next_wave() + 0.5f)
+              << "s";
+    } else if (wm.spawning()) {
+        right << "en cours";
+    } else {
+        right << "ENTREE pour lancer";
+    }
     hud::render_text(renderer, font_.get(), right.str(),
                      win_w / 2 + HUD::PADDING, y, hud::COLOR_WARN);
 
     // barre ambre qui se vide pendant le countdown
     if (wm.counting_down()) {
         const float ratio = wm.time_until_next_wave() / COUNTDOWN_FULL;
-        const int   bar_w = static_cast<int>(win_w * ratio);
+        const int bar_w = static_cast<int>(win_w * ratio);
         SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(renderer.get(),
             hud::COLOR_WARN.r, hud::COLOR_WARN.g, hud::COLOR_WARN.b, 180);

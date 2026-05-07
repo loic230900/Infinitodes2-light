@@ -16,25 +16,24 @@ sudo apt install cmake g++ libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev
 
 ## Build et lancement
 
-```bash
-make             # build complet (Debug)
-make run         # build + lance le jeu
-make test        # build + ctest
-make clean
+| Cible | Action |
+|---|---|
+| `make run` | Build le jeu et le lance |
+| `make run-tests` | Build le jeu et la suite, exécute `ctest` |
+| `make rebuild` | Nuke les `.o` du jeu, reconfigure, rebuild, lance |
+| `make rebuild-tests` | Nuke les `.o` des tests, reconfigure, rebuild jeu + tests, exécute `ctest` |
+| `make valgrind` | Build le jeu et le lance sous valgrind |
+| `make valgrind-tests` | Build jeu + tests, exécute la suite sous valgrind (exit 1 sur fuite) |
+| `make editor [MAP=path]` | Build le jeu et lance l'éditeur de cartes |
+| `make clean` | `cmake --build build --target clean` |
 
-make all-game        # build de l'exécutable seul
-make all-tests       # build de la suite de tests seule
-make rebuild-game    # supprime les .o du jeu et reconstruit
-make rebuild-tests   # idem côté tests
-make valgrind-game   # jeu sous valgrind
-make valgrind-tests  # tests sous valgrind, exit 1 sur fuite definite ou indirect
-```
+Pour repartir de zéro : `rm -rf build && make run`.
 
-Pour repartir de zéro : `rm -rf build && make`.
+## Mode jeu
 
 Le jeu charge `assets/maps/map.txt` puis enchaîne `map2.txt` et `map3.txt` via le bouton « Niveau suivant » de l'écran de fin.
 
-## Contrôles
+### Contrôles
 
 | Touche / souris | Effet |
 |---|---|
@@ -50,6 +49,12 @@ Le jeu charge `assets/maps/map.txt` puis enchaîne `map2.txt` et `map3.txt` via 
 | N | Niveau suivant (écran de fin) |
 | Échap | Quitte |
 
+## Éditeur de cartes
+
+`make editor` lance le mode éditeur sur `assets/maps/new_map.txt` (taille 10x8 si le fichier n'existe pas, sinon les dimensions du fichier sont conservées).
+
+Pour éditer un autre fichier : `make editor MAP=assets/maps/map.txt`.
+
 ## Tests
 
-doctest (single-header `external/doctest.h`), sources dans `tests/`. `make test` exécute `ctest --output-on-failure` ; `make valgrind-tests` repasse la suite sous valgrind.
+doctest (single-header `external/doctest.h`), sources dans `tests/`. `make run-tests` exécute `ctest --output-on-failure` ; `make valgrind-tests` repasse la suite sous valgrind.

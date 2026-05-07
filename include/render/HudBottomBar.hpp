@@ -4,8 +4,7 @@
 class Renderer;
 class Font;
 
-/// @brief Barre inferieure de la HUD : legende clavier (statique, ne
-///        depend ni de la Partie ni d'aucune entree dynamique).
+/// @brief Barre inferieure : legende clavier statique.
 class HudBottomBar {
 public:
     explicit HudBottomBar(const Font& small_font);

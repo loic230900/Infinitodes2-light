@@ -4,11 +4,9 @@
 #include <cassert>
 #include <cstdlib>
 
-/// @brief Marqueur d'execution inatteignable (apres un switch exhaustif sur
-///        enum class, par exemple). Declenche un assert en debug, abort sinon.
-///        L'attribut [[noreturn]] permet au compilateur d'eliminer le warning
-///        "control reaches end of non-void function" au site d'appel.
-/// @param msg Message decrivant le contexte (utile pour l'assert en debug)
+/// @brief Execution inatteignable (ex: apres un switch exhaustif sur enum
+///        class). assert en debug, abort sinon. [[noreturn]] elimine le
+///        warning "control reaches end of non-void function" au site d'appel.
 [[noreturn]] inline void unreachable(const char* msg) {
     assert(false && "unreachable");
     (void)msg;

@@ -76,7 +76,7 @@ void PlayingScene::render(Renderer& renderer, Vec2 mouse_pos) const {
     const auto& spots = partie_.map().tower_spots();
     const std::size_t sel = partie_.selected_spot_index();
     if (sel < spots.size()) {
-        const int  s   = partie_.map().case_size();
+        const int s = partie_.map().case_size();
         const Vec2 pos = spots[sel];
         SDL_Rect rect = {
             static_cast<int>(pos.x) - s / 2,
@@ -93,7 +93,7 @@ void PlayingScene::render(Renderer& renderer, Vec2 mouse_pos) const {
     const Vec2 ml = to_world(mouse_pos);
 
     if (partie_.placing_modifier().has_value() && inside_map(ml)) {
-        Modifier::draw_ghost        (renderer, ml, *partie_.placing_modifier());
+        Modifier::draw_ghost(renderer, ml, *partie_.placing_modifier());
         Modifier::draw_radius_circle(renderer, ml, *partie_.placing_modifier());
     }
 
@@ -108,7 +108,7 @@ void PlayingScene::render(Renderer& renderer, Vec2 mouse_pos) const {
     }
 
     {
-        const float case_half    = static_cast<float>(partie_.map().case_size()) / 2.0f;
+        const float case_half = static_cast<float>(partie_.map().case_size()) / 2.0f;
         const float case_half_sq = case_half * case_half;
         for (const auto& t : partie_.towers()) {
             if (t->position().distance_squared_to(ml) <= case_half_sq) {

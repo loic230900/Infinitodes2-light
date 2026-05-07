@@ -7,10 +7,6 @@
 
 namespace {
     constexpr float PI = 3.14159265358979323846f;
-
-    constexpr float ARMORED_REGEN_PER_SEC = 3.0f;
-    constexpr float HELI_AURA_RADIUS      = 150.0f;
-    constexpr float HELI_AURA_HEAL        = 30.0f;
 }
 
 Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying,
@@ -46,7 +42,7 @@ Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying
 }
 
 void Enemy::update(float delta) {
-    if(reached_exit_ || !is_alive()) return;
+    if (reached_exit_ || !is_alive()) return;
 
     float effective_speed = speed_ * slow_factor_;
 
@@ -125,7 +121,7 @@ void Enemy::on_death(std::vector<std::unique_ptr<Enemy>>& /*enemies*/,
 void Enemy::render(Renderer& renderer) const {
     if (!is_alive() || reached_exit_) return;
 
-    int size = 36;
+    int size = SPRITE_SIZE;
     SDL_Rect rect = {
         static_cast<int>(position_.x) - size / 2,
         static_cast<int>(position_.y) - size / 2,
@@ -163,7 +159,7 @@ void Enemy::render(Renderer& renderer) const {
 
     if (hp_ < max_hp_) {
         int bar_width = size;
-        int bar_height = 3;
+        int bar_height = HEALTHBAR_HEIGHT;
         int bar_x = rect.x;
         int bar_y = rect.y - bar_height - 2;
 
@@ -211,7 +207,7 @@ Armored::Armored(const std::vector<Vec2>& path)
 // plus clair de ne pas appeler).
 void Armored::update(float delta) {
     if (is_alive() && !has_reached_exit()) {
-        heal(ARMORED_REGEN_PER_SEC * delta);
+        heal(REGEN_PER_SEC * delta);
     }
     Enemy::update(delta);
 }
@@ -224,14 +220,14 @@ Heli::Heli(const std::vector<Vec2>& path)
 void Heli::on_death(std::vector<std::unique_ptr<Enemy>>& enemies,
                     std::vector<std::unique_ptr<Enemy>>& /*spawn_out*/) {
     const Vec2 here = position();
-    const float radius_sq = HELI_AURA_RADIUS * HELI_AURA_RADIUS;
+    const float radius_sq = AURA_RADIUS * AURA_RADIUS;
 
     for (auto& e : enemies) {
         if (!e->is_alive()) continue;
         const EnemyType t = e->type();
         if (t != EnemyType::Heli && t != EnemyType::Jet) continue;
         if (e->position().distance_squared_to(here) > radius_sq) continue;
-        e->heal(HELI_AURA_HEAL);
+        e->heal(AURA_HEAL);
     }
 }
 

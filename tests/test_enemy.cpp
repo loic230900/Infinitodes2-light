@@ -242,48 +242,48 @@ TEST_CASE("Enemy : Heli reste ralenti par le Freezing") {
 
 TEST_CASE("Enemy : base_stats_of Regular") {
     const EnemyStats s = Enemy::base_stats_of(EnemyType::Regular);
-    CHECK(s.hp     == doctest::Approx(100.0f));
-    CHECK(s.speed  == doctest::Approx( 80.0f));
+    CHECK(s.hp == doctest::Approx(100.0f));
+    CHECK(s.speed == doctest::Approx(80.0f));
     CHECK(s.reward == 10);
     CHECK_FALSE(s.flying);
 }
 
 TEST_CASE("Enemy : base_stats_of Fast") {
     const EnemyStats s = Enemy::base_stats_of(EnemyType::Fast);
-    CHECK(s.hp     == doctest::Approx( 60.0f));
-    CHECK(s.speed  == doctest::Approx(150.0f));
+    CHECK(s.hp == doctest::Approx(60.0f));
+    CHECK(s.speed == doctest::Approx(150.0f));
     CHECK(s.reward == 12);
     CHECK_FALSE(s.flying);
 }
 
 TEST_CASE("Enemy : base_stats_of Strong") {
     const EnemyStats s = Enemy::base_stats_of(EnemyType::Strong);
-    CHECK(s.hp     == doctest::Approx(250.0f));
-    CHECK(s.speed  == doctest::Approx( 50.0f));
+    CHECK(s.hp == doctest::Approx(250.0f));
+    CHECK(s.speed == doctest::Approx(50.0f));
     CHECK(s.reward == 25);
     CHECK_FALSE(s.flying);
 }
 
 TEST_CASE("Enemy : base_stats_of Armored") {
     const EnemyStats s = Enemy::base_stats_of(EnemyType::Armored);
-    CHECK(s.hp     == doctest::Approx(180.0f));
-    CHECK(s.speed  == doctest::Approx( 60.0f));
+    CHECK(s.hp == doctest::Approx(180.0f));
+    CHECK(s.speed == doctest::Approx(60.0f));
     CHECK(s.reward == 20);
     CHECK_FALSE(s.flying);
 }
 
 TEST_CASE("Enemy : base_stats_of Heli volant") {
     const EnemyStats s = Enemy::base_stats_of(EnemyType::Heli);
-    CHECK(s.hp     == doctest::Approx( 80.0f));
-    CHECK(s.speed  == doctest::Approx(100.0f));
+    CHECK(s.hp == doctest::Approx(80.0f));
+    CHECK(s.speed == doctest::Approx(100.0f));
     CHECK(s.reward == 15);
     CHECK(s.flying);
 }
 
 TEST_CASE("Enemy : base_stats_of Jet volant") {
     const EnemyStats s = Enemy::base_stats_of(EnemyType::Jet);
-    CHECK(s.hp     == doctest::Approx( 50.0f));
-    CHECK(s.speed  == doctest::Approx(200.0f));
+    CHECK(s.hp == doctest::Approx(50.0f));
+    CHECK(s.speed == doctest::Approx(200.0f));
     CHECK(s.reward == 18);
     CHECK(s.flying);
 }
@@ -295,7 +295,7 @@ TEST_CASE("Enemy : base_stats_of synchro avec instance fraiche") {
     Regular r(path);
 
     const EnemyStats s = Enemy::base_stats_of(EnemyType::Regular);
-    CHECK(s.hp     == doctest::Approx(r.max_hp()));
+    CHECK(s.hp == doctest::Approx(r.max_hp()));
     CHECK(s.reward == r.reward());
     CHECK(s.flying == r.is_flying());
 }
@@ -457,7 +457,7 @@ TEST_CASE("Enemy : Heli::on_death ignore les voisins hors portee") {
         Vec2(0.0f, 0.0f), Vec2(500.0f, 0.0f), Vec2(1000.0f, 0.0f)
     };
     auto dying = std::make_unique<Heli>(long_path);
-    auto far   = std::make_unique<Heli>(long_path);
+    auto far = std::make_unique<Heli>(long_path);
 
     far->update(3.0f);    // speed 100, 3s -> 300 px
     far->take_damage(40.0f);
