@@ -36,6 +36,11 @@ set(GAME_SOURCES
     src/render/SpriteRegistry.cpp
     src/render/Font.cpp
     src/render/HUD.cpp
+    src/render/HudButton.cpp
+    src/render/HudTopBar.cpp
+    src/render/HudSidePanel.cpp
+    src/render/HudBottomBar.cpp
+    src/render/HudEndOverlay.cpp
 
     src/input/InputHandler.cpp
 )
