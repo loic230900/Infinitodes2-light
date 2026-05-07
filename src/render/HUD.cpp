@@ -131,7 +131,7 @@ void HUD::Button::trigger() const {
     if (callback_) callback_();
 }
 
-void HUD::Button::render(Renderer& renderer, Font& font, bool hovered, bool enabled) const {
+void HUD::Button::render(Renderer& renderer, const Font& font, bool hovered, bool enabled) const {
     // fond + bordure
     SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
     const SDL_Color bg = !enabled ? COLOR_BTN_DISABLE
@@ -373,7 +373,7 @@ void HUD::draw_right_panel(Renderer& renderer,
             const Button& btn     = place_buttons_[i];
             const bool    enabled = money >= Tower::cost_of(PLACE_ORDER[i]);
             const bool    hovered = btn.contains(mouse);
-            btn.render(renderer, const_cast<Font&>(font_), hovered, enabled);
+            btn.render(renderer, font_, hovered, enabled);
         }
 
         // preview des stats du type survole, sous les boutons.
@@ -510,7 +510,7 @@ void HUD::draw_right_panel(Renderer& renderer,
         if (upg) {
             const bool enabled = money >= tower->upgrade_cost();
             const bool hovered = upgrade_button_.contains(mouse);
-            upgrade_button_.render(renderer, const_cast<Font&>(font_), hovered, enabled);
+            upgrade_button_.render(renderer, font_, hovered, enabled);
 
             // cout a droite dans le rect du bouton, centre verticalement.
             // Superpose le rendu standard : libelle a gauche en TEXT/DIM,
@@ -616,7 +616,7 @@ void HUD::draw_modifier_block(Renderer& renderer, Vec2 mouse,
         const int          cost    = partie_->next_modifier_cost(type);
         const bool         enabled = partie_->money() >= cost;
         const bool         hovered = btn.contains(mouse);
-        btn.render(renderer, const_cast<Font&>(font_), hovered, enabled);
+        btn.render(renderer, font_, hovered, enabled);
 
         // cout progressif affiche a droite du bouton (comme upgrade_button_)
         const SDL_Rect    r        = btn.rect();
@@ -703,9 +703,9 @@ void HUD::draw_end_screen(Renderer& renderer, Vec2 mouse,
 
     // boutons : rejouer toujours actif, niveau suivant selon disponibilite
     const bool next_enabled = partie_->has_next_level();
-    restart_button_.render(renderer, const_cast<Font&>(font_),
+    restart_button_.render(renderer, font_,
                            restart_button_.contains(mouse), true);
-    next_level_button_.render(renderer, const_cast<Font&>(font_),
+    next_level_button_.render(renderer, font_,
                               next_level_button_.contains(mouse), next_enabled);
 }
 

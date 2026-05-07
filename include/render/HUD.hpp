@@ -74,7 +74,7 @@ private:
 
         bool contains(Vec2 point) const;
         void trigger() const;
-        void render(Renderer& renderer, Font& font, bool hovered, bool enabled) const;
+        void render(Renderer& renderer, const Font& font, bool hovered, bool enabled) const;
 
         /// @brief Expose le rect fige en bind() pour positionner du
         ///        contenu relatif au bouton sans dupliquer le layout.

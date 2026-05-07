@@ -47,5 +47,11 @@ target_include_directories(tests PRIVATE
 target_link_libraries(tests PRIVATE
     SDL2::SDL2
     SDL2_ttf::SDL2_ttf
-    SDL2_image::SDL2_image         
+    SDL2_image::SDL2_image
+)
+
+add_test(
+    NAME tests
+    COMMAND tests
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
 )
