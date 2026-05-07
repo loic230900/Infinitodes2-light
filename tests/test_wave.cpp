@@ -193,12 +193,12 @@ TEST_CASE("WaveManager : route_for aiguille les volants sur paths[1]") {
 
     // Volants -> paths[1]
     CHECK(&WaveManager::route_for(EnemyType::Heli, paths) == &paths[1]);
-    CHECK(&WaveManager::route_for(EnemyType::Jet,  paths) == &paths[1]);
+    CHECK(&WaveManager::route_for(EnemyType::Jet, paths) == &paths[1]);
 
     // Terrestres -> paths[0]
     CHECK(&WaveManager::route_for(EnemyType::Regular, paths) == &paths[0]);
-    CHECK(&WaveManager::route_for(EnemyType::Fast,    paths) == &paths[0]);
-    CHECK(&WaveManager::route_for(EnemyType::Strong,  paths) == &paths[0]);
+    CHECK(&WaveManager::route_for(EnemyType::Fast, paths) == &paths[0]);
+    CHECK(&WaveManager::route_for(EnemyType::Strong, paths) == &paths[0]);
     CHECK(&WaveManager::route_for(EnemyType::Armored, paths) == &paths[0]);
 }
 
@@ -208,8 +208,8 @@ TEST_CASE("WaveManager : route_for fallback sur paths[0] si pas de path alt") {
     };
 
     // Aucun path alternatif -> tout le monde sur paths[0], y compris les volants
-    CHECK(&WaveManager::route_for(EnemyType::Heli,    paths) == &paths[0]);
-    CHECK(&WaveManager::route_for(EnemyType::Jet,     paths) == &paths[0]);
+    CHECK(&WaveManager::route_for(EnemyType::Heli, paths) == &paths[0]);
+    CHECK(&WaveManager::route_for(EnemyType::Jet, paths) == &paths[0]);
     CHECK(&WaveManager::route_for(EnemyType::Regular, paths) == &paths[0]);
 }
 

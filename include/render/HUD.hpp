@@ -17,11 +17,10 @@
 class Renderer;
 class Partie;
 
-/// @brief Facade de la HUD : compose les sous-modules par zone d'ecran
-///        (topbar, sidepanel, bottombar, endoverlay), garde la file des
-///        notifications. Possede les 3 fonts partagees, distribuees aux
-///        sous-modules par reference const. bind() est re-appelable si la
-///        Scene change.
+/// @brief Compose les sous-modules HUD par zone d'ecran (topbar, sidepanel,
+///        bottombar, endoverlay), garde la file des notifications. Possede
+///        les 3 fonts partagees, distribuees aux sous-modules par reference
+///        const. bind() est re-appelable si la Scene change.
 class HUD {
 public:
     static constexpr int SIDEBAR_W = 220;
@@ -81,8 +80,8 @@ public:
 private:
     struct Notification {
         std::string text;
-        float       remaining;  // secondes restantes avant expiration
-        float       initial;    // duree totale, sert au calcul du fade
+        float remaining;  // secondes restantes avant expiration
+        float initial;    // duree totale, sert au calcul du fade
     };
 
     void draw_notifications(Renderer&, int win_w, int win_h) const;
@@ -95,9 +94,9 @@ private:
     Font small_font_;
     Font title_font_;
 
-    HudTopBar     topbar_;
-    HudSidePanel  sidepanel_;
-    HudBottomBar  bottombar_;
+    HudTopBar topbar_;
+    HudSidePanel sidepanel_;
+    HudBottomBar bottombar_;
     HudEndOverlay endoverlay_;
 
     std::deque<Notification> notifications_;

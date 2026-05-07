@@ -197,9 +197,6 @@ void WaveManager::call_next_wave() {
 
 const std::vector<Vec2>& WaveManager::route_for(EnemyType type,
                                                  const std::vector<std::vector<Vec2>>& paths) {
-    // Volants (Heli, Jet) empruntent paths[1] si la carte en declare un.
-    // Duplication intentionnelle avec les ctors Heli/Jet: 2 valeurs stables,
-    // ajouter un nouvel ennemi volant implique de mettre a jour ici aussi.
     const bool flying = (type == EnemyType::Heli || type == EnemyType::Jet);
     if (flying && paths.size() >= 2) return paths[1];
     return paths[0];

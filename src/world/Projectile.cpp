@@ -19,9 +19,7 @@ void Projectile::update(float delta, const std::vector<std::unique_ptr<Enemy>>& 
 
     const bool target_valid = std::any_of(enemies.begin(), enemies.end(),
         [this](const std::unique_ptr<Enemy>& e) {
-            return e.get() == target_
-                && e->is_alive()
-                && !e->has_reached_exit();
+            return e.get() == target_ && e->is_active();
         });
 
     if (!target_valid) {
@@ -82,7 +80,7 @@ SlowProjectile::SlowProjectile(Vec2 position, Enemy* target, float speed, float 
 
 void SlowProjectile::apply_impact(Enemy& target,
                                   const std::vector<std::unique_ptr<Enemy>>& enemies) {
-    Projectile::apply_impact(target, enemies);   // degats + credit XP centralises
+    Projectile::apply_impact(target, enemies);
     target.apply_slow(slow_factor_, slow_duration_);
 }
 
@@ -93,19 +91,15 @@ AoeProjectile::AoeProjectile(Vec2 position, Enemy* target, float speed, float da
 
 void AoeProjectile::apply_impact(Enemy& target,
                                  const std::vector<std::unique_ptr<Enemy>>& enemies) {
-    // damage + XP sur la cible primaire
     Projectile::apply_impact(target, enemies);
 
-    // splash sur les voisins dans le rayon, XP aussi sur les kills splash
-    // (sinon AOE serait penalisee vs damage direct pour le gain d'XP).
-    // On reutilise Projectile::apply_impact pour ne pas dupliquer la logique
-    // "take_damage + grant_xp on kill" et profiter du friend declare sur Tower.
+    // splash : memes degats et meme credit XP que la cible primaire
     const Vec2 epicenter = target.position();
     const float r_sq = aoe_radius_ * aoe_radius_;
     for (const auto& e : enemies) {
         Enemy* other = e.get();
         if (other == &target) continue;
-        if (!other->is_alive() || other->has_reached_exit()) continue;
+        if (!other->is_active()) continue;
         if (epicenter.distance_squared_to(other->position()) > r_sq) continue;
         Projectile::apply_impact(*other, enemies);
     }
@@ -126,7 +120,7 @@ Enemy* PenetrationProjectile::find_next_target(
 
     for (const auto& e : enemies) {
         Enemy* candidate = e.get();
-        if (!candidate->is_alive() || candidate->has_reached_exit()) continue;
+        if (!candidate->is_active()) continue;
 
         // exclure les deja touches (comparaison de pointeurs bruts, pas de deref)
         if (std::find(already_hit_.begin(), already_hit_.end(), candidate)
@@ -153,7 +147,7 @@ void PenetrationProjectile::update(float delta,
     const bool target_valid = (target_ != nullptr) && std::any_of(
         enemies.begin(), enemies.end(),
         [this](const std::unique_ptr<Enemy>& e) {
-            return e.get() == target_ && e->is_alive() && !e->has_reached_exit();
+            return e.get() == target_ && e->is_active();
         });
 
     if (!target_valid) {
@@ -167,7 +161,7 @@ void PenetrationProjectile::update(float delta,
 
     if (dist > 1e-6f) last_direction_ = to_target.normalized();
 
-    auto handle_impact = [&]() {
+    auto on_hit = [&]() {
         apply_impact(*target_, enemies);
         already_hit_.push_back(target_);
         ++impacts_done_;
@@ -177,14 +171,14 @@ void PenetrationProjectile::update(float delta,
     };
 
     if (dist <= HIT_RADIUS) {
-        handle_impact();
+        on_hit();
         return;
     }
 
     const float step = speed_ * delta;
     if (step >= dist) {
         position_ = target_pos;
-        handle_impact();
+        on_hit();
     } else {
         position_ += last_direction_ * step;
     }

@@ -70,11 +70,11 @@ TEST_CASE("Modifier : create retourne le bon type derive") {
 }
 
 TEST_CASE("Modifier : cost_of coherent entre les trois types") {
-    CHECK(Modifier::cost_of(ModifierType::Damage)      == 60);
-    CHECK(Modifier::cost_of(ModifierType::Range)       == 50);
+    CHECK(Modifier::cost_of(ModifierType::Damage) == 60);
+    CHECK(Modifier::cost_of(ModifierType::Range) == 50);
     CHECK(Modifier::cost_of(ModifierType::AttackSpeed) == 70);
 }
-    
+
 
 TEST_CASE("Tower : effective_stats sans modificateur == stats()") {
     Basic tower({100.0f, 100.0f});
@@ -83,8 +83,8 @@ TEST_CASE("Tower : effective_stats sans modificateur == stats()") {
     tower.refresh_modifiers(empty);
     const TowerStats raw = tower.stats();
     const TowerStats eff = tower.effective_stats();
-    CHECK(eff.damage       == doctest::Approx(raw.damage));
-    CHECK(eff.range        == doctest::Approx(raw.range));
+    CHECK(eff.damage == doctest::Approx(raw.damage));
+    CHECK(eff.range == doctest::Approx(raw.range));
     CHECK(eff.attack_speed == doctest::Approx(raw.attack_speed));
 }
 

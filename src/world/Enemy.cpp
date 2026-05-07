@@ -26,8 +26,7 @@ Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying
     }
 }
 
-// ctor de split: delegue au primaire puis repositionne en plein chemin.
-// La delegation evite de dupliquer l'initializer list.
+// ctor de split : delegue puis repositionne en plein chemin.
 Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying,
              int reward, const std::vector<Vec2>& path, Vec2 start_pos, int start_waypoint)
     : Enemy(type, max_hp, speed, armor, flying, reward, path) {
@@ -42,7 +41,7 @@ Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying
 }
 
 void Enemy::update(float delta) {
-    if (reached_exit_ || !is_alive()) return;
+    if (!is_active()) return;
 
     float effective_speed = speed_ * slow_factor_;
 
@@ -83,6 +82,7 @@ void Enemy::update(float delta) {
 
 bool Enemy::is_alive() const { return hp_ > 0.0f; }
 bool Enemy::has_reached_exit() const { return reached_exit_; }
+bool Enemy::is_active() const { return is_alive() && !reached_exit_; }
 Vec2 Enemy::position() const { return position_; }
 EnemyType Enemy::type() const { return type_; }
 float Enemy::hp() const { return hp_; }
@@ -102,7 +102,6 @@ void Enemy::take_damage(float amount) {
     if (hp_ < 0.0f) hp_ = 0.0f;
 }
 
-// Heal symetrique : plafonne a max_hp_, no-op sur un mort (pas de resurrection).
 void Enemy::heal(float amount) {
     if (hp_ <= 0.0f) return;
     hp_ += amount;
@@ -119,7 +118,7 @@ void Enemy::on_death(std::vector<std::unique_ptr<Enemy>>& /*enemies*/,
 }
 
 void Enemy::render(Renderer& renderer) const {
-    if (!is_alive() || reached_exit_) return;
+    if (!is_active()) return;
 
     int size = SPRITE_SIZE;
     SDL_Rect rect = {
@@ -188,8 +187,7 @@ Fast::Fast(const std::vector<Vec2>& path)
 Strong::Strong(const std::vector<Vec2>& path)
     : Enemy(EnemyType::Strong, 250.0f, 50.0f, 0.1f, false, 25, path) {}
 
-// Strong split : 2 Regular au meme point de progression. path(), position() et
-// current_waypoint() sont les accesseurs protected de Enemy, appelables via this.
+// Split : 2 Regular au meme point de progression sur le path.
 void Strong::on_death(std::vector<std::unique_ptr<Enemy>>& /*enemies*/,
                       std::vector<std::unique_ptr<Enemy>>& spawn_out) {
     constexpr int SPLIT_COUNT = 2;
@@ -202,11 +200,8 @@ void Strong::on_death(std::vector<std::unique_ptr<Enemy>>& /*enemies*/,
 Armored::Armored(const std::vector<Vec2>& path)
     : Enemy(EnemyType::Armored, 180.0f, 60.0f, 0.5f, false, 20, path) {}
 
-// Regen passive : applique heal() avant le deplacement. Le guard is_alive()
-// evite un appel inutile (heal() court-circuite aussi les morts, mais c'est
-// plus clair de ne pas appeler).
 void Armored::update(float delta) {
-    if (is_alive() && !has_reached_exit()) {
+    if (is_active()) {
         heal(REGEN_PER_SEC * delta);
     }
     Enemy::update(delta);
@@ -215,8 +210,7 @@ void Armored::update(float delta) {
 Heli::Heli(const std::vector<Vec2>& path)
     : Enemy(EnemyType::Heli, 80.0f, 100.0f, 0.0f, true, 15, path) {}
 
-// Aura de soin : +30 HP aux Heli/Jet vivants a moins de 150 px.
-// !is_alive() ecarte le Heli mourant (hp=0) et tout autre mourant de la meme frame.
+// Aura de soin : +AURA_HEAL aux Heli/Jet vivants dans le rayon.
 void Heli::on_death(std::vector<std::unique_ptr<Enemy>>& enemies,
                     std::vector<std::unique_ptr<Enemy>>& /*spawn_out*/) {
     const Vec2 here = position();

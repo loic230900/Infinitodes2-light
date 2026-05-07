@@ -122,7 +122,7 @@ void Map::build_ground_path() {
     }};
 
     std::vector<std::pair<int,int>> visited;
-    std::vector<Vec2>               path;
+    std::vector<Vec2> path;
 
     visited.push_back({start_row, start_col});
     path.push_back(grid_to_pixel(start_row, start_col));
@@ -192,11 +192,11 @@ bool Map::is_playable() const {
 
 char Map::case_to_char(CaseType type) noexcept {
     switch (type) {
-        case CaseType::Empty:     return '.';
-        case CaseType::Path:      return '#';
+        case CaseType::Empty: return '.';
+        case CaseType::Path: return '#';
         case CaseType::TowerSpot: return 'T';
-        case CaseType::Spawn:     return 'S';
-        case CaseType::Exit:      return 'E';
+        case CaseType::Spawn: return 'S';
+        case CaseType::Exit: return 'E';
     }
     unreachable("case_to_char: CaseType inconnu");
 }
@@ -249,7 +249,7 @@ void Map::render(Renderer& renderer) const {
             const SDL_Rect rect = {c * CASE_SIZE, r * CASE_SIZE, CASE_SIZE, CASE_SIZE};
             const CaseType type = grid_[r][c];
 
-            // 1.couche de base : grass sous Empty/TowerSpot, path_sprite sous Path/Spawn/Exit
+            // fond : grass sous Empty/TowerSpot, path_sprite sous Path/Spawn/Exit
             const Texture* base = nullptr;
             switch (type) {
                 case CaseType::Empty:
@@ -287,7 +287,7 @@ void Map::render(Renderer& renderer) const {
                 SDL_RenderFillRect(renderer.get(), &rect);
             }
 
-            // 2.overlays: socle sur TowerSpot, marqueur bleu sur Spawn, rouge sur Exit
+            // overlays : socle sur TowerSpot, teinte sur Spawn et Exit
             if (type == CaseType::TowerSpot && spot_sprite_) {
                 SDL_RenderCopy(renderer.get(), spot_sprite_->get(), nullptr, &rect);
             } else if (type == CaseType::Spawn && base) {

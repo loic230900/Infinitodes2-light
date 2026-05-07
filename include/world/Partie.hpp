@@ -26,15 +26,13 @@ public:
     /// @brief Playing : gameplay normal. Victory/Defeat : gele, seuls R/N actifs.
     enum class State { Playing, Victory, Defeat };
 
-    /// @brief Game y rebinde les sprites de tuiles apres (re)chargement.
+    // Hooks d'observation. Game branche les sprites/font sur les entites
+    // creees, le HUD sur les notifications, et la Scene sur les changements
+    // d'etat. Tous optionnels.
     using LevelLoadedHook = std::function<void(Map&)>;
-    /// @brief Game y branche le sprite de l'ennemi spawne (vague ou split).
     using EnemyAddedHook = std::function<void(Enemy&)>;
-    /// @brief Game y branche sprite et font de label.
     using TowerAddedHook = std::function<void(Tower&)>;
-    /// @brief Game le branche sur HUD::push_notification.
     using NotificationHook = std::function<void(const std::string&)>;
-    /// @brief Game y swap la Scene (Playing <-> Victory/Defeat).
     using StateChangedHook = std::function<void(State)>;
 
     /// @brief Two-phase init : ne charge pas de niveau. Brancher les hooks
@@ -57,17 +55,17 @@ public:
     /// @brief No-op si paused() ou state() != Playing.
     void update(float delta);
 
-    void try_place_tower(TowerType type);
-    void try_upgrade_tower();
-    void try_start_placing_modifier(ModifierType type);
+    void place_tower(TowerType type);
+    void upgrade_tower();
+    void start_placing_modifier(ModifierType type);
 
     /// @brief world_pos en repere map (translate du TOPBAR par Game).
     ///        Quitte le mode placement quoi qu'il arrive.
-    void try_place_modifier_at(Vec2 world_pos);
+    void place_modifier_at(Vec2 world_pos);
 
     void cancel_placing_modifier();
-    void try_restart_current();
-    void try_load_next_level();
+    void restart_current();
+    void load_next_level();
     void call_next_wave();
     void toggle_pause();
 

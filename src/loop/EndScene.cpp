@@ -22,8 +22,8 @@ EndScene::EndScene(Partie& partie, HUD& hud,
 void EndScene::handle_input(const InputHandler& input) {
     if (input.mouse_clicked())
         hud_.handle_click_end(input.mouse_position());
-    if (input.pressed(SDL_SCANCODE_R)) partie_.try_restart_current();
-    if (input.pressed(SDL_SCANCODE_N)) partie_.try_load_next_level();
+    if (input.pressed(SDL_SCANCODE_R)) partie_.restart_current();
+    if (input.pressed(SDL_SCANCODE_N)) partie_.load_next_level();
 }
 
 void EndScene::render(Renderer& renderer, Vec2 mouse_pos) const {

@@ -16,12 +16,11 @@ Game::Game(std::vector<std::string> level_paths)
     tower_label_font_ = std::make_shared<Font>(FONT_PATH, TOWER_LABEL_FONT_SIZE);
     load_sprites();
 
-    // hooks branches AVANT start(): sinon le 1er level_loaded (interne a
-    // restart(0)) part a vide et les sprites de tuiles ne sont pas binds.
-    partie_.set_level_loaded_hook ([this](Map& m)   { on_level_loaded(m); });
-    partie_.set_enemy_added_hook  ([this](Enemy& e) { on_enemy_added(e);  });
-    partie_.set_tower_added_hook  ([this](Tower& t) { on_tower_added(t);  });
-    partie_.set_notification_hook ([this](const std::string& s) {
+    // hooks branches avant start() : le premier level_loaded est emis pendant restart(0).
+    partie_.set_level_loaded_hook([this](Map& m) { on_level_loaded(m); });
+    partie_.set_enemy_added_hook([this](Enemy& e) { on_enemy_added(e); });
+    partie_.set_tower_added_hook([this](Tower& t) { on_tower_added(t); });
+    partie_.set_notification_hook([this](const std::string& s) {
         hud_.push_notification(s);
     });
     partie_.set_state_changed_hook([this](Partie::State s) { on_state_changed(s); });
@@ -29,11 +28,11 @@ Game::Game(std::vector<std::string> level_paths)
     partie_.start();
 
     HudActions actions;
-    actions.place_tower = [this](TowerType t) { partie_.try_place_tower(t); };
-    actions.upgrade_tower = [this] { partie_.try_upgrade_tower(); };
-    actions.start_place_modifier = [this](ModifierType t) { partie_.try_start_placing_modifier(t); };
-    actions.restart = [this] { partie_.try_restart_current(); };
-    actions.next_level = [this] { partie_.try_load_next_level(); };
+    actions.place_tower = [this](TowerType t) { partie_.place_tower(t); };
+    actions.upgrade_tower = [this] { partie_.upgrade_tower(); };
+    actions.start_place_modifier = [this](ModifierType t) { partie_.start_placing_modifier(t); };
+    actions.restart = [this] { partie_.restart_current(); };
+    actions.next_level = [this] { partie_.load_next_level(); };
     hud_.bind(partie_, std::move(actions), WINDOW_WIDTH, WINDOW_HEIGHT,
               [this](TowerType t) { return tower_sprite(t); },
               [this](EnemyType t) { return enemy_sprite(t); });

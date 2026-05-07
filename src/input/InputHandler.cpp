@@ -1,42 +1,35 @@
 #include "input/InputHandler.hpp"
 
 void InputHandler::poll() {
-    // reset des flags "bord montant" : ne persistent qu'une frame
     pressed_this_frame_.clear();
     left_click_this_frame_ = false;
     right_click_this_frame_ = false;
-    // mouse_pos_ conserve sa derniere valeur : le curseur ne disparait pa
-    
+
     SDL_Event event;
-    while(SDL_PollEvent(&event)){
-        switch(event.type) {
+    while (SDL_PollEvent(&event)) {
+        switch (event.type) {
             case SDL_QUIT:
                 quit_ = true;
                 break;
 
             case SDL_KEYDOWN:
-                // ignorer l'auto-repeat OS pour n'avoir qu'un bord montant
                 if (event.key.repeat) break;
-                if (event.key.keysym.sym == SDLK_ESCAPE) {
-                    quit_ = true;
-                }
+                if (event.key.keysym.sym == SDLK_ESCAPE) quit_ = true;
                 pressed_this_frame_.insert(event.key.keysym.scancode);
                 break;
 
             case SDL_MOUSEMOTION:
                 mouse_pos_ = Vec2(static_cast<float>(event.motion.x),
-                                    static_cast<float>(event.motion.y));
+                                  static_cast<float>(event.motion.y));
                 break;
-            
+
             case SDL_MOUSEBUTTONDOWN:
-                // SDL_MOUSEBUTTONDOWN livre aussi les coordonnees: on les capture
-                // pour le cas ou l'utilisateur clique sans avoir bouge la souris avant
                 mouse_pos_ = Vec2(static_cast<float>(event.button.x),
-                                    static_cast<float>(event.button.y));
+                                  static_cast<float>(event.button.y));
                 if (event.button.button == SDL_BUTTON_LEFT) left_click_this_frame_ = true;
                 else if (event.button.button == SDL_BUTTON_RIGHT) right_click_this_frame_ = true;
                 break;
-        
+
             default:
                 break;
         }

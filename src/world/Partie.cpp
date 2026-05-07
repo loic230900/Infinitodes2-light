@@ -116,7 +116,7 @@ void Partie::update(float delta) {
     }
 
     enemies_.erase_if([](const Enemy& e) {
-        return !e.is_alive() || e.has_reached_exit();
+        return !e.is_active();
     });
 
     if (!spawn_out.empty()) {
@@ -137,7 +137,7 @@ void Partie::update(float delta) {
     }
 }
 
-void Partie::try_place_tower(TowerType type) {
+void Partie::place_tower(TowerType type) {
     if (state_ != State::Playing) return;
     const auto& spots = map_->tower_spots();
     if (selected_spot_ >= spots.size()) return;
@@ -161,7 +161,7 @@ void Partie::try_place_tower(TowerType type) {
     notify("Tour placee. Argent restant: " + std::to_string(money_));
 }
 
-void Partie::try_upgrade_tower() {
+void Partie::upgrade_tower() {
     if (state_ != State::Playing) return;
     const auto& spots = map_->tower_spots();
     if (selected_spot_ >= spots.size()) return;
@@ -195,7 +195,7 @@ void Partie::try_upgrade_tower() {
            + ". Argent restant: " + std::to_string(money_));
 }
 
-void Partie::try_start_placing_modifier(ModifierType type) {
+void Partie::start_placing_modifier(ModifierType type) {
     if (state_ != State::Playing) return;
     const int cost = next_modifier_cost(type);
     if (money_ < cost) {
@@ -207,7 +207,7 @@ void Partie::try_start_placing_modifier(ModifierType type) {
     notify("Mode placement modificateur - clic-droit: annuler");
 }
 
-void Partie::try_place_modifier_at(Vec2 world_pos) {
+void Partie::place_modifier_at(Vec2 world_pos) {
     if (!placing_modifier_.has_value()) return;
     const ModifierType type = *placing_modifier_;
     placing_modifier_.reset();
@@ -260,12 +260,12 @@ void Partie::cancel_placing_modifier() {
     }
 }
 
-void Partie::try_restart_current() {
+void Partie::restart_current() {
     notify("Redemarrage du niveau " + std::to_string(current_level_ + 1));
     restart(current_level_);
 }
 
-void Partie::try_load_next_level() {
+void Partie::load_next_level() {
     if (!has_next_level()) {
         notify("Pas de niveau suivant");
         return;

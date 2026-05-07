@@ -182,7 +182,7 @@ void HudSidePanel::render(Renderer& renderer, Vec2 mouse,
         hud::COLOR_BORDER.r, hud::COLOR_BORDER.g,
         hud::COLOR_BORDER.b, hud::COLOR_BORDER.a);
     SDL_RenderDrawLine(renderer.get(),
-        panel.x + HUD::PADDING,                  y,
+        panel.x + HUD::PADDING, y,
         panel.x + HUD::SIDEBAR_W - HUD::PADDING, y);
     y += HUD::PADDING + 2;
 

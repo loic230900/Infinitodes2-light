@@ -57,7 +57,7 @@ void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemi
     std::vector<Enemy*> viable;
     viable.reserve(enemies.size());
     for (const auto& e : enemies) {
-        if (!e->is_alive() || e->has_reached_exit()) continue;
+        if (!e->is_active()) continue;
         if (!can_target(*e)) continue;
         if (position_.distance_squared_to(e->position()) > range_sq) continue;
         viable.push_back(e.get());
@@ -67,26 +67,29 @@ void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemi
     Enemy* target = *std::min_element(viable.begin(), viable.end(),
                                       TargetPriority{position_});
 
-    const Vec2 to_target = target->position() - position_;
-    const float target_angle = to_target.angle();
-
-    float diff = target_angle - current_angle_;
-    while (diff > PI) diff -= 2.0f * PI;
-    while (diff < -PI) diff += 2.0f * PI;
-
-    const float max_step = rotation_speed_ * delta;
-    const bool aligned = std::abs(diff) <= max_step;
-    if (aligned) {
-        current_angle_ = target_angle;
-    } else {
-        current_angle_ += (diff > 0.0f ? max_step : -max_step);
-    }
+    const bool aligned = aim_at(target->position(), delta);
 
     const float eff_attack_speed = attack_speed_ * mod_attack_speed_mult_;
     if (aligned && attack_cooldown_ <= 0.0f) {
         projectiles.push_back(emit_projectile(target));
         attack_cooldown_ = 1.0f / eff_attack_speed;
     }
+}
+
+bool Tower::aim_at(Vec2 target_pos, float delta) {
+    const float target_angle = (target_pos - position_).angle();
+
+    float diff = target_angle - current_angle_;
+    while (diff > PI) diff -= 2.0f * PI;
+    while (diff < -PI) diff += 2.0f * PI;
+
+    const float max_step = rotation_speed_ * delta;
+    if (std::abs(diff) <= max_step) {
+        current_angle_ = target_angle;
+        return true;
+    }
+    current_angle_ += (diff > 0.0f ? max_step : -max_step);
+    return false;
 }
 
 bool Tower::can_target(const Enemy& enemy) const {
@@ -134,7 +137,7 @@ void Tower::render(Renderer& renderer) const {
         SDL_RenderDrawLine(renderer.get(), cx, cy, tx, ty);
     }
 
-        if (upgrade_level_ > 0 && font_) {
+    if (upgrade_level_ > 0 && font_) {
         if (label_cached_level_ != upgrade_level_) {
             const std::string label = "Niv ." + std::to_string(upgrade_level_);
             SDL_Color white{255, 255, 255, 255};
@@ -205,8 +208,8 @@ int Tower::upgrade_cost() const {
 
 void Tower::upgrade() {
     if (!can_upgrade()) return;
-    damage_       *= UPGRADE_DAMAGE_MULT;
-    range_        *= UPGRADE_RANGE_MULT;
+    damage_ *= UPGRADE_DAMAGE_MULT;
+    range_ *= UPGRADE_RANGE_MULT;
     attack_speed_ *= UPGRADE_ATTACK_SPEED_MULT;
     ++upgrade_level_;
 }
@@ -225,8 +228,8 @@ TowerStats Tower::stats() const {
 TowerStats Tower::next_level_stats() const {
     if (!can_upgrade()) return stats();
     return {
-        damage_       * UPGRADE_DAMAGE_MULT,
-        range_        * UPGRADE_RANGE_MULT,
+        damage_ * UPGRADE_DAMAGE_MULT,
+        range_ * UPGRADE_RANGE_MULT,
         attack_speed_ * UPGRADE_ATTACK_SPEED_MULT,
         projectile_speed_
     };
@@ -263,9 +266,8 @@ void Tower::grant_xp(int amount) {
 }
 
 void Tower::apply_tier_bonus(int /*tier*/) {
-    // boost generique: leger renforcement de stats a chaque palier
-    damage_ *= 1.10f;
-    range_  *= 1.05f;
+    damage_ *= TIER_DAMAGE_MULT;
+    range_ *= TIER_RANGE_MULT;
 }
 
 Basic::Basic(Vec2 position)
@@ -352,8 +354,8 @@ void Tower::refresh_modifiers(const std::vector<std::unique_ptr<Modifier>>& modi
 
 TowerStats Tower::effective_stats() const {
     return {
-        damage_       * mod_damage_mult_,
-        range_        * mod_range_mult_,
+        damage_ * mod_damage_mult_,
+        range_ * mod_range_mult_,
         attack_speed_ * mod_attack_speed_mult_,
         projectile_speed_
     };
@@ -362,8 +364,8 @@ TowerStats Tower::effective_stats() const {
 TowerStats Tower::next_level_effective_stats() const {
     if (!can_upgrade()) return effective_stats();
     return {
-        damage_       * UPGRADE_DAMAGE_MULT       * mod_damage_mult_,
-        range_        * UPGRADE_RANGE_MULT        * mod_range_mult_,
+        damage_ * UPGRADE_DAMAGE_MULT * mod_damage_mult_,
+        range_ * UPGRADE_RANGE_MULT * mod_range_mult_,
         attack_speed_ * UPGRADE_ATTACK_SPEED_MULT * mod_attack_speed_mult_,
         projectile_speed_
     };
@@ -387,38 +389,22 @@ void Antiair::update(float delta,
     std::vector<Enemy*> viable;
     viable.reserve(enemies.size());
     for (const auto& e : enemies) {
-        if (!e->is_alive() || e->has_reached_exit()) continue;
+        if (!e->is_active()) continue;
         if (!can_target(*e)) continue;
         if (position_.distance_squared_to(e->position()) > range_sq) continue;
         viable.push_back(e.get());
     }
     if (viable.empty()) return;
 
-    // Garde les max_targets_ plus prioritaires en tete via partial_sort
-    // (les plus avances sur le path, tie-break par distance).
-    const std::size_t max_n = static_cast<std::size_t>(max_targets_);
-    const std::size_t k = std::min(max_n, viable.size());
+    // partial_sort : on ne trie que les max_targets_ premiers selon la priorite,
+    // les autres restent non-ordonnes a la fin du vector.
+    const std::size_t k = std::min(static_cast<std::size_t>(max_targets_), viable.size());
     std::partial_sort(viable.begin(), viable.begin() + k, viable.end(),
                       TargetPriority{position_});
     viable.resize(k);
 
-    Enemy* primary = viable.front();
-    const Vec2 to_primary = primary->position() - position_;
-    const float target_angle = to_primary.angle();
+    const bool aligned = aim_at(viable.front()->position(), delta);
 
-    float diff = target_angle - current_angle_;
-    while (diff > PI) diff -= 2.0f * PI;
-    while (diff < -PI) diff += 2.0f * PI;
-
-    const float max_step = rotation_speed_ * delta;
-    const bool aligned = std::abs(diff) <= max_step;
-    if (aligned) {
-        current_angle_ = target_angle;
-    } else {
-        current_angle_ += (diff > 0.0f ? max_step : -max_step);
-    }
-
-    // tir : un projectile par cible, cooldown unique pour le cycle entier
     const float eff_attack_speed = attack_speed_ * mod_attack_speed_mult_;
     if (aligned && attack_cooldown_ <= 0.0f) {
         for (Enemy* t : viable) {

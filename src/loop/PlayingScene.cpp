@@ -39,7 +39,7 @@ void PlayingScene::handle_input(const InputHandler& input) {
             const Vec2 world = to_world(mouse);
             if (inside_map(world)) {
                 if (partie_.placing_modifier().has_value()) {
-                    partie_.try_place_modifier_at(world);
+                    partie_.place_modifier_at(world);
                 } else {
                     partie_.select_spot_at_world(world);
                 }
@@ -48,17 +48,17 @@ void PlayingScene::handle_input(const InputHandler& input) {
     }
     if (input.mouse_right_clicked()) partie_.cancel_placing_modifier();
 
-    if (input.pressed(SDL_SCANCODE_1)) partie_.try_place_tower(TowerType::Basic);
-    if (input.pressed(SDL_SCANCODE_2)) partie_.try_place_tower(TowerType::Sniper);
-    if (input.pressed(SDL_SCANCODE_3)) partie_.try_place_tower(TowerType::Cannon);
-    if (input.pressed(SDL_SCANCODE_4)) partie_.try_place_tower(TowerType::Freezing);
-    if (input.pressed(SDL_SCANCODE_5)) partie_.try_place_tower(TowerType::Antiair);
+    if (input.pressed(SDL_SCANCODE_1)) partie_.place_tower(TowerType::Basic);
+    if (input.pressed(SDL_SCANCODE_2)) partie_.place_tower(TowerType::Sniper);
+    if (input.pressed(SDL_SCANCODE_3)) partie_.place_tower(TowerType::Cannon);
+    if (input.pressed(SDL_SCANCODE_4)) partie_.place_tower(TowerType::Freezing);
+    if (input.pressed(SDL_SCANCODE_5)) partie_.place_tower(TowerType::Antiair);
 
-    if (input.pressed(SDL_SCANCODE_6)) partie_.try_start_placing_modifier(ModifierType::Damage);
-    if (input.pressed(SDL_SCANCODE_7)) partie_.try_start_placing_modifier(ModifierType::Range);
-    if (input.pressed(SDL_SCANCODE_8)) partie_.try_start_placing_modifier(ModifierType::AttackSpeed);
+    if (input.pressed(SDL_SCANCODE_6)) partie_.start_placing_modifier(ModifierType::Damage);
+    if (input.pressed(SDL_SCANCODE_7)) partie_.start_placing_modifier(ModifierType::Range);
+    if (input.pressed(SDL_SCANCODE_8)) partie_.start_placing_modifier(ModifierType::AttackSpeed);
 
-    if (input.pressed(SDL_SCANCODE_U))      partie_.try_upgrade_tower();
+    if (input.pressed(SDL_SCANCODE_U))      partie_.upgrade_tower();
     if (input.pressed(SDL_SCANCODE_SPACE))  partie_.toggle_pause();
     if (input.pressed(SDL_SCANCODE_RETURN)) partie_.call_next_wave();
 }

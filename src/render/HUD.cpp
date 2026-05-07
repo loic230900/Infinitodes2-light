@@ -19,12 +19,10 @@ void HUD::bind(const Partie& partie, HudActions actions,
                int window_width, int window_height,
                TowerSpriteFn tower_sprite, EnemySpriteFn enemy_sprite) {
     // bottombar_ : aucun bind ; la legende est statique.
-    topbar_   .bind(partie);
-    sidepanel_.bind(partie, actions,
-                    window_width, window_height,
+    topbar_.bind(partie);
+    sidepanel_.bind(partie, actions, window_width, window_height,
                     std::move(tower_sprite), std::move(enemy_sprite));
-    endoverlay_.bind(partie, std::move(actions),
-                     window_width, window_height);
+    endoverlay_.bind(partie, std::move(actions), window_width, window_height);
 }
 
 void HUD::push_notification(std::string text, float duration) {
@@ -82,7 +80,7 @@ void HUD::render(Renderer& renderer, Vec2 mouse_pos) const {
     topbar_.render(renderer, win_w);
     sidepanel_.render(renderer, mouse_pos, win_w, win_h);
     draw_notifications(renderer, win_w, win_h);
-    bottombar_.render(renderer,            win_w, win_h);
+    bottombar_.render(renderer, win_w, win_h);
 }
 
 void HUD::render_end_overlay(Renderer& renderer, Vec2 mouse_pos) const {

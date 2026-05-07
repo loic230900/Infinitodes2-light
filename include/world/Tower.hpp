@@ -94,7 +94,7 @@ public:
     TowerStats stats() const;
 
     /// @brief Stats apres un upgrade supplementaire, sans modificateurs.
-    ///        No-op safe : retourne stats() si deja au niveau max.
+    ///        Retourne stats() si deja au niveau max.
     TowerStats next_level_stats() const;
 
     /// @brief Recalcule les multiplicateurs de modificateurs adjacents.
@@ -103,7 +103,7 @@ public:
 
     TowerStats effective_stats() const;
 
-    /// @brief No-op safe : retourne effective_stats() si deja au niveau max.
+    /// @brief Retourne effective_stats() si deja au niveau max.
     TowerStats next_level_effective_stats() const;
 
     static TowerStats base_stats_of(TowerType type);
@@ -153,9 +153,17 @@ protected:
     static constexpr float UPGRADE_RANGE_MULT = 1.15f;
     static constexpr float UPGRADE_ATTACK_SPEED_MULT = 1.10f;
 
+    // multiplicateurs appliques a chaque palier XP (boost generique)
+    static constexpr float TIER_DAMAGE_MULT = 1.10f;
+    static constexpr float TIER_RANGE_MULT = 1.05f;
+
     /// @brief Boost generique de base (damage *1.10, range *1.05).
     ///        Les derivees chainent Tower::apply_tier_bonus puis specialisent.
     virtual void apply_tier_bonus(int tier);
+
+    /// @brief Tourne current_angle_ vers target_pos d'au plus rotation_speed_*delta.
+    ///        Retourne true si la tour est alignee sur la cible apres ce pas.
+    bool aim_at(Vec2 target_pos, float delta);
 };
 
 /// @brief Tour equilibree, stats de reference, pas de specialisation XP

@@ -26,7 +26,7 @@ TEST_CASE("Map : chargement et dimensions") {
 
     Map map(path);
 
-    CHECK(map.width()  == 3);
+    CHECK(map.width() == 3);
     CHECK(map.height() == 3);
     CHECK(map.case_size() == 64);
 
@@ -168,7 +168,7 @@ TEST_CASE("Map : empty produit une grille toute Empty et n'est pas jouable") {
     auto map = Map::empty(5, 3);
 
     REQUIRE(map != nullptr);
-    CHECK(map->width()  == 5);
+    CHECK(map->width() == 5);
     CHECK(map->height() == 3);
 
     for (int r = 0; r < map->height(); ++r) {
@@ -220,7 +220,7 @@ TEST_CASE("Map : save_to_file produit un fichier round-trip") {
     map->save_to_file(path);
 
     Map reloaded(path);
-    CHECK(reloaded.width()  == 5);
+    CHECK(reloaded.width() == 5);
     CHECK(reloaded.height() == 1);
     CHECK(reloaded.case_at(0, 0) == CaseType::Spawn);
     CHECK(reloaded.case_at(0, 2) == CaseType::Path);
@@ -274,8 +274,8 @@ TEST_CASE("Map : paths[1] est la ligne droite spawn-exit pour les volants") {
     REQUIRE(aerien.size() == 2);
     CHECK(aerien.front().x == doctest::Approx(chemins[0].front().x));
     CHECK(aerien.front().y == doctest::Approx(chemins[0].front().y));
-    CHECK(aerien.back().x  == doctest::Approx(chemins[0].back().x));
-    CHECK(aerien.back().y  == doctest::Approx(chemins[0].back().y));
+    CHECK(aerien.back().x == doctest::Approx(chemins[0].back().x));
+    CHECK(aerien.back().y == doctest::Approx(chemins[0].back().y));
 
     remove_test_map(path);
 }

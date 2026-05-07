@@ -10,9 +10,9 @@ constexpr const char* MAP = "assets/maps/map.txt";
 TEST_CASE("Partie : etat initial apres start()") {
     Partie p({MAP}, 1000, 30);
     p.start();
-    CHECK(p.money()  == 1000);
-    CHECK(p.lives()  == 30);
-    CHECK(p.state()  == Partie::State::Playing);
+    CHECK(p.money() == 1000);
+    CHECK(p.lives() == 30);
+    CHECK(p.state() == Partie::State::Playing);
     CHECK(p.paused() == false);
     CHECK(p.has_next_level() == false);
     CHECK(p.towers().empty());
@@ -23,32 +23,32 @@ TEST_CASE("Partie : etat initial apres start()") {
     CHECK(p.selected_spot_index() == 0);
 }
 
-TEST_CASE("Partie : try_place_tower debite l'argent et ajoute la tour") {
+TEST_CASE("Partie : place_tower debite l'argent et ajoute la tour") {
     Partie p({MAP}, 1000, 30);
     p.start();
     REQUIRE(!p.map().tower_spots().empty());
 
     const int cost = Tower::cost_of(TowerType::Basic);
-    p.try_place_tower(TowerType::Basic);
+    p.place_tower(TowerType::Basic);
 
     CHECK(p.towers().size() == 1);
-    CHECK(p.money()         == 1000 - cost);
+    CHECK(p.money() == 1000 - cost);
 }
 
-TEST_CASE("Partie : try_place_tower refuse si argent insuffisant") {
+TEST_CASE("Partie : place_tower refuse si argent insuffisant") {
     Partie p({MAP}, 0, 30);
     p.start();
-    p.try_place_tower(TowerType::Basic);
+    p.place_tower(TowerType::Basic);
     CHECK(p.towers().empty());
     CHECK(p.money() == 0);
 }
 
-TEST_CASE("Partie : try_place_tower refuse si spot occupe") {
+TEST_CASE("Partie : place_tower refuse si spot occupe") {
     Partie p({MAP}, 10000, 30);
     p.start();
-    p.try_place_tower(TowerType::Basic);
+    p.place_tower(TowerType::Basic);
     REQUIRE(p.towers().size() == 1);
-    p.try_place_tower(TowerType::Sniper);
+    p.place_tower(TowerType::Sniper);
     CHECK(p.towers().size() == 1);
 }
 
@@ -70,22 +70,22 @@ TEST_CASE("Partie : update no-op si paused") {
     CHECK(p.enemies().empty());
 }
 
-TEST_CASE("Partie : try_restart_current remet money/lives au depart") {
+TEST_CASE("Partie : restart_current remet money/lives au depart") {
     Partie p({MAP}, 500, 10);
     p.start();
-    p.try_place_tower(TowerType::Basic);
+    p.place_tower(TowerType::Basic);
     REQUIRE(p.money() < 500);
-    p.try_restart_current();
+    p.restart_current();
     CHECK(p.money() == 500);
     CHECK(p.lives() == 10);
     CHECK(p.towers().empty());
 }
 
-TEST_CASE("Partie : try_load_next_level no-op s'il n'y en a pas") {
+TEST_CASE("Partie : load_next_level no-op s'il n'y en a pas") {
     Partie p({MAP}, 1000, 30);
     p.start();
     REQUIRE_FALSE(p.has_next_level());
-    p.try_load_next_level();
+    p.load_next_level();
     CHECK(p.state() == Partie::State::Playing);
 }
 
@@ -105,7 +105,7 @@ TEST_CASE("Partie : notification_hook recoit les messages d'action") {
     std::vector<std::string> msgs;
     p.set_notification_hook([&msgs](const std::string& s) { msgs.push_back(s); });
     p.start();
-    p.try_place_tower(TowerType::Basic);
+    p.place_tower(TowerType::Basic);
     CHECK_FALSE(msgs.empty());
     CHECK(msgs.back().find("Tour placee") != std::string::npos);
 }

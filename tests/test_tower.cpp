@@ -24,16 +24,16 @@ TEST_CASE("Tower : type et position apres construction") {
 }
 
 TEST_CASE("Tower : chaque type a ses stats propres") {
-    Basic    b({0.0f, 0.0f});
-    Sniper   s({0.0f, 0.0f});
-    Cannon   c({0.0f, 0.0f});
+    Basic b({0.0f, 0.0f});
+    Sniper s({0.0f, 0.0f});
+    Cannon c({0.0f, 0.0f});
     Freezing f({0.0f, 0.0f});
-    Antiair  a({0.0f, 0.0f});
+    Antiair a({0.0f, 0.0f});
 
-    CHECK(s.range()  > b.range());
+    CHECK(s.range() > b.range());
     CHECK(c.damage() > b.damage());
     CHECK(f.damage() < b.damage());
-    CHECK(a.range()  > b.range());
+    CHECK(a.range() > b.range());
 }
 
 TEST_CASE("Tower : cost_of coherent entre types") {
@@ -251,9 +251,9 @@ TEST_CASE("Tower : upgrade polymorphe sur tous les types") {
 TEST_CASE("Tower : stats() reflete l'etat interne courant") {
     Basic b({0.0f, 0.0f});
     const TowerStats s = b.stats();
-    CHECK(s.damage           == doctest::Approx(b.damage()));
-    CHECK(s.range            == doctest::Approx(b.range()));
-    CHECK(s.attack_speed     == doctest::Approx(1.0f));
+    CHECK(s.damage == doctest::Approx(b.damage()));
+    CHECK(s.range == doctest::Approx(b.range()));
+    CHECK(s.attack_speed == doctest::Approx(1.0f));
     CHECK(s.projectile_speed == doctest::Approx(300.0f));
 }
 

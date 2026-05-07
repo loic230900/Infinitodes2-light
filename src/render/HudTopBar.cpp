@@ -31,8 +31,6 @@ void HudTopBar::render(Renderer& renderer, int win_w) const {
 
     const WaveManager& wm = partie_->wave_manager();
 
-    // label blanc + valeur coloree en deux appels successifs ;
-    // x avance apres chaque token via TTF_SizeUTF8.
     int x = HUD::PADDING;
     const int y = HUD::PADDING;
 

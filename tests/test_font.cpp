@@ -27,7 +27,7 @@ TEST_CASE("Font : chargement d'une police valide") {
 
 TEST_CASE("Font : taille differente memorisee") {
     Font small("assets/fonts/DejaVuSans.ttf", 10);
-    Font big  ("assets/fonts/DejaVuSans.ttf", 28);
+    Font big("assets/fonts/DejaVuSans.ttf", 28);
     CHECK(small.point_size() == 10);
-    CHECK(big.point_size()   == 28);
+    CHECK(big.point_size() == 28);
 }

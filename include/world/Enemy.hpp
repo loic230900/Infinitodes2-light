@@ -41,12 +41,16 @@ public:
     Enemy& operator=(const Enemy&) = delete;
 
     /// @brief Virtual pour les effets continus des derives (Armored : regen).
-        virtual void update(float delta);
+    virtual void update(float delta);
 
     virtual void render(Renderer& renderer) const;
 
     bool is_alive() const;
     bool has_reached_exit() const;
+
+    /// @brief Vivant et pas encore arrive a la sortie : ennemi ciblable et a simuler.
+    bool is_active() const;
+
     Vec2 position() const;
     EnemyType type() const;
     float hp() const;
