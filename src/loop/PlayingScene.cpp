@@ -15,6 +15,16 @@ PlayingScene::PlayingScene(Partie& partie, HUD& hud,
     , map_width_(map_width), map_height_(map_height), topbar_h_(topbar_h)
 {}
 
+Vec2 PlayingScene::to_world(Vec2 screen) const {
+    return {screen.x, screen.y - static_cast<float>(topbar_h_)};
+}
+
+bool PlayingScene::inside_map(Vec2 world) const {
+    return world.x >= 0.0f && world.y >= 0.0f
+        && world.x <  static_cast<float>(map_width_)
+        && world.y <  static_cast<float>(map_height_);
+}
+
 void PlayingScene::handle_input(const InputHandler& input) {
     if (input.pressed(SDL_SCANCODE_RIGHT) || input.pressed(SDL_SCANCODE_DOWN))
         partie_.select_next_spot();
@@ -24,11 +34,8 @@ void PlayingScene::handle_input(const InputHandler& input) {
     if (input.mouse_clicked()) {
         const Vec2 mouse = input.mouse_position();
         if (!hud_.handle_click(mouse)) {
-            const Vec2 world{mouse.x, mouse.y - static_cast<float>(topbar_h_)};
-            const bool inside = world.x >= 0.0f && world.y >= 0.0f
-                             && world.x <  static_cast<float>(map_width_)
-                             && world.y <  static_cast<float>(map_height_);
-            if (inside) {
+            const Vec2 world = to_world(mouse);
+            if (inside_map(world)) {
                 if (partie_.placing_modifier().has_value()) {
                     partie_.try_place_modifier_at(world);
                 } else {
@@ -81,20 +88,14 @@ void PlayingScene::render(Renderer& renderer, Vec2 mouse_pos) const {
 
     for (const auto& m : partie_.modifiers()) m->render(renderer);
 
-    // ghost + cercle de portee a la souris pendant un placement de modificateur
-    if (partie_.placing_modifier().has_value()) {
-        const Vec2 ml{mouse_pos.x, mouse_pos.y - static_cast<float>(topbar_h_)};
-        if (ml.x >= 0.0f && ml.y >= 0.0f &&
-            ml.x < static_cast<float>(map_width_) &&
-            ml.y < static_cast<float>(map_height_)) {
-            Modifier::draw_ghost        (renderer, ml, *partie_.placing_modifier());
-            Modifier::draw_radius_circle(renderer, ml, *partie_.placing_modifier());
-        }
+    const Vec2 ml = to_world(mouse_pos);
+
+    if (partie_.placing_modifier().has_value() && inside_map(ml)) {
+        Modifier::draw_ghost        (renderer, ml, *partie_.placing_modifier());
+        Modifier::draw_radius_circle(renderer, ml, *partie_.placing_modifier());
     }
 
-    // cercle de portee au survol d'un modificateur deja pose
     {
-        const Vec2  ml{mouse_pos.x, mouse_pos.y - static_cast<float>(topbar_h_)};
         const float half_sq = static_cast<float>(Modifier::SIZE * Modifier::SIZE) / 4.0f;
         for (const auto& m : partie_.modifiers()) {
             if (m->position().distance_squared_to(ml) <= half_sq) {
@@ -104,9 +105,7 @@ void PlayingScene::render(Renderer& renderer, Vec2 mouse_pos) const {
         }
     }
 
-    // cercle de portee au survol d'une tour deja posee
     {
-        const Vec2  ml{mouse_pos.x, mouse_pos.y - static_cast<float>(topbar_h_)};
         const float case_half    = static_cast<float>(partie_.map().case_size()) / 2.0f;
         const float case_half_sq = case_half * case_half;
         for (const auto& t : partie_.towers()) {
@@ -117,7 +116,6 @@ void PlayingScene::render(Renderer& renderer, Vec2 mouse_pos) const {
         }
     }
 
-    // cercle de portee de la tour sur le spot selectionne au clavier
     if (const Tower* selected = partie_.tower_at_spot(partie_.selected_spot_index())) {
         selected->draw_range_circle(renderer);
     }

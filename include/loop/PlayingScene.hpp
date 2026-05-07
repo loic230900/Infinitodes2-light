@@ -18,6 +18,9 @@ public:
     void render(Renderer& renderer, Vec2 mouse_pos) const override;
 
 private:
+    Vec2 to_world(Vec2 screen) const;
+    bool inside_map(Vec2 world) const;
+
     Partie& partie_;
     HUD&    hud_;
     int     map_width_;

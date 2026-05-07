@@ -4,6 +4,8 @@
 #include "render/Font.hpp"
 #include "loop/HudActions.hpp"
 #include "world/Modifier.hpp"
+#include "world/Tower.hpp"
+#include "world/Enemy.hpp"
 #include "Vec2.hpp"
 #include <SDL2/SDL.h>
 #include <array>
@@ -12,7 +14,6 @@
 #include <string>
 
 class Renderer;
-class Game;
 class Partie;
 class Texture;
 
@@ -23,8 +24,11 @@ public:
     static constexpr int SIDEBAR_W   = 220;
     static constexpr int TOPBAR_H    =  28;
     static constexpr int BOTTOMBAR_H =  26;
-    static constexpr int NOTIF_BAR_H =  64; 
+    static constexpr int NOTIF_BAR_H =  64;
     static constexpr std::size_t MAX_NOTIFICATIONS = 4;
+
+    using TowerSpriteFn = std::function<const Texture*(TowerType)>;
+    using EnemySpriteFn = std::function<const Texture*(EnemyType)>;
 
     explicit HUD(const std::string& font_path);
 
@@ -32,11 +36,12 @@ public:
     HUD& operator=(const HUD&) = delete;
 
     /// @brief Lie la HUD a la simulation a observer + callbacks a declencher
-    ///        + provider de sprites pour les icones. Re-appelable si on swappe
-    ///        la Scene plus tard (ex: editeur de cartes).
+    ///        + providers de sprites (lambdas non-proprietaires : la duree
+    ///        de vie des Texture est garantie par l'appelant). Re-appelable
+    ///        si on swappe la Scene plus tard (ex: editeur de cartes).
     void bind(const Partie& partie, HudActions actions,
               int window_width, int window_height,
-              const Game& sprite_provider);
+              TowerSpriteFn tower_sprite, EnemySpriteFn enemy_sprite);
 
     /// @brief Rendu des panneaux normaux : topbar, sidebar, notifications,
     ///        bottombar. N'affiche pas l'ecran de fin (la EndScene appelle
@@ -150,8 +155,9 @@ private:
 
     std::deque<Notification> notifications_;
 
-    const Partie* partie_          = nullptr;  // observation (lecture seule)
-    const Game*   sprite_provider_ = nullptr;  // pour tower_sprite / enemy_sprite
+    const Partie* partie_ = nullptr;  // observation (lecture seule)
+    TowerSpriteFn tower_sprite_;
+    EnemySpriteFn enemy_sprite_;
     HudActions    actions_;
 };
 

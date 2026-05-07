@@ -1,6 +1,5 @@
 #include "render/HUD.hpp"
 #include "render/Renderer.hpp"
-#include "loop/Game.hpp"
 #include "world/Partie.hpp"
 #include "input/Map.hpp"
 #include "world/Modifier.hpp"
@@ -193,10 +192,11 @@ std::size_t HUD::notification_count() const {
 
 void HUD::bind(const Partie& partie, HudActions actions,
                int window_width, int window_height,
-               const Game& sprite_provider) {
-    partie_          = &partie;
-    sprite_provider_ = &sprite_provider;
-    actions_         = std::move(actions);
+               TowerSpriteFn tower_sprite, EnemySpriteFn enemy_sprite) {
+    partie_       = &partie;
+    tower_sprite_ = std::move(tower_sprite);
+    enemy_sprite_ = std::move(enemy_sprite);
+    actions_      = std::move(actions);
 
     const int panel_x = window_width - SIDEBAR_W;
     const int btn_x   = panel_x + PADDING;
@@ -214,7 +214,7 @@ void HUD::bind(const Partie& partie, HudActions actions,
         label << (i + 1) << ". " << tower_label(type) << " : " << Tower::cost_of(type) << " $";
         place_buttons_[i] = Button(rect, label.str(),
             [this, type] { if (actions_.place_tower) actions_.place_tower(type); });
-        place_buttons_[i].set_icon(sprite_provider_->tower_sprite(type));
+        if (tower_sprite_) place_buttons_[i].set_icon(tower_sprite_(type));
     }
 
     // 4 stats + 2 lignes XP (kills + palier) => bouton pousse a 9*LH
@@ -564,7 +564,8 @@ void HUD::draw_bestiary(Renderer& renderer,
 
     int row_y = y0 + LINE_HEIGHT + PADDING;
     for (const EnemyType type : ORDER) {
-        if (const Texture* icon = sprite_provider_->enemy_sprite(type)) {
+        const Texture* icon = enemy_sprite_ ? enemy_sprite_(type) : nullptr;
+        if (icon) {
             SDL_Rect dst{x, row_y, ICON_SIZE, ICON_SIZE};
             SDL_RenderCopy(renderer.get(), icon->get(), nullptr, &dst);
         }

@@ -37,7 +37,9 @@ Game::Game(std::vector<std::string> level_paths)
     actions.start_place_modifier = [this](ModifierType t) { partie_.try_start_placing_modifier(t); };
     actions.restart              = [this]                 { partie_.try_restart_current(); };
     actions.next_level           = [this]                 { partie_.try_load_next_level(); };
-    hud_.bind(partie_, std::move(actions), WINDOW_WIDTH, WINDOW_HEIGHT, *this);
+    hud_.bind(partie_, std::move(actions), WINDOW_WIDTH, WINDOW_HEIGHT,
+              [this](TowerType t) { return tower_sprite(t); },
+              [this](EnemyType t) { return enemy_sprite(t); });
 
     // start() ne declenche pas state_changed (Playing -> Playing est filtre),
     // donc on instancie la PlayingScene initiale a la main.
