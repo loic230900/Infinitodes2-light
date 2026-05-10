@@ -1,6 +1,8 @@
 # Infinitode 2 light
 
-Tower defense en C++20 / SDL2. Projet de programmation avancée.
+Tower defense en C++20 / SDL2. Projet de programmation avancée, M1 SIRIS.
+
+Auteurs : Flavien Marteau, Loïc Waltzing.
 
 ## Prérequis
 
@@ -25,6 +27,7 @@ sudo apt install cmake g++ libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev
 | `make valgrind` | Build le jeu et le lance sous valgrind |
 | `make valgrind-tests` | Build jeu + tests, exécute la suite sous valgrind (exit 1 sur fuite) |
 | `make editor [MAP=path]` | Build le jeu et lance l'éditeur de cartes |
+| `make doxygen` | Génère la doc Doxygen dans `docs/` (nécessite `doxygen`) |
 | `make clean` | `cmake --build build --target clean` |
 
 Pour repartir de zéro : `rm -rf build && make run`.
@@ -82,6 +85,11 @@ Regular:8:1.2 Fast:3:1.0
 
 Types valides : `Regular`, `Fast`, `Strong`, `Armored`, `Heli`, `Jet`. `count` est mis à l'échelle par `tower_spots / 4`. Lignes vides et tout ce qui suit `#` sont ignorés. Si `<map>.waves` est absent, le jeu retombe sur `assets/waves.txt`, puis sur des vagues hard-codées.
 
-## Tests
+## Tests unitaires
 
 doctest (single-header `external/doctest.h`), sources dans `tests/`. `make run-tests` exécute `ctest --output-on-failure` ; `make valgrind-tests` repasse la suite sous valgrind.
+
+## Crédits
+
+- Sprites : pack [Kenney — Tower Defense Top-Down](https://kenney.nl/assets/tower-defense-top-down) (CC0).
+- Police : DejaVu Sans (DejaVu Fonts License).

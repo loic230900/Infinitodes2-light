@@ -8,6 +8,7 @@
 #include "Unreachable.hpp"
 
 #include <SDL2/SDL.h>
+#include <array>
 #include <iostream>
 #include <utility>
 
@@ -157,13 +158,13 @@ void EditorScene::new_blank_map() {
 }
 
 void EditorScene::handle_input(const InputHandler& input) {
-    static const std::pair<SDL_Scancode, CaseType> shortcuts[] = {
+    static constexpr std::array<std::pair<SDL_Scancode, CaseType>, 5> shortcuts = {{
         {SDL_SCANCODE_1, CaseType::Empty},
         {SDL_SCANCODE_2, CaseType::Path},
         {SDL_SCANCODE_3, CaseType::TowerSpot},
         {SDL_SCANCODE_4, CaseType::Spawn},
-        {SDL_SCANCODE_5, CaseType::Exit},
-    };
+        {SDL_SCANCODE_5, CaseType::Exit}
+    }};
     for (const auto& [code, type] : shortcuts) {
         if (input.pressed(code)) brush_ = type;
     }

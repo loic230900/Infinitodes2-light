@@ -1,7 +1,7 @@
 BUILD_DIR := build
 MAP ?= assets/maps/new_map.txt
 
-.PHONY: run run-tests rebuild rebuild-tests valgrind valgrind-tests editor clean _build-game _build-tests
+.PHONY: run run-tests rebuild rebuild-tests valgrind valgrind-tests editor doxygen clean _build-game _build-tests
 
 # Helpers internes : reconfigurent CMake (idempotent) puis buildent la cible.
 _build-game:
@@ -43,6 +43,10 @@ valgrind-tests: _build-game _build-tests
 
 editor: _build-game
 	./$(BUILD_DIR)/infinitode --editor $(MAP) 10x8
+
+# Genere la doc Doxygen dans docs/ (gitignore). Necessite doxygen installe.
+doxygen:
+	doxygen Doxyfile
 
 clean:
 	cmake --build $(BUILD_DIR) --target clean
