@@ -94,7 +94,7 @@ void AoeProjectile::apply_impact(Enemy& target,
                                  const EntityList<Enemy>& enemies) {
     Projectile::apply_impact(target, enemies);
 
-    // splash : memes degats et meme credit XP que la cible primaire
+    // splash : memes degats et meme credit XP que la primaire
     const Vec2 epicenter = target.position();
     const float r_sq = aoe_radius_ * aoe_radius_;
     for (const auto& e : enemies) {
@@ -143,7 +143,7 @@ void PenetrationProjectile::update(float delta,
                                    const EntityList<Enemy>& enemies) {
     if (!alive_) return;
 
-    // re-valider la cible courante
+    // re-valider la cible : elle peut etre morte ou sortie depuis la frame precedente
     const bool target_valid = (target_ != nullptr) && std::ranges::any_of(
         enemies,
         [this](const std::unique_ptr<Enemy>& e) {
@@ -161,6 +161,7 @@ void PenetrationProjectile::update(float delta,
 
     if (dist > 1e-6f) last_direction_ = to_target.normalized();
 
+    // sequence d'impact partagee entre l'impact direct et l'overshoot
     auto on_hit = [&]() {
         apply_impact(*target_, enemies);
         already_hit_.push_back(target_);

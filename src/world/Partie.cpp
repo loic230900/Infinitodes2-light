@@ -41,9 +41,7 @@ void Partie::restart(std::size_t level_index) {
     const std::string& map_path = level_paths_[level_index];
     map_ = std::make_unique<Map>(map_path);
 
-    // Cherche un fichier de vagues specifique a la carte (map.txt -> map.waves),
-    // sinon retombe sur le fichier global, sinon laisse WaveManager utiliser
-    // ses defauts hard-codes.
+    // priorite : map.waves -> assets/waves.txt -> defauts hardcodes de WaveManager
     const auto dot = map_path.find_last_of('.');
     const std::string per_map_waves = (dot == std::string::npos)
         ? map_path + ".waves"
@@ -77,6 +75,8 @@ void Partie::rebind_enemies() {
 void Partie::update(float delta) {
     if (paused_ || state_ != State::Playing) return;
 
+    // on_death apres update des projectiles : les AOE de la frame courante
+    // doivent compter avant que le split/aura ne s'applique.
     if (enemies_.empty()) {
         wave_manager_->notify_map_clear();
     }
@@ -92,8 +92,7 @@ void Partie::update(float delta) {
 
     for (auto& p : projectiles_) p->update(delta, enemies_);
 
-    // on_death : split eventuel collecte hors boucle pour ne pas invalider
-    // les references de la boucle d'iteration
+    // split collecte hors boucle pour ne pas invalider l'iteration
     std::vector<std::unique_ptr<Enemy>> spawn_out;
     for (auto& e : enemies_) {
         if (!e->is_alive() && !e->has_reached_exit()) {

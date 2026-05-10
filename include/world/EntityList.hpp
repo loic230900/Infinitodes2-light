@@ -6,10 +6,8 @@
 #include <memory>
 #include <vector>
 
-/// @brief Conteneur ownership-exclusif d'entites polymorphes. Encapsule
-///        vector<unique_ptr<T>> + erase/remove_if et expose une API ferme
-///        (add / clear / erase_if / iteration) partagee par les 4 listes
-///        de Partie et les API world (Tower, Projectile, WaveManager, Enemy).
+/// @brief Vecteur de unique_ptr<T> avec erase_if et iteration. Utilise pour
+///        les 4 listes de Partie (towers, ennemis, projectiles, modificateurs).
 template <typename T>
 class EntityList {
 public:
@@ -45,7 +43,7 @@ public:
     std::size_t size() const { return items_.size(); }
     bool empty() const { return items_.empty(); }
 
-    /// @brief Pre-condition : !empty().
+    // front()/back() : appelant doit verifier !empty() avant.
     T& front() { return *items_.front(); }
     const T& front() const { return *items_.front(); }
     T& back() { return *items_.back(); }

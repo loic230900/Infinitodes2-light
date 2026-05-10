@@ -13,7 +13,6 @@ class Projectile;
 class Font;
 class Modifier;
 
-/// @brief Types de tours du jeu
 enum class TowerType {
     Basic,
     Sniper,
@@ -165,7 +164,6 @@ protected:
     bool aim_at(Vec2 target_pos, float delta);
 };
 
-/// @brief Tour equilibree, stats de reference, pas de specialisation XP
 class Basic : public Tower {
 public:
     explicit Basic(Vec2 position);

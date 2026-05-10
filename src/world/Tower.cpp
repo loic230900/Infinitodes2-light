@@ -16,12 +16,9 @@
 namespace {
     constexpr float PI = 3.14159265358979323846f;
 
-    /// @brief Comparateur de priorite de ciblage pour une tour positionnee
-    ///        en `from`. Retourne true ssi `a` est strictement plus prioritaire
-    ///        que `b` (strict weak ordering). Critere principal : ennemi le
-    ///        plus avance sur le path. Tie-break : distance carree minimale.
-    ///        Foncteur partage par Tower::update (std::ranges::min_element)
-    ///        et Antiair::update (std::partial_sort).
+    // Priorite de ciblage : ennemi le plus avance sur le path d'abord, sinon
+    // le plus proche de la tour. Utilise par Tower::update (min_element) et
+    // Antiair::update (partial_sort).
     struct TargetPriority {
         Vec2 from;
 
@@ -322,7 +319,6 @@ std::unique_ptr<Projectile> Freezing::emit_projectile(Enemy* target) {
 
 void Basic::apply_tier_bonus(int tier) {
     Tower::apply_tier_bonus(tier);
-    // pas de specialisation : Basic mise sur les boosts generiques
 }
 
 void Sniper::apply_tier_bonus(int tier) {
@@ -396,8 +392,7 @@ void Antiair::update(float delta,
     }
     if (viable.empty()) return;
 
-    // partial_sort : on ne trie que les max_targets_ premiers selon la priorite,
-    // les autres restent non-ordonnes a la fin du vector.
+    // on ne trie que les k premiers ; pas besoin de l'ordre total
     const std::size_t k = std::min(static_cast<std::size_t>(max_targets_), viable.size());
     std::partial_sort(viable.begin(), viable.begin() + k, viable.end(),
                       TargetPriority{position_});

@@ -12,10 +12,9 @@ struct SDLRendererDeleter {
 
 using SDLRendererPtr = std::unique_ptr<SDL_Renderer, SDLRendererDeleter>;
 
-/// @brief Wrapper RAII autour de SDL_Renderer.
 class Renderer {
 public:
-    /// @brief Renderer accelere attache a la fenetre.
+    /// @brief Renderer accelere + vsync attache a la fenetre.
     /// @throws std::runtime_error si SDL_CreateRenderer echoue.
     explicit Renderer(const Window& window);
 

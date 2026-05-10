@@ -8,7 +8,6 @@
 class Renderer;
 class Tower;
 
-/// @brief Types de modificateurs posables sur la carte
 enum class ModifierType {
     Damage,
     Range,

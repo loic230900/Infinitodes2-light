@@ -9,8 +9,8 @@
 #include <SDL2/SDL_ttf.h>
 #include <string>
 
-/// @brief Palette + helpers de rendu partages par les sous-modules de la HUD.
-///        Header non public : inclu uniquement par les .cpp de la HUD.
+// Palette + helpers de rendu pour les sous-modules de la HUD.
+// Inclus uniquement par les .cpp de la HUD, pas exposes ailleurs.
 namespace hud {
 
 constexpr SDL_Color COLOR_TEXT = {235, 235, 235, 255};

@@ -20,9 +20,9 @@
 class Texture;
 class Map;
 
-/// @brief Boucle de jeu, possession des ressources SDL. La simulation vit
-///        dans Partie ; rendu et entrees sont delegues a une Scene
-///        polymorphique que Game swap via le hook state_changed.
+/// @brief Boucle principale du jeu. Tient les ressources SDL, delegue le
+///        rendu et les entrees a la Scene courante (que Game swap quand
+///        Partie passe a Victory ou Defeat).
 class Game {
 public:
     explicit Game(std::vector<std::string> level_paths);

@@ -10,7 +10,6 @@
 class Renderer;
 class Texture;
 
-/// @brief Types de cases de la carte
 enum class CaseType {
     Empty,
     Path,

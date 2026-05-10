@@ -26,10 +26,9 @@ public:
     /// @brief Playing : gameplay normal. Victory/Defeat : gele, seuls R/N actifs.
     enum class State { Playing, Victory, Defeat };
 
-    /// @brief Callbacks d'observation. Tous optionnels (vide = no-op).
-    ///        Game les fournit pour brancher les sprites/font sur les
-    ///        entites creees, le HUD sur les notifications, et la Scene
-    ///        sur les changements d'etat.
+    /// @brief Callbacks injectes par Game (tous optionnels). Permettent de
+    ///        brancher les sprites/font sur les entites creees et de notifier
+    ///        la HUD/Scene sans que Partie connaisse SDL.
     struct Hooks {
         std::function<void(Map&)> level_loaded;
         std::function<void(Enemy&)> enemy_added;
@@ -38,7 +37,7 @@ public:
         std::function<void(State)> state_changed;
     };
 
-    /// @brief Two-phase init : ne charge pas de niveau. Brancher les hooks
+    /// @brief Ne charge pas de niveau a la construction : brancher les hooks
     ///        puis appeler start(). level_paths pilote "Niveau suivant".
     explicit Partie(std::vector<std::string> level_paths,
                     int starting_money, int starting_lives);
@@ -46,7 +45,6 @@ public:
     Partie(const Partie&) = delete;
     Partie& operator=(const Partie&) = delete;
 
-    /// @brief Re-appelable, ecrase l'etat precedent.
     void set_hooks(Hooks hooks);
 
     /// @brief Charge le 1er niveau. A appeler apres avoir branche les hooks.
@@ -99,7 +97,7 @@ private:
     void restart(std::size_t level_index);
     void notify(const std::string& msg) const;
     void rebind_enemies();
-    /// @brief Centralise l'ecriture de state_ : declenche le hook si change.
+    // ecriture centralisee de state_ : declenche state_changed si change
     void set_state(State s);
 
     int starting_money_;

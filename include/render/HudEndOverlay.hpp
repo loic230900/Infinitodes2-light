@@ -18,7 +18,7 @@ public:
     HudEndOverlay(const HudEndOverlay&) = delete;
     HudEndOverlay& operator=(const HudEndOverlay&) = delete;
 
-    /// @brief Re-appelable (recalcule les rects).
+    /// @brief Recalcule les rects des boutons.
     void bind(const Partie& partie, HudActions actions,
               int win_w, int win_h);
 

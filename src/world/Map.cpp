@@ -132,6 +132,8 @@ void Map::build_ground_path() {
     int current_col = start_col;
     bool reached_exit = false;
 
+    // chemin lineaire suppose : un embranchement donnerait un parcours non
+    // deterministe, les cartes du jeu n'en ont pas.
     while (!reached_exit) {
         bool found_next = false;
 

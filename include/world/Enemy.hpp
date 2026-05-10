@@ -9,7 +9,6 @@
 class Renderer;
 class Texture;
 
-/// @brief Types d'ennemis du jeu
 enum class EnemyType {
     Regular,
     Fast,
@@ -60,9 +59,8 @@ public:
     bool is_flying() const;
     int reward() const;
 
-    /// @brief Indicateur monotone d'avancement sur le path : plus la valeur
-    ///        est grande, plus l'ennemi est proche de la sortie. Utilise par
-    ///        les tours pour cibler en priorite l'ennemi le plus avance.
+    /// @brief Avancement sur le path (plus c'est grand, plus c'est proche
+    ///        de la sortie). Sert a cibler l'ennemi le plus avance.
     int progress() const;
 
     /// @brief Angle d'orientation du sprite en radians (0 = vers la droite).
@@ -78,10 +76,9 @@ public:
     ///        no-op (immunite au Freezing).
     virtual void apply_slow(float factor, float duration);
 
-    /// @brief Hook appele sur chaque ennemi mort, avant l'erase. `enemies`
-    ///        est read-only ici (read-write entrainerait l'invalidation des
-    ///        iterateurs de la boucle de Partie::update). Les nouveaux
-    ///        ennemis (split) vont dans `spawn_out`, inseres apres la boucle.
+    /// @brief Appele sur chaque ennemi mort avant l'erase. enemies est const :
+    ///        modifier la liste invaliderait la boucle de Partie::update. Les
+    ///        nouveaux ennemis (split) vont dans spawn_out.
     virtual void on_death(const EntityList<Enemy>& enemies,
                           std::vector<std::unique_ptr<Enemy>>& spawn_out);
 
@@ -90,7 +87,7 @@ public:
     void set_sprite(std::shared_ptr<Texture> sprite);
 
 protected:
-    /// @brief Ctor d'apparition en plein chemin (split, respawn).
+    /// @brief Apparition en plein chemin pour un split ou un respawn.
     ///        start_waypoint = indice du prochain waypoint depuis start_pos.
     Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying, int reward,
           const std::vector<Vec2>& path, Vec2 start_pos, int start_waypoint);
@@ -126,17 +123,15 @@ private:
     static constexpr int HEALTHBAR_HEIGHT = 3;
 };
 
-/// @brief Ennemi equilibre, stats de reference
 class Regular : public Enemy {
 public:
     explicit Regular(const std::vector<Vec2>& path);
 
-    /// @brief Ctor de split : apparait en plein chemin, continue le path
-    ///        a partir de start_waypoint. Utilise par Strong::on_death.
+    /// @brief Apparition en plein chemin, continue le path depuis
+    ///        start_waypoint. Utilise par Strong::on_death.
     Regular(const std::vector<Vec2>& path, Vec2 start_pos, int start_waypoint);
 };
 
-/// @brief Ennemi rapide mais fragile
 class Fast : public Enemy {
 public:
     explicit Fast(const std::vector<Vec2>& path);
@@ -158,7 +153,7 @@ class Armored : public Enemy {
 public:
     explicit Armored(const std::vector<Vec2>& path);
 
-    /// @brief Override : regen passive avant le deplacement, puis Enemy::update.
+    /// @brief Regenere avant de deplacer (chaine sur Enemy::update).
     void update(float delta) override;
 
 private:

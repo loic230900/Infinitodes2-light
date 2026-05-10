@@ -26,14 +26,15 @@ public:
 
     SDL_Rect rect() const { return rect_; }
 
-    /// @brief icone non-proprietaire ; duree de vie garantie par l'appelant.
+    /// @brief Icone affichee a gauche du libelle. Duree de vie geree par
+    ///        l'appelant (typiquement SpriteRegistry).
     void set_icon(const Texture* icon) { icon_ = icon; }
 
 private:
     SDL_Rect rect_{.x = 0, .y = 0, .w = 0, .h = 0};
     std::string label_;
     std::function<void()> callback_;
-    const Texture* icon_ = nullptr;  ///< nullable, non-proprietaire
+    const Texture* icon_ = nullptr;  // nullable
 };
 
 #endif

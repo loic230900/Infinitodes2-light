@@ -13,7 +13,6 @@ struct SDLTextureDeleter {
 
 using SDLTexturePtr = std::unique_ptr<SDL_Texture, SDLTextureDeleter>;
 
-/// @brief Wrapper RAII autour de SDL_Texture charge depuis un fichier image.
 class Texture {
 public:
     /// @throws std::runtime_error si IMG_LoadTexture echoue.

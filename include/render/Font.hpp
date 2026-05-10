@@ -11,7 +11,6 @@ struct SDLFontDeleter {
 
 using SDLFontPtr = std::unique_ptr<TTF_Font, SDLFontDeleter>;
 
-/// @brief Wrapper RAII autour de TTF_Font.
 class Font {
 public:
     /// @throws std::runtime_error si TTF_OpenFont echoue.

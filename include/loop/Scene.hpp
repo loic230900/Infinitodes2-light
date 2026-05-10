@@ -6,9 +6,9 @@
 class InputHandler;
 class Renderer;
 
-/// @brief Etat polymorphique de la boucle principale : entrees, update,
-///        rendu. Game possede la scene courante via unique_ptr et delegue
-///        a chaque frame sans connaitre les concretes.
+/// @brief Interface des scenes du jeu (Playing, End, Editor). Game garde
+///        la scene courante en unique_ptr et appelle les 3 methodes a
+///        chaque frame.
 class Scene {
 public:
     virtual ~Scene() = default;

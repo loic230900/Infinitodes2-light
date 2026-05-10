@@ -15,8 +15,8 @@ class Tower;
 ///        applique des degats a l'impact. Base de la hierarchie.
 class Projectile {
 public:
-    /// @brief origin = tour d'origine non-proprietaire ; nullptr accepte
-    ///        (projectile orphelin, pas de credit XP).
+    /// @brief origin : tour d'origine (non possedee), pour le credit XP.
+    ///        nullptr accepte = projectile orphelin, pas de credit.
     Projectile(Vec2 position, Enemy* target, float speed, float damage,
                Tower* origin = nullptr);
 
@@ -42,8 +42,8 @@ protected:
                               const EntityList<Enemy>& enemies);
 
     Vec2 position_;
-    Enemy* target_;   ///< re-valide chaque frame
-    Tower* origin_;   ///< non-proprietaire, nullable
+    Enemy* target_;   // re-valide chaque frame
+    Tower* origin_;   // nullable
     float speed_;
     float damage_;
     bool alive_ = true;
@@ -101,7 +101,7 @@ private:
     int max_penetration_;
     int impacts_done_ = 0;
     Vec2 last_direction_{1.0f, 0.0f};
-    std::vector<const Enemy*> already_hit_;  ///< raw observation, pas d'ownership
+    std::vector<const Enemy*> already_hit_;  // pointeurs d'observation
 };
 
 #endif

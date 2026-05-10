@@ -24,7 +24,7 @@ public:
     HudSidePanel(const HudSidePanel&) = delete;
     HudSidePanel& operator=(const HudSidePanel&) = delete;
 
-    /// @brief Re-appelable (recalcule les rects des boutons).
+    /// @brief Recalcule les rects des boutons en fonction de la taille fenetre.
     void bind(const Partie& partie, HudActions actions,
               int win_w, int win_h,
               TowerSpriteFn tower_sprite, EnemySpriteFn enemy_sprite);
@@ -46,6 +46,16 @@ private:
     void draw_occupied_spot(Renderer&, Vec2 mouse,
                             const Tower& tower, int panel_x,
                             int x, int y, int money) const;
+
+    // sous-blocs de draw_occupied_spot ; chacun retourne le nouveau y
+    // sauf draw_upgrade_button qui termine la sequence
+    int draw_tower_header(Renderer&, const Tower& tower, int x, int y) const;
+    int draw_stats_table(Renderer&, const Tower& tower, int panel_x,
+                         int x, int y) const;
+    int draw_xp_block(Renderer&, const Tower& tower, int panel_x,
+                      int x, int y) const;
+    void draw_upgrade_button(Renderer&, Vec2 mouse, const Tower& tower,
+                             int x, int y, int money) const;
 
     const Font& font_;
     const Font& small_font_;

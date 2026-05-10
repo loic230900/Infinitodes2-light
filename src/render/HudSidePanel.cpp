@@ -1,5 +1,6 @@
 #include "render/HudSidePanel.hpp"
 #include "render/HudInternal.hpp"
+#include "render/HudLabels.hpp"
 #include "render/Renderer.hpp"
 #include "render/Font.hpp"
 #include "render/Texture.hpp"
@@ -19,6 +20,12 @@
 #include <utility>
 
 namespace {
+
+using hud::tower_label;
+using hud::modifier_label;
+using hud::enemy_label;
+using hud::fmt_int;
+using hud::fmt_rate;
 
 // largeurs/decalages internes au panneau
 constexpr int UPGRADE_PREVIEW_OFFSET = 70;     // colonne "-> N" (px depuis le bord droit)
@@ -50,51 +57,6 @@ constexpr std::array<EnemyType, 6> BESTIARY_ORDER = {
     EnemyType::Heli,
     EnemyType::Jet
 };
-
-std::string tower_label(TowerType t) {
-    switch (t) {
-        case TowerType::Basic: return "Basic";
-        case TowerType::Sniper: return "Sniper";
-        case TowerType::Cannon: return "Cannon";
-        case TowerType::Freezing: return "Freezing";
-        case TowerType::Antiair: return "Antiair";
-    }
-    return "?";
-}
-
-std::string modifier_label(ModifierType t) {
-    switch (t) {
-        case ModifierType::Damage: return "Boost Degats";
-        case ModifierType::Range: return "Boost Portee";
-        case ModifierType::AttackSpeed: return "Boost Cadence";
-    }
-    return "?";
-}
-
-std::string enemy_label(EnemyType t) {
-    switch (t) {
-        case EnemyType::Regular: return "Regular";
-        case EnemyType::Fast: return "Fast";
-        case EnemyType::Strong: return "Strong";
-        case EnemyType::Armored: return "Armored";
-        case EnemyType::Heli: return "Heli";
-        case EnemyType::Jet: return "Jet";
-    }
-    return "?";
-}
-
-// formatage des stats: entier arrondi pour dmg/rng/proj_speed,
-// 1 decimale pour attck_speed
-std::string fmt_int(float v) {
-    return std::to_string(static_cast<int>(v + 0.5f));
-}
-
-std::string fmt_rate(float v) {
-    std::ostringstream o;
-    o.precision(1);
-    o << std::fixed << v;
-    return o.str();
-}
 
 } // namespace
 
@@ -217,9 +179,8 @@ void HudSidePanel::draw_empty_spot(Renderer& renderer, Vec2 mouse,
         btn.render(renderer, font_, btn.contains(mouse), enabled);
     }
 
-    // preview des stats du type survole, sous les boutons.
-    // Apparait uniquement au hover pour ne pas bruiter quand la
-    // souris n'est nulle part.
+    // preview des stats du type survole : seulement au hover pour ne pas
+    // afficher en permanence sous les boutons.
     const auto hovered_it = std::ranges::find_if(place_buttons_,
         [mouse](const HudButton& b) { return b.contains(mouse); });
     if (hovered_it == place_buttons_.end()) return;
@@ -254,11 +215,22 @@ void HudSidePanel::draw_empty_spot(Renderer& renderer, Vec2 mouse,
 void HudSidePanel::draw_occupied_spot(Renderer& renderer, Vec2 mouse,
                                       const Tower& tower, int panel_x,
                                       int x, int y, int money) const {
+    y = draw_tower_header(renderer, tower, x, y);
+    y = draw_stats_table(renderer, tower, panel_x, x, y);
+    y = draw_xp_block(renderer, tower, panel_x, x, y);
+    draw_upgrade_button(renderer, mouse, tower, x, y, money);
+}
+
+int HudSidePanel::draw_tower_header(Renderer& renderer, const Tower& tower,
+                                    int x, int y) const {
     std::ostringstream header;
     header << tower_label(tower.type()) << "  niv." << tower.upgrade_level();
     hud::render_text(renderer, font_.get(), header.str(), x, y, hud::COLOR_TEXT);
-    y += HUD::LINE_HEIGHT;
+    return y + HUD::LINE_HEIGHT;
+}
 
+int HudSidePanel::draw_stats_table(Renderer& renderer, const Tower& tower,
+                                   int panel_x, int x, int y) const {
     const TowerStats cur = tower.effective_stats();
     const bool upg = tower.can_upgrade();
     const TowerStats nx = upg ? tower.next_level_effective_stats() : cur;
@@ -292,97 +264,98 @@ void HudSidePanel::draw_occupied_spot(Renderer& renderer, Vec2 mouse,
               cur.projectile_speed != nx.projectile_speed);
 
     // boosts actifs : affiche les multiplicateurs modificateurs > 1
-    {
-        const TowerStats base = tower.stats();
-        const float dm = cur.damage / base.damage;
-        const float rm = cur.range / base.range;
-        const float am = cur.attack_speed / base.attack_speed;
-        if (dm > 1.001f || rm > 1.001f || am > 1.001f) {
-            auto fmt_mult = [](float m) {
-                std::ostringstream o;
-                o.precision(2);
-                o << std::fixed << m;
-                return o.str();
-            };
-            std::ostringstream line;
-            line << "Boosts :";
-            if (dm > 1.001f) line << "  D x" << fmt_mult(dm);
-            if (rm > 1.001f) line << "  P x" << fmt_mult(rm);
-            if (am > 1.001f) line << "  C x" << fmt_mult(am);
-            hud::render_text(renderer, font_.get(),
-                line.str(), x, y, hud::COLOR_MONEY);
-            y += HUD::LINE_HEIGHT;
-        }
-    }
-
-    // bloc XP : compteur kills + barre de progression + label prochain palier
-    {
-        const int xp_cur = tower.xp();
-        const int tier = tower.current_tier();
-
-        std::ostringstream xp_line;
-        xp_line << "Kills : " << xp_cur;
+    const TowerStats base = tower.stats();
+    const float dm = cur.damage / base.damage;
+    const float rm = cur.range / base.range;
+    const float am = cur.attack_speed / base.attack_speed;
+    if (dm > 1.001f || rm > 1.001f || am > 1.001f) {
+        auto fmt_mult = [](float m) {
+            std::ostringstream o;
+            o.precision(2);
+            o << std::fixed << m;
+            return o.str();
+        };
+        std::ostringstream line;
+        line << "Boosts :";
+        if (dm > 1.001f) line << "  D x" << fmt_mult(dm);
+        if (rm > 1.001f) line << "  P x" << fmt_mult(rm);
+        if (am > 1.001f) line << "  C x" << fmt_mult(am);
         hud::render_text(renderer, font_.get(),
-            xp_line.str(), x, y, hud::COLOR_DIM);
+            line.str(), x, y, hud::COLOR_MONEY);
+        y += HUD::LINE_HEIGHT;
+    }
+    return y;
+}
 
-        if (tier < Tower::MAX_TIER) {
-            const int next_seuil = Tower::XP_TIER_THRESHOLDS[tier];
-            const int prev_seuil = (tier == 0)
-                                   ? 0
-                                   : Tower::XP_TIER_THRESHOLDS[tier - 1];
-            const int seg_total = next_seuil - prev_seuil;
-            const int seg_done = xp_cur - prev_seuil;
-            const float ratio = static_cast<float>(seg_done)
-                                / static_cast<float>(seg_total);
+int HudSidePanel::draw_xp_block(Renderer& renderer, const Tower& tower,
+                                int panel_x, int x, int y) const {
+    const int xp_cur = tower.xp();
+    const int tier = tower.current_tier();
 
-            const int bar_x = panel_x + HUD::SIDEBAR_W - HUD::PADDING - XP_BAR_WIDTH;
-            const int bar_y = y + (HUD::LINE_HEIGHT - XP_BAR_HEIGHT) / 2;
-            SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
-            SDL_SetRenderDrawColor(renderer.get(),
-                hud::COLOR_BORDER.r, hud::COLOR_BORDER.g,
-                hud::COLOR_BORDER.b, 200);
-            SDL_Rect bg{.x = bar_x, .y = bar_y, .w = XP_BAR_WIDTH, .h = XP_BAR_HEIGHT};
-            SDL_RenderFillRect(renderer.get(), &bg);
-            SDL_SetRenderDrawColor(renderer.get(),
-                hud::COLOR_WARN.r, hud::COLOR_WARN.g, hud::COLOR_WARN.b, 220);
-            SDL_Rect fg{.x = bar_x, .y = bar_y,
-                .w = static_cast<int>(XP_BAR_WIDTH * ratio), .h = XP_BAR_HEIGHT};
-            SDL_RenderFillRect(renderer.get(), &fg);
-            y += HUD::LINE_HEIGHT;
+    std::ostringstream xp_line;
+    xp_line << "Kills : " << xp_cur;
+    hud::render_text(renderer, font_.get(),
+        xp_line.str(), x, y, hud::COLOR_DIM);
 
-            std::ostringstream tier_line;
-            tier_line << "Palier " << (tier + 1) << " a " << next_seuil << " kills";
-            hud::render_text(renderer, font_.get(),
-                tier_line.str(), x, y, hud::COLOR_DIM);
-            y += HUD::LINE_HEIGHT;
-        } else {
-            y += HUD::LINE_HEIGHT;
-            hud::render_text(renderer, font_.get(),
-                "Palier max", x, y, hud::COLOR_WARN);
-            y += HUD::LINE_HEIGHT;
-        }
+    if (tier >= Tower::MAX_TIER) {
+        y += HUD::LINE_HEIGHT;
+        hud::render_text(renderer, font_.get(),
+            "Palier max", x, y, hud::COLOR_WARN);
+        return y + HUD::LINE_HEIGHT;
     }
 
-    if (upg) {
-        const bool enabled = money >= tower.upgrade_cost();
-        const bool hovered = upgrade_button_.contains(mouse);
-        upgrade_button_.render(renderer, font_, hovered, enabled);
+    const int next_seuil = Tower::XP_TIER_THRESHOLDS[tier];
+    const int prev_seuil = (tier == 0)
+                           ? 0
+                           : Tower::XP_TIER_THRESHOLDS[tier - 1];
+    const int seg_total = next_seuil - prev_seuil;
+    const int seg_done = xp_cur - prev_seuil;
+    const float ratio = static_cast<float>(seg_done)
+                        / static_cast<float>(seg_total);
 
-        // cout a droite dans le rect du bouton, centre verticalement.
-        // Superpose le rendu standard : libelle a gauche en TEXT/DIM,
-        // cout en WARN/DIM selon si le joueur peut se le permettre.
-        const SDL_Rect ub = upgrade_button_.rect();
-        const std::string cost_str = std::to_string(tower.upgrade_cost()) + " $";
-        int cw = 0, ch = 0;
-        TTF_SizeUTF8(font_.get(), cost_str.c_str(), &cw, &ch);
-        hud::render_text(renderer, font_.get(), cost_str,
-            ub.x + ub.w - 6 - cw,
-            ub.y + (ub.h - ch) / 2,
-            enabled ? hud::COLOR_WARN : hud::COLOR_DIM);
-    } else {
+    const int bar_x = panel_x + HUD::SIDEBAR_W - HUD::PADDING - XP_BAR_WIDTH;
+    const int bar_y = y + (HUD::LINE_HEIGHT - XP_BAR_HEIGHT) / 2;
+    SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer.get(),
+        hud::COLOR_BORDER.r, hud::COLOR_BORDER.g,
+        hud::COLOR_BORDER.b, 200);
+    SDL_Rect bg{.x = bar_x, .y = bar_y, .w = XP_BAR_WIDTH, .h = XP_BAR_HEIGHT};
+    SDL_RenderFillRect(renderer.get(), &bg);
+    SDL_SetRenderDrawColor(renderer.get(),
+        hud::COLOR_WARN.r, hud::COLOR_WARN.g, hud::COLOR_WARN.b, 220);
+    SDL_Rect fg{.x = bar_x, .y = bar_y,
+        .w = static_cast<int>(XP_BAR_WIDTH * ratio), .h = XP_BAR_HEIGHT};
+    SDL_RenderFillRect(renderer.get(), &fg);
+    y += HUD::LINE_HEIGHT;
+
+    std::ostringstream tier_line;
+    tier_line << "Palier " << (tier + 1) << " a " << next_seuil << " kills";
+    hud::render_text(renderer, font_.get(),
+        tier_line.str(), x, y, hud::COLOR_DIM);
+    return y + HUD::LINE_HEIGHT;
+}
+
+void HudSidePanel::draw_upgrade_button(Renderer& renderer, Vec2 mouse,
+                                       const Tower& tower,
+                                       int x, int y, int money) const {
+    if (!tower.can_upgrade()) {
         hud::render_text(renderer, font_.get(),
             "Niveau max", x, y, hud::COLOR_WARN);
+        return;
     }
+
+    const bool enabled = money >= tower.upgrade_cost();
+    upgrade_button_.render(renderer, font_, upgrade_button_.contains(mouse), enabled);
+
+    // cout affiche a droite, par-dessus le rendu standard du bouton
+    const SDL_Rect ub = upgrade_button_.rect();
+    const std::string cost_str = std::to_string(tower.upgrade_cost()) + " $";
+    int cw = 0, ch = 0;
+    TTF_SizeUTF8(font_.get(), cost_str.c_str(), &cw, &ch);
+    hud::render_text(renderer, font_.get(), cost_str,
+        ub.x + ub.w - 6 - cw,
+        ub.y + (ub.h - ch) / 2,
+        enabled ? hud::COLOR_WARN : hud::COLOR_DIM);
 }
 
 void HudSidePanel::draw_bestiary(Renderer& renderer,

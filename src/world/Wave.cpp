@@ -150,6 +150,8 @@ void WaveManager::build_spawn_queue() {
         total_count += group.count;
     }
 
+    // intervalle uniforme apres shuffle : moyenne ponderee pour preserver
+    // la duree totale de la vague
     wave_interval_ = (total_count > 0) ? total_time / total_count : 1.0f;
 
     std::shuffle(spawn_queue_.begin(), spawn_queue_.end(), rng_);

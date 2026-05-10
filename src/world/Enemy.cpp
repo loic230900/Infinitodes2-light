@@ -26,7 +26,7 @@ Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying
     }
 }
 
-// ctor de split : delegue puis repositionne en plein chemin.
+// Constructeur de split : delegue au principal puis repositionne en plein chemin.
 Enemy::Enemy(EnemyType type, float max_hp, float speed, float armor, bool flying,
              int reward, const std::vector<Vec2>& path, Vec2 start_pos, int start_waypoint)
     : Enemy(type, max_hp, speed, armor, flying, reward, path) {
@@ -53,6 +53,7 @@ void Enemy::update(float delta) {
     }
     float remaining = effective_speed * delta;
 
+    // franchit plusieurs waypoints en une frame si delta est grand
     while (remaining > 0.0f && current_waypoint_ < static_cast<int>(path_.size())) {
         Vec2 target = path_[current_waypoint_];
         Vec2 direction = target - position_;
@@ -176,7 +177,7 @@ void Enemy::render(Renderer& renderer) const {
 Regular::Regular(const std::vector<Vec2>& path)
     : Enemy(EnemyType::Regular, 100.0f, 80.0f, 0.0f, false, 10, path) {}
 
-// Ctor de split : memes stats que Regular standard, depart en plein chemin.
+// Memes stats qu'un Regular standard, depart en plein chemin.
 Regular::Regular(const std::vector<Vec2>& path, Vec2 start_pos, int start_waypoint)
     : Enemy(EnemyType::Regular, 100.0f, 80.0f, 0.0f, false, 10,
             path, start_pos, start_waypoint) {}
@@ -187,7 +188,7 @@ Fast::Fast(const std::vector<Vec2>& path)
 Strong::Strong(const std::vector<Vec2>& path)
     : Enemy(EnemyType::Strong, 250.0f, 50.0f, 0.1f, false, 25, path) {}
 
-// Split : 2 Regular au meme point de progression sur le path.
+// 2 Regular au point de progression actuel.
 void Strong::on_death(const EntityList<Enemy>& /*enemies*/,
                       std::vector<std::unique_ptr<Enemy>>& spawn_out) {
     constexpr int SPLIT_COUNT = 2;
@@ -210,7 +211,7 @@ void Armored::update(float delta) {
 Heli::Heli(const std::vector<Vec2>& path)
     : Enemy(EnemyType::Heli, 80.0f, 100.0f, 0.0f, true, 15, path) {}
 
-// Aura de soin : +AURA_HEAL aux Heli/Jet vivants dans le rayon.
+// soin +AURA_HEAL aux Heli/Jet vivants dans le rayon
 void Heli::on_death(const EntityList<Enemy>& enemies,
                     std::vector<std::unique_ptr<Enemy>>& /*spawn_out*/) {
     const Vec2 here = position();

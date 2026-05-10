@@ -12,7 +12,7 @@
 #include <memory>
 #include <string>
 
-/// @brief Boucle SDL du mode editeur, parallele a Game. Repart sur une
+/// @brief Boucle du mode editeur (independante de Game). Repart sur une
 ///        grille vierge aux dimensions demandees si save_path est
 ///        introuvable ou invalide.
 class Editor {

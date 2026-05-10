@@ -50,7 +50,8 @@ public:
     HUD(const HUD&) = delete;
     HUD& operator=(const HUD&) = delete;
 
-    /// @brief Re-appelable si on swappe la Scene plus tard (ex: editeur).
+    /// @brief Branche les hooks et recalcule les rects. Peut etre re-appelee
+    ///        si la fenetre change ou si on swappe la Scene.
     void bind(const Partie& partie, HudActions actions,
               int window_width, int window_height,
               TowerSpriteFn tower_sprite, EnemySpriteFn enemy_sprite);
