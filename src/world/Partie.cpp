@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <fstream>
+#include <ranges>
 #include <utility>
 
 Partie::Partie(std::vector<std::string> level_paths,
@@ -13,22 +14,18 @@ Partie::Partie(std::vector<std::string> level_paths,
     assert(!level_paths_.empty() && "Partie necessite au moins un niveau");
 }
 
-void Partie::set_level_loaded_hook(LevelLoadedHook h) { level_loaded_hook_ = std::move(h); }
-void Partie::set_enemy_added_hook(EnemyAddedHook h) { enemy_added_hook_ = std::move(h); }
-void Partie::set_tower_added_hook(TowerAddedHook h) { tower_added_hook_ = std::move(h); }
-void Partie::set_notification_hook(NotificationHook h) { notification_hook_ = std::move(h); }
-void Partie::set_state_changed_hook(StateChangedHook h) { state_changed_hook_ = std::move(h); }
+void Partie::set_hooks(Hooks hooks) { hooks_ = std::move(hooks); }
 
 void Partie::set_state(State s) {
     if (state_ == s) return;
     state_ = s;
-    if (state_changed_hook_) state_changed_hook_(s);
+    if (hooks_.state_changed) hooks_.state_changed(s);
 }
 
 void Partie::start() { restart(0); }
 
 void Partie::notify(const std::string& msg) const {
-    if (notification_hook_) notification_hook_(msg);
+    if (hooks_.notification) hooks_.notification(msg);
 }
 
 void Partie::restart(std::size_t level_index) {
@@ -69,12 +66,12 @@ void Partie::restart(std::size_t level_index) {
     paused_ = false;
     set_state(State::Playing);
 
-    if (level_loaded_hook_) level_loaded_hook_(*map_);
+    if (hooks_.level_loaded) hooks_.level_loaded(*map_);
 }
 
 void Partie::rebind_enemies() {
-    if (!enemy_added_hook_) return;
-    for (auto& e : enemies_) enemy_added_hook_(*e);
+    if (!hooks_.enemy_added) return;
+    for (auto& e : enemies_) hooks_.enemy_added(*e);
 }
 
 void Partie::update(float delta) {
@@ -85,22 +82,22 @@ void Partie::update(float delta) {
     }
 
     const std::size_t before_spawn = enemies_.size();
-    wave_manager_->update(delta, enemies_.raw(), map_->paths());
+    wave_manager_->update(delta, enemies_, map_->paths());
     if (enemies_.size() != before_spawn) rebind_enemies();
 
     for (auto& e : enemies_) e->update(delta);
 
-    for (auto& t : towers_) t->refresh_modifiers(modifiers_.raw());
-    for (auto& t : towers_) t->update(delta, enemies_.raw(), projectiles_.raw());
+    for (auto& t : towers_) t->refresh_modifiers(modifiers_);
+    for (auto& t : towers_) t->update(delta, enemies_, projectiles_);
 
-    for (auto& p : projectiles_) p->update(delta, enemies_.raw());
+    for (auto& p : projectiles_) p->update(delta, enemies_);
 
     // on_death : split eventuel collecte hors boucle pour ne pas invalider
     // les references de la boucle d'iteration
     std::vector<std::unique_ptr<Enemy>> spawn_out;
     for (auto& e : enemies_) {
         if (!e->is_alive() && !e->has_reached_exit()) {
-            e->on_death(enemies_.raw(), spawn_out);
+            e->on_death(enemies_, spawn_out);
         }
     }
 
@@ -121,7 +118,7 @@ void Partie::update(float delta) {
 
     if (!spawn_out.empty()) {
         for (auto& s : spawn_out) {
-            if (enemy_added_hook_) enemy_added_hook_(*s);
+            if (hooks_.enemy_added) hooks_.enemy_added(*s);
             enemies_.add(std::move(s));
         }
     }
@@ -156,7 +153,7 @@ void Partie::place_tower(TowerType type) {
 
     money_ -= cost;
     towers_.add(Tower::create(type, spots[selected_spot_]));
-    if (tower_added_hook_) tower_added_hook_(*towers_.raw().back());
+    if (hooks_.tower_added) hooks_.tower_added(towers_.back());
 
     notify("Tour placee. Argent restant: " + std::to_string(money_));
 }
@@ -167,7 +164,7 @@ void Partie::upgrade_tower() {
     if (selected_spot_ >= spots.size()) return;
     const Vec2 pos = spots[selected_spot_];
 
-    auto it = std::find_if(towers_.begin(), towers_.end(),
+    auto it = std::ranges::find_if(towers_,
         [&pos](const std::unique_ptr<Tower>& t) {
             return t->position().distance_squared_to(pos) < 1.0f;
         });
@@ -219,7 +216,7 @@ void Partie::place_modifier_at(Vec2 world_pos) {
     }
 
     const float min_dist_sq = static_cast<float>(Modifier::SIZE * Modifier::SIZE);
-    const bool duplicate = std::any_of(modifiers_.begin(), modifiers_.end(),
+    const bool duplicate = std::ranges::any_of(modifiers_,
         [world_pos, min_dist_sq](const std::unique_ptr<Modifier>& m) {
             return m->position().distance_squared_to(world_pos) < min_dist_sq;
         });
@@ -232,8 +229,8 @@ void Partie::place_modifier_at(Vec2 world_pos) {
     const float radius_sq = Modifier::RADIUS * Modifier::RADIUS;
     for (const auto& tower : towers_) {
         if (tower->position().distance_squared_to(world_pos) > radius_sq) continue;
-        const int n = static_cast<int>(std::count_if(
-            modifiers_.begin(), modifiers_.end(),
+        const int n = static_cast<int>(std::ranges::count_if(
+            modifiers_,
             [&tower, type](const std::unique_ptr<Modifier>& m) {
                 return m->type() == type && m->affects(*tower);
             }));
@@ -309,8 +306,8 @@ bool Partie::has_next_level() const {
 }
 
 int Partie::next_modifier_cost(ModifierType type) const {
-    const int already = static_cast<int>(std::count_if(
-        modifiers_.begin(), modifiers_.end(),
+    const int already = static_cast<int>(std::ranges::count_if(
+        modifiers_,
         [type](const std::unique_ptr<Modifier>& m) { return m->type() == type; }));
     return Modifier::cost_of(type) * (1 + already);
 }
@@ -319,7 +316,7 @@ const Tower* Partie::tower_at_spot(std::size_t spot_index) const {
     const auto& spots = map_->tower_spots();
     if (spot_index >= spots.size()) return nullptr;
     const Vec2 pos = spots[spot_index];
-    auto it = std::find_if(towers_.begin(), towers_.end(),
+    auto it = std::ranges::find_if(towers_,
         [&pos](const std::unique_ptr<Tower>& t) {
             return t->position().distance_squared_to(pos) < 1.0f;
         });

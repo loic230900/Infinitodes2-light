@@ -92,8 +92,8 @@ TEST_CASE("Tower : Antiair ne cible que les ennemis volants") {
 
 TEST_CASE("Tower : update sans ennemis reste stable") {
     Basic b({100.0f, 100.0f});
-    std::vector<std::unique_ptr<Enemy>> empty;
-    std::vector<std::unique_ptr<Projectile>> projectiles;
+    EntityList<Enemy> empty;
+    EntityList<Projectile> projectiles;
 
     for (int i = 0; i < 60; ++i) {
         b.update(0.016f, empty, projectiles);
@@ -106,28 +106,28 @@ TEST_CASE("Tower : update avec ennemi dans portee ne crashe pas") {
     auto path = make_test_path();
     Basic b({50.0f, 0.0f});
 
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    std::vector<std::unique_ptr<Projectile>> projectiles;
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    EntityList<Projectile> projectiles;
 
     for (int i = 0; i < 60; ++i) {
         b.update(0.016f, enemies, projectiles);
     }
-    CHECK(enemies.front()->is_alive());
+    CHECK(enemies.front().is_alive());
 }
 
 TEST_CASE("Tower : update ignore les ennemis hors portee") {
     auto path = make_test_path();
     Basic b({1000.0f, 1000.0f});
 
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    std::vector<std::unique_ptr<Projectile>> projectiles;
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    EntityList<Projectile> projectiles;
 
     for (int i = 0; i < 60; ++i) {
         b.update(0.016f, enemies, projectiles);
     }
-    CHECK(enemies.front()->is_alive());
+    CHECK(enemies.front().is_alive());
     CHECK(projectiles.empty());
 }
 
@@ -140,15 +140,15 @@ TEST_CASE("Tower : cible l'ennemi le plus avance sur le path") {
     // car pousse en premier dans le vector. Avec min_element + TargetPriority,
     // la tour prefere avant (plus avance sur le path).
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    enemies.push_back(std::make_unique<Regular>(path, Vec2{150.0f, 0.0f}, 2));
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    enemies.add(std::make_unique<Regular>(path, Vec2{150.0f, 0.0f}, 2));
 
-    Enemy* arriere = enemies.front().get();
-    Enemy* avant = enemies.back().get();
+    Enemy* arriere = &enemies.front();
+    Enemy* avant = &enemies.back();
 
     Basic b({75.0f, 0.0f});
-    std::vector<std::unique_ptr<Projectile>> projectiles;
+    EntityList<Projectile> projectiles;
 
     // Ennemis figes (pas d'Enemy::update) pour isoler le test du deplacement.
     // La tour tire, les projectiles voyagent et touchent.
@@ -164,9 +164,9 @@ TEST_CASE("Tower : cible l'ennemi le plus avance sur le path") {
 
 TEST_CASE("Tower : emet un projectile quand cible en portee") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    std::vector<std::unique_ptr<Projectile>> projectiles;
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    EntityList<Projectile> projectiles;
 
     Basic b({50.0f, 0.0f});
     for (int i = 0; i < 120; ++i) {
@@ -177,9 +177,9 @@ TEST_CASE("Tower : emet un projectile quand cible en portee") {
 
 TEST_CASE("Tower : Freezing emet un SlowProjectile") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    std::vector<std::unique_ptr<Projectile>> projectiles;
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    EntityList<Projectile> projectiles;
 
     Freezing f({50.0f, 0.0f});
     for (int i = 0; i < 120; ++i) {
@@ -188,7 +188,7 @@ TEST_CASE("Tower : Freezing emet un SlowProjectile") {
 
     REQUIRE(projectiles.size() >= 1);
     const SlowProjectile* slow =
-        dynamic_cast<const SlowProjectile*>(projectiles.front().get());
+        dynamic_cast<const SlowProjectile*>(&projectiles.front());
     CHECK(slow != nullptr);
 }
 
@@ -337,9 +337,9 @@ TEST_CASE("Tower : franchir tier 1 applique le boost generique") {
 
 TEST_CASE("Tower : Sniper incremente penetration_ a chaque palier") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    std::vector<std::unique_ptr<Projectile>> projectiles;
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    EntityList<Projectile> projectiles;
 
     Sniper s({50.0f, 0.0f});
     TowerTestAccess::grant_xp(s, Tower::XP_TIER_THRESHOLDS[0]);
@@ -350,14 +350,14 @@ TEST_CASE("Tower : Sniper incremente penetration_ a chaque palier") {
         if (!projectiles.empty()) break;
     }
     REQUIRE(!projectiles.empty());
-    CHECK(dynamic_cast<const PenetrationProjectile*>(projectiles.front().get()) != nullptr);
+    CHECK(dynamic_cast<const PenetrationProjectile*>(&projectiles.front()) != nullptr);
 }
 
 TEST_CASE("Tower : Cannon emet un AoeProjectile apres tier 1") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    std::vector<std::unique_ptr<Projectile>> projectiles;
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    EntityList<Projectile> projectiles;
 
     Cannon c({50.0f, 0.0f});
     TowerTestAccess::grant_xp(c, Tower::XP_TIER_THRESHOLDS[0]);
@@ -368,16 +368,16 @@ TEST_CASE("Tower : Cannon emet un AoeProjectile apres tier 1") {
         if (!projectiles.empty()) break;
     }
     REQUIRE(!projectiles.empty());
-    CHECK(dynamic_cast<const AoeProjectile*>(projectiles.front().get()) != nullptr);
+    CHECK(dynamic_cast<const AoeProjectile*>(&projectiles.front()) != nullptr);
 }
 
 TEST_CASE("Tower : Antiair tier 1 tire vers plusieurs Heli") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Heli>(path));
-    enemies.push_back(std::make_unique<Heli>(path));
-    enemies.push_back(std::make_unique<Heli>(path));
-    std::vector<std::unique_ptr<Projectile>> projectiles;
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Heli>(path));
+    enemies.add(std::make_unique<Heli>(path));
+    enemies.add(std::make_unique<Heli>(path));
+    EntityList<Projectile> projectiles;
 
     Antiair a({50.0f, 0.0f});
     TowerTestAccess::grant_xp(a, Tower::XP_TIER_THRESHOLDS[0]);

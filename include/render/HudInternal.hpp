@@ -45,7 +45,7 @@ inline void render_text(Renderer& renderer, TTF_Font* font,
     if (!surf) return;
     SDLTexturePtr tex(SDL_CreateTextureFromSurface(renderer.get(), surf.get()));
     if (!tex) return;
-    SDL_Rect dst{x, y, surf->w, surf->h};
+    SDL_Rect dst{.x = x, .y = y, .w = surf->w, .h = surf->h};
     SDL_RenderCopy(renderer.get(), tex.get(), nullptr, &dst);
 }
 

@@ -2,6 +2,7 @@
 #define ENEMY_HPP
 
 #include "Vec2.hpp"
+#include "world/EntityList.hpp"
 #include <memory>
 #include <vector>
 
@@ -77,10 +78,11 @@ public:
     ///        no-op (immunite au Freezing).
     virtual void apply_slow(float factor, float duration);
 
-    /// @brief Hook appele sur chaque ennemi mort, avant l'erase. Ne PAS
-    ///        push_back dans `enemies` (invalidation). Les nouveaux ennemis
-    ///        vont dans `spawn_out`, inseres apres la boucle.
-    virtual void on_death(std::vector<std::unique_ptr<Enemy>>& enemies,
+    /// @brief Hook appele sur chaque ennemi mort, avant l'erase. `enemies`
+    ///        est read-only ici (read-write entrainerait l'invalidation des
+    ///        iterateurs de la boucle de Partie::update). Les nouveaux
+    ///        ennemis (split) vont dans `spawn_out`, inseres apres la boucle.
+    virtual void on_death(const EntityList<Enemy>& enemies,
                           std::vector<std::unique_ptr<Enemy>>& spawn_out);
 
     static EnemyStats base_stats_of(EnemyType type);
@@ -147,7 +149,7 @@ public:
     explicit Strong(const std::vector<Vec2>& path);
 
     /// @brief Split : pousse 2 Regular sur (position, waypoint) courants.
-    void on_death(std::vector<std::unique_ptr<Enemy>>& enemies,
+    void on_death(const EntityList<Enemy>& enemies,
                   std::vector<std::unique_ptr<Enemy>>& spawn_out) override;
 };
 
@@ -169,7 +171,7 @@ public:
     explicit Heli(const std::vector<Vec2>& path);
 
     /// @brief Aura de soin : +30 HP aux Heli/Jet vivants a moins de 150 px.
-    void on_death(std::vector<std::unique_ptr<Enemy>>& enemies,
+    void on_death(const EntityList<Enemy>& enemies,
                   std::vector<std::unique_ptr<Enemy>>& spawn_out) override;
 
 private:

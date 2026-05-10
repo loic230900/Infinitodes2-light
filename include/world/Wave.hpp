@@ -2,6 +2,8 @@
 #define WAVE_HPP
 
 #include "world/Enemy.hpp"
+#include "world/EntityList.hpp"
+#include "world/Map.hpp"
 #include <memory>
 #include <random>
 #include <string>
@@ -32,10 +34,9 @@ public:
     /// @brief Lance la 1re vague ou saute le countdown des suivantes.
     void call_next_wave();
 
-    /// @brief paths[0] = terrestre, paths[1] (si present) = aerien.
     void update(float delta,
-                std::vector<std::unique_ptr<Enemy>>& enemies,
-                const std::vector<std::vector<Vec2>>& paths);
+                EntityList<Enemy>& enemies,
+                const MapPaths& paths);
 
     bool spawning() const;
     bool counting_down() const;
@@ -44,17 +45,17 @@ public:
     int total_waves() const;
     bool all_waves_spawned() const;
 
-    /// @brief Volants (Heli, Jet) -> paths[1] si disponible, sinon paths[0].
-    ///        Terrestres -> toujours paths[0].
+    /// @brief Volants (Heli, Jet) -> air si non vide, sinon ground.
+    ///        Terrestres -> toujours ground.
     static const std::vector<Vec2>& route_for(EnemyType type,
-                                              const std::vector<std::vector<Vec2>>& paths);
+                                              const MapPaths& paths);
 
 private:
     void start_wave();
     void build_spawn_queue();
 
     static std::unique_ptr<Enemy> create_enemy(EnemyType type,
-                                               const std::vector<std::vector<Vec2>>& paths);
+                                               const MapPaths& paths);
 
     /// @brief Throw std::runtime_error en cas d'erreur (parse, type, absent).
     void load_from_file(const std::string& path, float scale);

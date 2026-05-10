@@ -3,7 +3,7 @@
 
 #include "render/Window.hpp"
 #include "render/Renderer.hpp"
-#include "render/TextureManager.hpp"
+#include "render/TextureCache.hpp"
 #include "render/SpriteRegistry.hpp"
 #include "render/Font.hpp"
 #include "input/InputHandler.hpp"
@@ -39,7 +39,7 @@ private:
     Window window_;
     Renderer renderer_;
     InputHandler input_;
-    TextureManager textures_;
+    TextureCache textures_;
     SpriteRegistry sprites_;
     Font font_;
     std::unique_ptr<EditorScene> scene_;

@@ -103,7 +103,9 @@ TEST_CASE("Partie : selection cyclique des spots") {
 TEST_CASE("Partie : notification_hook recoit les messages d'action") {
     Partie p({MAP}, 1000, 30);
     std::vector<std::string> msgs;
-    p.set_notification_hook([&msgs](const std::string& s) { msgs.push_back(s); });
+    Partie::Hooks h;
+    h.notification = [&msgs](const std::string& s) { msgs.push_back(s); };
+    p.set_hooks(std::move(h));
     p.start();
     p.place_tower(TowerType::Basic);
     CHECK_FALSE(msgs.empty());

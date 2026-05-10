@@ -17,13 +17,13 @@ Game::Game(std::vector<std::string> level_paths)
     load_sprites();
 
     // hooks branches avant start() : le premier level_loaded est emis pendant restart(0).
-    partie_.set_level_loaded_hook([this](Map& m) { on_level_loaded(m); });
-    partie_.set_enemy_added_hook([this](Enemy& e) { on_enemy_added(e); });
-    partie_.set_tower_added_hook([this](Tower& t) { on_tower_added(t); });
-    partie_.set_notification_hook([this](const std::string& s) {
-        hud_.push_notification(s);
-    });
-    partie_.set_state_changed_hook([this](Partie::State s) { on_state_changed(s); });
+    Partie::Hooks hooks;
+    hooks.level_loaded = [this](Map& m) { on_level_loaded(m); };
+    hooks.enemy_added = [this](Enemy& e) { on_enemy_added(e); };
+    hooks.tower_added = [this](Tower& t) { on_tower_added(t); };
+    hooks.notification = [this](const std::string& s) { hud_.push_notification(s); };
+    hooks.state_changed = [this](Partie::State s) { on_state_changed(s); };
+    partie_.set_hooks(std::move(hooks));
 
     partie_.start();
 

@@ -3,9 +3,9 @@
 
 #include "Vec2.hpp"
 #include "world/Enemy.hpp"
+#include "world/EntityList.hpp"
 #include "render/Texture.hpp"
 #include <array>
-#include <vector>
 #include <memory>
 
 class Renderer;
@@ -34,7 +34,6 @@ struct TowerStats {
 /// @brief Classe de base pour toutes les tours : stats, ciblage, rotation, rendu
 class Tower {
     // Projectile credite l'XP via grant_xp lors d'un kill (apply_impact).
-    // TowerTestAccess est une backdoor uniquement utilisee par les tests doctest.
     friend class Projectile;
     friend struct TowerTestAccess;
 
@@ -49,8 +48,8 @@ public:
     Tower& operator=(const Tower&) = delete;
 
     /// @brief Met a jour la rotation, le cooldown, et declenche le tir.
-    virtual void update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies,
-                        std::vector<std::unique_ptr<Projectile>>& projectiles);
+    virtual void update(float delta, const EntityList<Enemy>& enemies,
+                        EntityList<Projectile>& projectiles);
 
     virtual void render(Renderer& renderer) const;
 
@@ -99,7 +98,7 @@ public:
 
     /// @brief Recalcule les multiplicateurs de modificateurs adjacents.
     ///        Doit etre appele en debut de frame, avant update().
-    void refresh_modifiers(const std::vector<std::unique_ptr<Modifier>>& modifiers);
+    void refresh_modifiers(const EntityList<Modifier>& modifiers);
 
     TowerStats effective_stats() const;
 
@@ -218,8 +217,8 @@ class Antiair : public Tower {
 public:
     explicit Antiair(Vec2 position);
     bool can_target(const Enemy& enemy) const override;
-    void update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies,
-                std::vector<std::unique_ptr<Projectile>>& projectiles) override;
+    void update(float delta, const EntityList<Enemy>& enemies,
+                EntityList<Projectile>& projectiles) override;
 protected:
     void apply_tier_bonus(int tier) override;
 private:

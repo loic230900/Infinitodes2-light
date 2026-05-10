@@ -113,7 +113,7 @@ void Enemy::apply_slow(float factor, float duration) {
     slow_timer_ = duration;
 }
 
-void Enemy::on_death(std::vector<std::unique_ptr<Enemy>>& /*enemies*/,
+void Enemy::on_death(const EntityList<Enemy>& /*enemies*/,
                      std::vector<std::unique_ptr<Enemy>>& /*spawn_out*/) {
 }
 
@@ -121,10 +121,10 @@ void Enemy::render(Renderer& renderer) const {
     if (!is_active()) return;
 
     int size = SPRITE_SIZE;
-    SDL_Rect rect = {
-        static_cast<int>(position_.x) - size / 2,
-        static_cast<int>(position_.y) - size / 2,
-        size, size
+    SDL_Rect rect{
+        .x = static_cast<int>(position_.x) - size / 2,
+        .y = static_cast<int>(position_.y) - size / 2,
+        .w = size, .h = size
     };
 
     if (sprite_) {
@@ -163,12 +163,12 @@ void Enemy::render(Renderer& renderer) const {
         int bar_y = rect.y - bar_height - 2;
 
         SDL_SetRenderDrawColor(renderer.get(), 200, 0, 0, 255);
-        SDL_Rect background = {bar_x, bar_y, bar_width, bar_height};
+        SDL_Rect background{.x = bar_x, .y = bar_y, .w = bar_width, .h = bar_height};
         SDL_RenderFillRect(renderer.get(), &background);
 
         SDL_SetRenderDrawColor(renderer.get(), 0, 200, 0, 255);
         int fill = static_cast<int>(bar_width * (hp_ / max_hp_));
-        SDL_Rect fg = {bar_x, bar_y, fill, bar_height};
+        SDL_Rect fg{.x = bar_x, .y = bar_y, .w = fill, .h = bar_height};
         SDL_RenderFillRect(renderer.get(), &fg);
     }
 }
@@ -188,7 +188,7 @@ Strong::Strong(const std::vector<Vec2>& path)
     : Enemy(EnemyType::Strong, 250.0f, 50.0f, 0.1f, false, 25, path) {}
 
 // Split : 2 Regular au meme point de progression sur le path.
-void Strong::on_death(std::vector<std::unique_ptr<Enemy>>& /*enemies*/,
+void Strong::on_death(const EntityList<Enemy>& /*enemies*/,
                       std::vector<std::unique_ptr<Enemy>>& spawn_out) {
     constexpr int SPLIT_COUNT = 2;
     for (int i = 0; i < SPLIT_COUNT; ++i) {
@@ -211,12 +211,12 @@ Heli::Heli(const std::vector<Vec2>& path)
     : Enemy(EnemyType::Heli, 80.0f, 100.0f, 0.0f, true, 15, path) {}
 
 // Aura de soin : +AURA_HEAL aux Heli/Jet vivants dans le rayon.
-void Heli::on_death(std::vector<std::unique_ptr<Enemy>>& enemies,
+void Heli::on_death(const EntityList<Enemy>& enemies,
                     std::vector<std::unique_ptr<Enemy>>& /*spawn_out*/) {
     const Vec2 here = position();
     const float radius_sq = AURA_RADIUS * AURA_RADIUS;
 
-    for (auto& e : enemies) {
+    for (const auto& e : enemies) {
         if (!e->is_alive()) continue;
         const EnemyType t = e->type();
         if (t != EnemyType::Heli && t != EnemyType::Jet) continue;

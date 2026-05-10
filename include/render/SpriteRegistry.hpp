@@ -9,9 +9,9 @@
 
 class Renderer;
 class Texture;
-class TextureManager;
+class TextureCache;
 
-/// @brief Registre des sprites du jeu charges via TextureManager. Sprites en
+/// @brief Registre des sprites du jeu charges via TextureCache. Sprites en
 ///        shared_ptr partages avec les entites (Tower/Enemy/Map) pour qu'elles
 ///        ne dependent pas du cycle de vie du registre.
 class SpriteRegistry {
@@ -23,7 +23,7 @@ public:
 
     /// @brief Charge les 14 sprites (5 tours, 6 ennemis, 3 tuiles).
     /// @throws std::runtime_error si un sprite est manquant.
-    void load_all(Renderer& renderer, TextureManager& textures);
+    void load_all(Renderer& renderer, TextureCache& textures);
 
     /// @brief shared_ptr nul si type non charge.
     std::shared_ptr<Texture> tower(TowerType type) const;

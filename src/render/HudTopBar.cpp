@@ -26,7 +26,7 @@ void HudTopBar::bind(const Partie& partie) {
 void HudTopBar::render(Renderer& renderer, int win_w) const {
     if (partie_ == nullptr) return;
 
-    SDL_Rect bar{0, 0, win_w, HUD::TOPBAR_H};
+    SDL_Rect bar{.x = 0, .y = 0, .w = win_w, .h = HUD::TOPBAR_H};
     hud::draw_panel(renderer, bar, hud::COLOR_PANEL);
 
     const WaveManager& wm = partie_->wave_manager();
@@ -77,8 +77,8 @@ void HudTopBar::render(Renderer& renderer, int win_w) const {
         SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(renderer.get(),
             hud::COLOR_WARN.r, hud::COLOR_WARN.g, hud::COLOR_WARN.b, 180);
-        SDL_Rect cdown{0, HUD::TOPBAR_H - HUD::COUNTDOWN_BAR_H,
-                       bar_w, HUD::COUNTDOWN_BAR_H};
+        SDL_Rect cdown{.x = 0, .y = HUD::TOPBAR_H - HUD::COUNTDOWN_BAR_H,
+                       .w = bar_w, .h = HUD::COUNTDOWN_BAR_H};
         SDL_RenderFillRect(renderer.get(), &cdown);
     }
 }

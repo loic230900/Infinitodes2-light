@@ -13,10 +13,10 @@ static std::vector<Vec2> make_test_path() {
 
 TEST_CASE("Projectile : etat initial") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
 
-    Projectile p({100.0f, 0.0f}, enemies.front().get(), 200.0f, 15.0f);
+    Projectile p({100.0f, 0.0f}, &enemies.front(), 200.0f, 15.0f);
 
     CHECK(p.is_alive());
     CHECK(p.position().x == doctest::Approx(100.0f));
@@ -25,10 +25,10 @@ TEST_CASE("Projectile : etat initial") {
 
 TEST_CASE("Projectile : avance vers la cible") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
 
-    Projectile p({100.0f, 0.0f}, enemies.front().get(), 100.0f, 15.0f);
+    Projectile p({100.0f, 0.0f}, &enemies.front(), 100.0f, 15.0f);
     p.update(0.1f, enemies);
 
     CHECK(p.position().x == doctest::Approx(90.0f));
@@ -37,9 +37,9 @@ TEST_CASE("Projectile : avance vers la cible") {
 
 TEST_CASE("Projectile : impact applique les degats") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    Enemy* e = enemies.front().get();
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    Enemy* e = &enemies.front();
     const float hp_before = e->hp();
 
     Projectile p({0.0f, 0.0f}, e, 200.0f, 30.0f);
@@ -51,10 +51,10 @@ TEST_CASE("Projectile : impact applique les degats") {
 
 TEST_CASE("Projectile : meurt si la cible disparait de la liste") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
 
-    Projectile p({100.0f, 0.0f}, enemies.front().get(), 100.0f, 15.0f);
+    Projectile p({100.0f, 0.0f}, &enemies.front(), 100.0f, 15.0f);
     enemies.clear();
 
     p.update(0.1f, enemies);
@@ -63,11 +63,11 @@ TEST_CASE("Projectile : meurt si la cible disparait de la liste") {
 
 TEST_CASE("Projectile : meurt si la cible est morte") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    enemies.front()->take_damage(1000.0f);
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    enemies.front().take_damage(1000.0f);
 
-    Projectile p({100.0f, 0.0f}, enemies.front().get(), 100.0f, 15.0f);
+    Projectile p({100.0f, 0.0f}, &enemies.front(), 100.0f, 15.0f);
     p.update(0.1f, enemies);
 
     CHECK_FALSE(p.is_alive());
@@ -75,11 +75,11 @@ TEST_CASE("Projectile : meurt si la cible est morte") {
 
 TEST_CASE("Projectile : meurt si la cible a atteint la sortie") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    enemies.front()->update(10.0f);
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    enemies.front().update(10.0f);
 
-    Projectile p({100.0f, 0.0f}, enemies.front().get(), 100.0f, 15.0f);
+    Projectile p({100.0f, 0.0f}, &enemies.front(), 100.0f, 15.0f);
     p.update(0.1f, enemies);
 
     CHECK_FALSE(p.is_alive());
@@ -87,9 +87,9 @@ TEST_CASE("Projectile : meurt si la cible a atteint la sortie") {
 
 TEST_CASE("SlowProjectile : applique degats et ralentissement") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    Enemy* e = enemies.front().get();
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    Enemy* e = &enemies.front();
     const float hp_before = e->hp();
 
     SlowProjectile p({0.0f, 0.0f}, e, 200.0f, 10.0f, 0.5f, 2.0f);
@@ -104,9 +104,9 @@ TEST_CASE("SlowProjectile : applique degats et ralentissement") {
 
 TEST_CASE("Projectile : credite XP a l'origine quand le hit tue l'ennemi") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    Enemy* e = enemies.front().get();
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    Enemy* e = &enemies.front();
 
     Basic origin({0.0f, 0.0f});
     REQUIRE(origin.xp() == 0);
@@ -120,9 +120,9 @@ TEST_CASE("Projectile : credite XP a l'origine quand le hit tue l'ennemi") {
 
 TEST_CASE("Projectile : pas d'XP si le hit ne tue pas") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    Enemy* e = enemies.front().get();
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    Enemy* e = &enemies.front();
 
     Basic origin({0.0f, 0.0f});
     Projectile p({0.0f, 0.0f}, e, 200.0f, 10.0f, &origin);
@@ -134,9 +134,9 @@ TEST_CASE("Projectile : pas d'XP si le hit ne tue pas") {
 
 TEST_CASE("Projectile : origin nullptr, kill sans crash") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    Enemy* e = enemies.front().get();
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    Enemy* e = &enemies.front();
 
     Projectile p({0.0f, 0.0f}, e, 200.0f, 200.0f);   // origin = nullptr par defaut
     p.update(0.016f, enemies);
@@ -147,9 +147,9 @@ TEST_CASE("Projectile : origin nullptr, kill sans crash") {
 
 TEST_CASE("SlowProjectile : credite XP a l'origine en cas de kill") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    Enemy* e = enemies.front().get();
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    Enemy* e = &enemies.front();
 
     Freezing origin({0.0f, 0.0f});
     SlowProjectile p({0.0f, 0.0f}, e, 200.0f, 200.0f, 0.5f, 2.0f, &origin);
@@ -161,12 +161,12 @@ TEST_CASE("SlowProjectile : credite XP a l'origine en cas de kill") {
 
 TEST_CASE("AoeProjectile : touche les ennemis dans le rayon") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
+    EntityList<Enemy> enemies;
     // deux ennemis au meme point de depart (distance = 0, donc dans le rayon)
-    enemies.push_back(std::make_unique<Regular>(path));
-    enemies.push_back(std::make_unique<Regular>(path));
-    Enemy* primary = enemies[0].get();
-    Enemy* other = enemies[1].get();
+    enemies.add(std::make_unique<Regular>(path));
+    enemies.add(std::make_unique<Regular>(path));
+    Enemy* primary = &enemies[0];
+    Enemy* other = &enemies[1];
 
     const float hp_before = other->hp();
     AoeProjectile p({0.0f, 0.0f}, primary, 200.0f, 30.0f, 50.0f);
@@ -179,11 +179,11 @@ TEST_CASE("AoeProjectile : touche les ennemis dans le rayon") {
 
 TEST_CASE("AoeProjectile : ennemis hors rayon non affectes") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    enemies.push_back(std::make_unique<Regular>(path));
-    Enemy* primary = enemies[0].get();
-    Enemy* other = enemies[1].get();
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    enemies.add(std::make_unique<Regular>(path));
+    Enemy* primary = &enemies[0];
+    Enemy* other = &enemies[1];
 
     // faire avancer 'other' loin (80 px > rayon 50)
     other->update(1.0f);
@@ -199,25 +199,25 @@ TEST_CASE("AoeProjectile : ennemis hors rayon non affectes") {
 
 TEST_CASE("AoeProjectile : credite XP pour chaque kill splash") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    enemies.push_back(std::make_unique<Regular>(path));
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    enemies.add(std::make_unique<Regular>(path));
 
     Cannon origin({0.0f, 0.0f});
     // damage assez gros pour tuer les deux (Regular = 100 HP)
-    AoeProjectile p({0.0f, 0.0f}, enemies[0].get(), 200.0f, 200.0f, 50.0f, &origin);
+    AoeProjectile p({0.0f, 0.0f}, &enemies[0], 200.0f, 200.0f, 50.0f, &origin);
     p.update(0.016f, enemies);
 
-    CHECK_FALSE(enemies[0]->is_alive());
-    CHECK_FALSE(enemies[1]->is_alive());
+    CHECK_FALSE(enemies[0].is_alive());
+    CHECK_FALSE(enemies[1].is_alive());
     CHECK(origin.xp() == 2);   // 1 kill primaire + 1 kill splash
 }
 
 TEST_CASE("PenetrationProjectile : touche la cible primaire") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));
-    Enemy* e = enemies[0].get();
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));
+    Enemy* e = &enemies[0];
 
     PenetrationProjectile p({-50.0f, 0.0f}, e, 300.0f, 30.0f, 0);
     for (int i = 0; i < 120; ++i) {
@@ -229,15 +229,15 @@ TEST_CASE("PenetrationProjectile : touche la cible primaire") {
 
 TEST_CASE("PenetrationProjectile : traverse un ennemi additionnel") {
     auto path = make_test_path();
-    std::vector<std::unique_ptr<Enemy>> enemies;
-    enemies.push_back(std::make_unique<Regular>(path));   // e1 a (0,0)
-    enemies.push_back(std::make_unique<Regular>(path));   // e2 a (0,0) aussi
+    EntityList<Enemy> enemies;
+    enemies.add(std::make_unique<Regular>(path));   // e1 a (0,0)
+    enemies.add(std::make_unique<Regular>(path));   // e2 a (0,0) aussi
     // faire avancer e2 de 40 px en avant de la trajectoire
-    enemies[1]->update(0.5f);
-    REQUIRE(enemies[1]->position().x > enemies[0]->position().x);
+    enemies[1].update(0.5f);
+    REQUIRE(enemies[1].position().x > enemies[0].position().x);
 
-    Enemy* e1 = enemies[0].get();
-    Enemy* e2 = enemies[1].get();
+    Enemy* e1 = &enemies[0];
+    Enemy* e2 = &enemies[1];
 
     // projectile vient de la gauche, vise e1, penetration=1 -> touche e2 ensuite
     PenetrationProjectile p({-50.0f, 0.0f}, e1, 300.0f, 30.0f, 1);

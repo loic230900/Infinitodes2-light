@@ -3,7 +3,6 @@
 
 #include "render/HudButton.hpp"
 #include "render/HudActions.hpp"
-#include "render/HudSpriteProviders.hpp"
 #include "Vec2.hpp"
 
 #include <SDL2/SDL.h>
@@ -42,6 +41,11 @@ private:
     void draw_modifier_block(Renderer&, Vec2 mouse,
                              int panel_x, int panel_y,
                              int panel_w, int panel_h) const;
+    void draw_empty_spot(Renderer&, Vec2 mouse,
+                         int x, int y, int money) const;
+    void draw_occupied_spot(Renderer&, Vec2 mouse,
+                            const Tower& tower, int panel_x,
+                            int x, int y, int money) const;
 
     const Font& font_;
     const Font& small_font_;

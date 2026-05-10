@@ -18,22 +18,25 @@
 #include <vector>
 
 /// @brief Une partie en cours : entites, argent, vies, etat, actions joueur.
-///        Pas de SDL : la simulation tourne sans fenetre et se teste seule.
-///        Sprites, font de label, notifications HUD et changements d'etat
-///        sont injectes par Game via les hooks.
+///        Pas de SDL : la simulation tourne sans fenetre. Sprites, font de
+///        label, notifications HUD et changements d'etat sont injectes par
+///        Game via PartieHooks.
 class Partie {
 public:
     /// @brief Playing : gameplay normal. Victory/Defeat : gele, seuls R/N actifs.
     enum class State { Playing, Victory, Defeat };
 
-    // Hooks d'observation. Game branche les sprites/font sur les entites
-    // creees, le HUD sur les notifications, et la Scene sur les changements
-    // d'etat. Tous optionnels.
-    using LevelLoadedHook = std::function<void(Map&)>;
-    using EnemyAddedHook = std::function<void(Enemy&)>;
-    using TowerAddedHook = std::function<void(Tower&)>;
-    using NotificationHook = std::function<void(const std::string&)>;
-    using StateChangedHook = std::function<void(State)>;
+    /// @brief Callbacks d'observation. Tous optionnels (vide = no-op).
+    ///        Game les fournit pour brancher les sprites/font sur les
+    ///        entites creees, le HUD sur les notifications, et la Scene
+    ///        sur les changements d'etat.
+    struct Hooks {
+        std::function<void(Map&)> level_loaded;
+        std::function<void(Enemy&)> enemy_added;
+        std::function<void(Tower&)> tower_added;
+        std::function<void(const std::string&)> notification;
+        std::function<void(State)> state_changed;
+    };
 
     /// @brief Two-phase init : ne charge pas de niveau. Brancher les hooks
     ///        puis appeler start(). level_paths pilote "Niveau suivant".
@@ -43,11 +46,8 @@ public:
     Partie(const Partie&) = delete;
     Partie& operator=(const Partie&) = delete;
 
-    void set_level_loaded_hook(LevelLoadedHook h);
-    void set_enemy_added_hook(EnemyAddedHook h);
-    void set_tower_added_hook(TowerAddedHook h);
-    void set_notification_hook(NotificationHook h);
-    void set_state_changed_hook(StateChangedHook h);
+    /// @brief Re-appelable, ecrase l'etat precedent.
+    void set_hooks(Hooks hooks);
 
     /// @brief Charge le 1er niveau. A appeler apres avoir branche les hooks.
     void start();
@@ -87,10 +87,10 @@ public:
 
     const Map& map() const { return *map_; }
     const WaveManager& wave_manager() const { return *wave_manager_; }
-    const std::vector<std::unique_ptr<Tower>>& towers() const { return towers_.raw(); }
-    const std::vector<std::unique_ptr<Enemy>>& enemies() const { return enemies_.raw(); }
-    const std::vector<std::unique_ptr<Projectile>>& projectiles() const { return projectiles_.raw(); }
-    const std::vector<std::unique_ptr<Modifier>>& modifiers() const { return modifiers_.raw(); }
+    const EntityList<Tower>& towers() const { return towers_; }
+    const EntityList<Enemy>& enemies() const { return enemies_; }
+    const EntityList<Projectile>& projectiles() const { return projectiles_; }
+    const EntityList<Modifier>& modifiers() const { return modifiers_; }
 
     /// @brief Non-proprietaire ; nullptr si le spot n'a pas de tour.
     const Tower* tower_at_spot(std::size_t spot_index) const;
@@ -122,11 +122,7 @@ private:
     bool paused_ = false;
     State state_ = State::Playing;
 
-    LevelLoadedHook level_loaded_hook_;
-    EnemyAddedHook enemy_added_hook_;
-    TowerAddedHook tower_added_hook_;
-    NotificationHook notification_hook_;
-    StateChangedHook state_changed_hook_;
+    Hooks hooks_;
 };
 
 #endif

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <ranges>
 #include <SDL2/SDL.h>
 #include "render/Texture.hpp"
 
@@ -70,7 +71,7 @@ int Map::width() const { return width_; }
 int Map::height() const { return height_; }
 int Map::case_size() const { return CASE_SIZE; }
 
-const std::vector<std::vector<Vec2>>& Map::paths() const { return paths_; }
+const MapPaths& Map::paths() const { return paths_; }
 const std::vector<Vec2>& Map::tower_spots() const { return tower_spots_; }
 
 Vec2 Map::grid_to_pixel(int row, int col) const {
@@ -108,9 +109,9 @@ void Map::build_paths() {
     build_ground_path();
 
     // Chemin aerien : les volants ne suivent pas le terrain, ils coupent.
-    assert(!paths_.empty() && paths_[0].size() >= 2
+    assert(paths_.ground.size() >= 2
            && "Le path terrestre doit etre construit en premier");
-    paths_.push_back({paths_[0].front(), paths_[0].back()});
+    paths_.air = {paths_.ground.front(), paths_.ground.back()};
 }
 
 void Map::build_ground_path() {
@@ -142,7 +143,7 @@ void Map::build_ground_path() {
             if (!is_walkable(grid_[new_row][new_col])) continue;
 
             auto pos = std::make_pair(new_row, new_col);
-            if (std::find(visited.begin(), visited.end(), pos) != visited.end()) continue;
+            if (std::ranges::find(visited, pos) != visited.end()) continue;
 
             visited.push_back(pos);
             path.push_back(grid_to_pixel(new_row, new_col));
@@ -161,7 +162,7 @@ void Map::build_ground_path() {
         }
     }
 
-    paths_.push_back(std::move(path));
+    paths_.ground = std::move(path);
 }
 
 void Map::collect_tower_spots() {
@@ -187,7 +188,7 @@ void Map::set_case(int row, int col, CaseType type) {
 }
 
 bool Map::is_playable() const {
-    return !paths_.empty() && paths_[0].size() >= 2;
+    return paths_.ground.size() >= 2;
 }
 
 char Map::case_to_char(CaseType type) noexcept {
@@ -215,7 +216,8 @@ void Map::save_to_file(const std::string& path) const {
 }
 
 void Map::try_rebuild() {
-    paths_.clear();
+    paths_.ground.clear();
+    paths_.air.clear();
     tower_spots_.clear();
 
     int spawn = 0;
@@ -232,7 +234,8 @@ void Map::try_rebuild() {
     try {
         build_paths();
     } catch (const std::runtime_error&) {
-        paths_.clear();
+        paths_.ground.clear();
+        paths_.air.clear();
     }
 }
 
@@ -246,7 +249,8 @@ void Map::set_sprites(std::shared_ptr<Texture> grass, std::shared_ptr<Texture> p
 void Map::render(Renderer& renderer) const {
     for (int r = 0; r < height_; ++r) {
         for (int c = 0; c < width_; ++c) {
-            const SDL_Rect rect = {c * CASE_SIZE, r * CASE_SIZE, CASE_SIZE, CASE_SIZE};
+            const SDL_Rect rect{.x = c * CASE_SIZE, .y = r * CASE_SIZE,
+                                .w = CASE_SIZE, .h = CASE_SIZE};
             const CaseType type = grid_[r][c];
 
             // fond : grass sous Empty/TowerSpot, path_sprite sous Path/Spawn/Exit

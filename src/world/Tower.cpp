@@ -11,6 +11,7 @@
 #include <SDL2/SDL_ttf.h>
 #include <algorithm>
 #include <cmath>
+#include <ranges>
 
 namespace {
     constexpr float PI = 3.14159265358979323846f;
@@ -19,8 +20,8 @@ namespace {
     ///        en `from`. Retourne true ssi `a` est strictement plus prioritaire
     ///        que `b` (strict weak ordering). Critere principal : ennemi le
     ///        plus avance sur le path. Tie-break : distance carree minimale.
-    ///        Foncteur partage par Tower::update (std::min_element) et
-    ///        Antiair::update (std::partial_sort).
+    ///        Foncteur partage par Tower::update (std::ranges::min_element)
+    ///        et Antiair::update (std::partial_sort).
     struct TargetPriority {
         Vec2 from;
 
@@ -45,8 +46,8 @@ Tower::Tower(TowerType type, Vec2 position, float range, float damage, float att
       projectile_speed_(projectile_speed),
       cost_(cost) {}
 
-void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies,
-                   std::vector<std::unique_ptr<Projectile>>& projectiles) {
+void Tower::update(float delta, const EntityList<Enemy>& enemies,
+                   EntityList<Projectile>& projectiles) {
     if (attack_cooldown_ > 0.0f) {
         attack_cooldown_ -= delta;
     }
@@ -64,14 +65,13 @@ void Tower::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemi
     }
     if (viable.empty()) return;
 
-    Enemy* target = *std::min_element(viable.begin(), viable.end(),
-                                      TargetPriority{position_});
+    Enemy* target = *std::ranges::min_element(viable, TargetPriority{position_});
 
     const bool aligned = aim_at(target->position(), delta);
 
     const float eff_attack_speed = attack_speed_ * mod_attack_speed_mult_;
     if (aligned && attack_cooldown_ <= 0.0f) {
-        projectiles.push_back(emit_projectile(target));
+        projectiles.add(emit_projectile(target));
         attack_cooldown_ = 1.0f / eff_attack_speed;
     }
 }
@@ -98,10 +98,10 @@ bool Tower::can_target(const Enemy& enemy) const {
 
 void Tower::render(Renderer& renderer) const {
     const int size = SPRITE_SIZE;
-    SDL_Rect rect = {
-        static_cast<int>(position_.x) - size / 2,
-        static_cast<int>(position_.y) - size / 2,
-        size, size
+    SDL_Rect rect{
+        .x = static_cast<int>(position_.x) - size / 2,
+        .y = static_cast<int>(position_.y) - size / 2,
+        .w = size, .h = size
     };
 
     if (sprite_) {
@@ -152,10 +152,10 @@ void Tower::render(Renderer& renderer) const {
             }
         }
         if (label_texture_) {
-            SDL_Rect dst = {
-                rect.x + size - label_cached_w_ - 2,
-                rect.y - label_cached_h_ - 1,
-                label_cached_w_, label_cached_h_
+            SDL_Rect dst{
+                .x = rect.x + size - label_cached_w_ - 2,
+                .y = rect.y - label_cached_h_ - 1,
+                .w = label_cached_w_, .h = label_cached_h_
             };
             SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
             SDL_SetRenderDrawColor(renderer.get(), 0, 0, 0, 180);
@@ -199,7 +199,7 @@ std::unique_ptr<Projectile> Tower::emit_projectile(Enemy* target) {
 }
 
 bool Tower::can_upgrade() const { return upgrade_level_ < MAX_UPGRADE_LEVEL; }
-int  Tower::upgrade_level() const { return upgrade_level_; }
+int Tower::upgrade_level() const { return upgrade_level_; }
 
 int Tower::upgrade_cost() const {
     if (!can_upgrade()) return 0;
@@ -341,7 +341,7 @@ void Freezing::apply_tier_bonus(int tier) {
     slow_factor_ *= 0.85f;   // 0.50 -> 0.42 -> 0.36 -> 0.31
 }
 
-void Tower::refresh_modifiers(const std::vector<std::unique_ptr<Modifier>>& modifiers) {
+void Tower::refresh_modifiers(const EntityList<Modifier>& modifiers) {
     mod_damage_mult_ = 1.0f;
     mod_range_mult_ = 1.0f;
     mod_attack_speed_mult_ = 1.0f;
@@ -377,8 +377,8 @@ void Antiair::apply_tier_bonus(int tier) {
 }
 
 void Antiair::update(float delta,
-                     const std::vector<std::unique_ptr<Enemy>>& enemies,
-                     std::vector<std::unique_ptr<Projectile>>& projectiles) {
+                     const EntityList<Enemy>& enemies,
+                     EntityList<Projectile>& projectiles) {
     if (attack_cooldown_ > 0.0f) {
         attack_cooldown_ -= delta;
     }
@@ -408,7 +408,7 @@ void Antiair::update(float delta,
     const float eff_attack_speed = attack_speed_ * mod_attack_speed_mult_;
     if (aligned && attack_cooldown_ <= 0.0f) {
         for (Enemy* t : viable) {
-            projectiles.push_back(emit_projectile(t));
+            projectiles.add(emit_projectile(t));
         }
         attack_cooldown_ = 1.0f / eff_attack_speed;
     }

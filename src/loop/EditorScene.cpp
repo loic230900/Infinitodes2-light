@@ -70,7 +70,7 @@ void EditorScene::build_palette() {
 
     int shortcut = 1;
     auto add_brush = [&](CaseType type) {
-        SDL_Rect rect{btn_x, btn_y, btn_w, HUD::BUTTON_H};
+        SDL_Rect rect{.x = btn_x, .y = btn_y, .w = btn_w, .h = HUD::BUTTON_H};
         std::string label = std::to_string(shortcut) + ". " + brush_label(type);
         palette_buttons_.emplace_back(rect, std::move(label),
             [this, type]{ brush_ = type; });
@@ -87,7 +87,7 @@ void EditorScene::build_palette() {
 
     btn_y += HUD::PADDING;
     auto add_action = [&](std::string label, std::function<void()> cb) {
-        SDL_Rect rect{btn_x, btn_y, btn_w, HUD::BUTTON_H};
+        SDL_Rect rect{.x = btn_x, .y = btn_y, .w = btn_w, .h = HUD::BUTTON_H};
         palette_buttons_.emplace_back(rect, std::move(label), std::move(cb));
         brush_of_button_.push_back(CaseType::Empty);
         btn_y += HUD::BUTTON_H + HUD::BUTTON_SPACING;
@@ -220,8 +220,8 @@ void EditorScene::draw_ghost(Renderer& renderer, Vec2 mouse) const {
     if (row < 0 || row >= map_->height() || col < 0 || col >= map_->width()) return;
 
     SDL_Rect rect{
-        col * map_->case_size(), row * map_->case_size(),
-        map_->case_size(), map_->case_size()
+        .x = col * map_->case_size(), .y = row * map_->case_size(),
+        .w = map_->case_size(), .h = map_->case_size()
     };
     const SDL_Color color = brush_color(brush_);
     SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
@@ -232,7 +232,7 @@ void EditorScene::draw_ghost(Renderer& renderer, Vec2 mouse) const {
 }
 
 void EditorScene::draw_statusbar(Renderer& renderer) const {
-    SDL_Rect bar{0, statusbar_y_, window_w_, HUD::TOPBAR_H};
+    SDL_Rect bar{.x = 0, .y = statusbar_y_, .w = window_w_, .h = HUD::TOPBAR_H};
     hud::draw_panel(renderer, bar, hud::COLOR_PANEL);
 
     const int text_y = statusbar_y_ + (HUD::TOPBAR_H - font_.point_size()) / 2;
@@ -256,7 +256,7 @@ void EditorScene::render(Renderer& renderer, Vec2 mouse_pos) const {
     map_->render(renderer);
     draw_ghost(renderer, mouse_pos);
 
-    SDL_Rect panel{palette_x_, 0, palette_w_, statusbar_y_};
+    SDL_Rect panel{.x = palette_x_, .y = 0, .w = palette_w_, .h = statusbar_y_};
     hud::draw_panel(renderer, panel, hud::COLOR_PANEL);
 
     for (std::size_t i = 0; i < palette_buttons_.size(); ++i) {

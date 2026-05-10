@@ -58,8 +58,8 @@ void PlayingScene::handle_input(const InputHandler& input) {
     if (input.pressed(SDL_SCANCODE_7)) partie_.start_placing_modifier(ModifierType::Range);
     if (input.pressed(SDL_SCANCODE_8)) partie_.start_placing_modifier(ModifierType::AttackSpeed);
 
-    if (input.pressed(SDL_SCANCODE_U))      partie_.upgrade_tower();
-    if (input.pressed(SDL_SCANCODE_SPACE))  partie_.toggle_pause();
+    if (input.pressed(SDL_SCANCODE_U)) partie_.upgrade_tower();
+    if (input.pressed(SDL_SCANCODE_SPACE)) partie_.toggle_pause();
     if (input.pressed(SDL_SCANCODE_RETURN)) partie_.call_next_wave();
 }
 
@@ -68,7 +68,7 @@ void PlayingScene::update(float delta) {
 }
 
 void PlayingScene::render(Renderer& renderer, Vec2 mouse_pos) const {
-    SDL_Rect game_viewport{0, topbar_h_, map_width_, map_height_};
+    SDL_Rect game_viewport{.x = 0, .y = topbar_h_, .w = map_width_, .h = map_height_};
     SDL_RenderSetViewport(renderer.get(), &game_viewport);
 
     partie_.map().render(renderer);
@@ -78,10 +78,10 @@ void PlayingScene::render(Renderer& renderer, Vec2 mouse_pos) const {
     if (sel < spots.size()) {
         const int s = partie_.map().case_size();
         const Vec2 pos = spots[sel];
-        SDL_Rect rect = {
-            static_cast<int>(pos.x) - s / 2,
-            static_cast<int>(pos.y) - s / 2,
-            s, s
+        SDL_Rect rect{
+            .x = static_cast<int>(pos.x) - s / 2,
+            .y = static_cast<int>(pos.y) - s / 2,
+            .w = s, .h = s
         };
         SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(renderer.get(), 255, 255, 0, 100);
@@ -122,8 +122,8 @@ void PlayingScene::render(Renderer& renderer, Vec2 mouse_pos) const {
         selected->draw_range_circle(renderer);
     }
 
-    for (const auto& t : partie_.towers())      t->render(renderer);
-    for (const auto& e : partie_.enemies())     e->render(renderer);
+    for (const auto& t : partie_.towers()) t->render(renderer);
+    for (const auto& e : partie_.enemies()) e->render(renderer);
     for (const auto& p : partie_.projectiles()) p->render(renderer);
 
     SDL_RenderSetViewport(renderer.get(), nullptr);

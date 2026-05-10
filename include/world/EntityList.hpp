@@ -6,15 +6,13 @@
 #include <memory>
 #include <vector>
 
-/// @brief Conteneur ownership-exclusif d'entites polymorphes. Encapsule le
-///        pattern vector<unique_ptr<T>> + erase/remove_if partage par les 4
-///        listes de Partie. raw() expose le vector pour les APIs externes
-///        encore typees vector<unique_ptr<T>>&.
+/// @brief Conteneur ownership-exclusif d'entites polymorphes. Encapsule
+///        vector<unique_ptr<T>> + erase/remove_if et expose une API ferme
+///        (add / clear / erase_if / iteration) partagee par les 4 listes
+///        de Partie et les API world (Tower, Projectile, WaveManager, Enemy).
 template <typename T>
 class EntityList {
 public:
-    using Storage = std::vector<std::unique_ptr<T>>;
-
     EntityList() = default;
     EntityList(const EntityList&) = delete;
     EntityList& operator=(const EntityList&) = delete;
@@ -39,10 +37,6 @@ public:
 
     void clear() { items_.clear(); }
 
-    /// @brief Vector sous-jacent : APIs externes typees raw, operations rares.
-    const Storage& raw() const { return items_; }
-    Storage& raw() { return items_; }
-
     auto begin() { return items_.begin(); }
     auto end() { return items_.end(); }
     auto begin() const { return items_.begin(); }
@@ -51,8 +45,17 @@ public:
     std::size_t size() const { return items_.size(); }
     bool empty() const { return items_.empty(); }
 
+    /// @brief Pre-condition : !empty().
+    T& front() { return *items_.front(); }
+    const T& front() const { return *items_.front(); }
+    T& back() { return *items_.back(); }
+    const T& back() const { return *items_.back(); }
+
+    T& operator[](std::size_t i) { return *items_[i]; }
+    const T& operator[](std::size_t i) const { return *items_[i]; }
+
 private:
-    Storage items_;
+    std::vector<std::unique_ptr<T>> items_;
 };
 
 #endif

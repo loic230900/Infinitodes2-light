@@ -95,10 +95,10 @@ TEST_CASE("EntityList : clear vide tout") {
     CHECK(list.size() == 0);
 }
 
-TEST_CASE("EntityList : raw() expose le vector sous-jacent") {
+TEST_CASE("EntityList : front/back exposent les extremites") {
     EntityList<Dummy> list;
     list.add(std::make_unique<Dummy>(42));
-    const auto& v = list.raw();
-    REQUIRE(v.size() == 1);
-    CHECK(v.back()->value == 42);
+    list.add(std::make_unique<Dummy>(99));
+    CHECK(list.front().value == 42);
+    CHECK(list.back().value == 99);
 }

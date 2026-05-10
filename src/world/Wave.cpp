@@ -5,6 +5,7 @@
 #include <cctype>
 #include <fstream>
 #include <iostream>
+#include <ranges>
 #include <sstream>
 #include <stdexcept>
 
@@ -35,16 +36,16 @@ WaveManager::WaveManager(int tower_spot_count, const std::string& waves_path)
 namespace {
     EnemyType parse_type(const std::string& s) {
         if (s == "Regular") return EnemyType::Regular;
-        if (s == "Fast")    return EnemyType::Fast;
-        if (s == "Strong")  return EnemyType::Strong;
+        if (s == "Fast") return EnemyType::Fast;
+        if (s == "Strong") return EnemyType::Strong;
         if (s == "Armored") return EnemyType::Armored;
-        if (s == "Heli")    return EnemyType::Heli;
-        if (s == "Jet")     return EnemyType::Jet;
+        if (s == "Heli") return EnemyType::Heli;
+        if (s == "Jet") return EnemyType::Jet;
         throw std::runtime_error("type d'ennemi inconnu : " + s);
     }
 
     bool is_blank(const std::string& s) {
-        return std::all_of(s.begin(), s.end(), [](char c) {
+        return std::ranges::all_of(s, [](char c) {
             return std::isspace(static_cast<unsigned char>(c));
         });
     }
@@ -196,15 +197,15 @@ void WaveManager::call_next_wave() {
 }
 
 const std::vector<Vec2>& WaveManager::route_for(EnemyType type,
-                                                 const std::vector<std::vector<Vec2>>& paths) {
+                                                 const MapPaths& paths) {
     const bool flying = (type == EnemyType::Heli || type == EnemyType::Jet);
-    if (flying && paths.size() >= 2) return paths[1];
-    return paths[0];
+    if (flying && !paths.air.empty()) return paths.air;
+    return paths.ground;
 }
 
 void WaveManager::update(float delta,
-                         std::vector<std::unique_ptr<Enemy>>& enemies,
-                         const std::vector<std::vector<Vec2>>& paths) {
+                         EntityList<Enemy>& enemies,
+                         const MapPaths& paths) {
     if (finished_) return;
 
     if (countdown_) {
@@ -223,7 +224,7 @@ void WaveManager::update(float delta,
     spawn_timer_ -= delta;
     if (spawn_timer_ > 0.0f) return;
 
-    enemies.push_back(create_enemy(spawn_queue_[spawn_index_], paths));
+    enemies.add(create_enemy(spawn_queue_[spawn_index_], paths));
     ++spawn_index_;
     spawn_timer_ = wave_interval_;
 
@@ -234,7 +235,7 @@ void WaveManager::update(float delta,
 }
 
 std::unique_ptr<Enemy> WaveManager::create_enemy(EnemyType type,
-                                                  const std::vector<std::vector<Vec2>>& paths) {
+                                                  const MapPaths& paths) {
     const auto& path = route_for(type, paths);
     switch (type) {
         case EnemyType::Regular: return std::make_unique<Regular>(path);

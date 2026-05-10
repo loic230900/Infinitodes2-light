@@ -30,9 +30,9 @@ bool Modifier::affects(const Tower& tower) const {
 
 void Modifier::render(Renderer& renderer) const {
     SDL_Rect rect{
-        static_cast<int>(position_.x) - SIZE / 2,
-        static_cast<int>(position_.y) - SIZE / 2,
-        SIZE, SIZE
+        .x = static_cast<int>(position_.x) - SIZE / 2,
+        .y = static_cast<int>(position_.y) - SIZE / 2,
+        .w = SIZE, .h = SIZE
     };
     const SDL_Color c = color_base_of(type_);
     SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);
@@ -87,9 +87,9 @@ void Modifier::draw_radius_circle(Renderer& renderer, Vec2 center, ModifierType 
 
 void Modifier::draw_ghost(Renderer& renderer, Vec2 center, ModifierType type) {
     SDL_Rect rect{
-        static_cast<int>(center.x) - SIZE / 2,
-        static_cast<int>(center.y) - SIZE / 2,
-        SIZE, SIZE
+        .x = static_cast<int>(center.x) - SIZE / 2,
+        .y = static_cast<int>(center.y) - SIZE / 2,
+        .w = SIZE, .h = SIZE
     };
     const SDL_Color c = color_base_of(type);
     SDL_SetRenderDrawBlendMode(renderer.get(), SDL_BLENDMODE_BLEND);

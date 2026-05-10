@@ -40,9 +40,9 @@ void HudButton::render(Renderer& renderer, const Font& font,
     int text_left = rect_.x + 6;
     if (icon_) {
         SDL_Rect dst{
-            rect_.x + ICON_PADDING,
-            rect_.y + (rect_.h - ICON_SIZE) / 2,
-            ICON_SIZE, ICON_SIZE
+            .x = rect_.x + ICON_PADDING,
+            .y = rect_.y + (rect_.h - ICON_SIZE) / 2,
+            .w = ICON_SIZE, .h = ICON_SIZE
         };
         SDL_RenderCopy(renderer.get(), icon_->get(), nullptr, &dst);
         text_left = dst.x + ICON_SIZE + ICON_PADDING;

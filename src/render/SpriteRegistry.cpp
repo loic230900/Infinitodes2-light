@@ -1,8 +1,8 @@
 #include "render/SpriteRegistry.hpp"
-#include "render/TextureManager.hpp"
+#include "render/TextureCache.hpp"
 #include "render/Texture.hpp"
 
-void SpriteRegistry::load_all(Renderer& renderer, TextureManager& textures) {
+void SpriteRegistry::load_all(Renderer& renderer, TextureCache& textures) {
     tower_[TowerType::Basic] = textures.load(renderer, "assets/sprites/tower_basic.png");
     tower_[TowerType::Sniper] = textures.load(renderer, "assets/sprites/tower_sniper.png");
     tower_[TowerType::Cannon] = textures.load(renderer, "assets/sprites/tower_cannon.png");

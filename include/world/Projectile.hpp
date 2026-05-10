@@ -2,6 +2,7 @@
 #define PROJECTILE_HPP
 
 #include "Vec2.hpp"
+#include "world/EntityList.hpp"
 #include <limits>
 #include <vector>
 #include <memory>
@@ -27,7 +28,7 @@ public:
     /// @brief Virtual pour les derives (PenetrationProjectile continue apres
     ///        l'impact au lieu de mourir).
     virtual void update(float delta,
-                        const std::vector<std::unique_ptr<Enemy>>& enemies);
+                        const EntityList<Enemy>& enemies);
 
     virtual void render(Renderer& renderer) const;
 
@@ -38,7 +39,7 @@ protected:
     /// @brief Effet a l'impact : degats + XP a l'origine si kill. Override
     ///        par les variantes AOE / slow / penetration.
     virtual void apply_impact(Enemy& target,
-                              const std::vector<std::unique_ptr<Enemy>>& enemies);
+                              const EntityList<Enemy>& enemies);
 
     Vec2 position_;
     Enemy* target_;   ///< re-valide chaque frame
@@ -59,7 +60,7 @@ public:
 
 protected:
     void apply_impact(Enemy& target,
-                      const std::vector<std::unique_ptr<Enemy>>& enemies) override;
+                      const EntityList<Enemy>& enemies) override;
 
 private:
     float slow_factor_;
@@ -75,7 +76,7 @@ public:
 
 protected:
     void apply_impact(Enemy& target,
-                      const std::vector<std::unique_ptr<Enemy>>& enemies) override;
+                      const EntityList<Enemy>& enemies) override;
 
 private:
     float aoe_radius_;
@@ -91,11 +92,11 @@ public:
     /// @brief Override complet : ne meurt pas au premier impact, cherche
     ///        la prochaine cible jusqu'a max_penetration impacts.
     void update(float delta,
-                const std::vector<std::unique_ptr<Enemy>>& enemies) override;
+                const EntityList<Enemy>& enemies) override;
 
 private:
     /// @brief Filtre : non touchee, vivante, dans le cone avant.
-    Enemy* find_next_target(const std::vector<std::unique_ptr<Enemy>>& enemies) const;
+    Enemy* find_next_target(const EntityList<Enemy>& enemies) const;
 
     int max_penetration_;
     int impacts_done_ = 0;

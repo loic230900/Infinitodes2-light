@@ -1,5 +1,5 @@
-#ifndef TEXTURE_MANAGER_HPP
-#define TEXTURE_MANAGER_HPP
+#ifndef TEXTURE_CACHE_HPP
+#define TEXTURE_CACHE_HPP
 
 #include "render/Texture.hpp"
 #include <memory>
@@ -10,12 +10,12 @@ class Renderer;
 
 /// @brief Cache de textures : un meme chemin ne charge qu'une fois. Les
 ///        entites du jeu recoivent un shared_ptr<Texture> partage.
-class TextureManager {
+class TextureCache {
 public:
-    TextureManager() = default;
+    TextureCache() = default;
 
-    TextureManager(const TextureManager&) = delete;
-    TextureManager& operator=(const TextureManager&) = delete;
+    TextureCache(const TextureCache&) = delete;
+    TextureCache& operator=(const TextureCache&) = delete;
 
     /// @brief Charge au premier appel, sert le cache ensuite.
     /// @throws std::runtime_error si la charge echoue.

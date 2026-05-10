@@ -7,7 +7,7 @@
 #include "world/Partie.hpp"
 #include "render/HUD.hpp"
 #include "loop/Scene.hpp"
-#include "render/TextureManager.hpp"
+#include "render/TextureCache.hpp"
 #include "render/SpriteRegistry.hpp"
 #include "render/Font.hpp"
 #include "world/Tower.hpp"
@@ -55,7 +55,7 @@ private:
     Renderer renderer_;
     InputHandler input_;
     HUD hud_;
-    TextureManager textures_;
+    TextureCache textures_;
     SpriteRegistry sprites_;
 
     std::shared_ptr<Font> tower_label_font_;

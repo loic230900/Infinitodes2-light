@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 project(Infinitode2Light LANGUAGES CXX)
 
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -34,7 +34,7 @@ set(GAME_SOURCES
     src/render/Window.cpp
     src/render/Renderer.cpp
     src/render/Texture.cpp
-    src/render/TextureManager.cpp
+    src/render/TextureCache.cpp
     src/render/SpriteRegistry.cpp
     src/render/Font.cpp
     src/render/HUD.cpp

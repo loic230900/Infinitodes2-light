@@ -33,11 +33,8 @@ void HUD::push_notification(std::string text, float duration) {
 
 void HUD::update(float delta) {
     for (auto& n : notifications_) n.remaining -= delta;
-    notifications_.erase(
-        std::remove_if(notifications_.begin(), notifications_.end(),
-            [](const Notification& n) { return n.remaining <= 0.0f; }),
-        notifications_.end()
-    );
+    std::erase_if(notifications_,
+        [](const Notification& n) { return n.remaining <= 0.0f; });
 }
 
 std::size_t HUD::notification_count() const {
@@ -51,10 +48,10 @@ void HUD::draw_notifications(Renderer& renderer, int win_w, int win_h) const {
     if (notifications_.empty()) return;
 
     SDL_Rect bar{
-        0,
-        win_h - BOTTOMBAR_H - NOTIF_BAR_H,
-        win_w - SIDEBAR_W,
-        NOTIF_BAR_H
+        .x = 0,
+        .y = win_h - BOTTOMBAR_H - NOTIF_BAR_H,
+        .w = win_w - SIDEBAR_W,
+        .h = NOTIF_BAR_H
     };
     hud::draw_panel(renderer, bar, hud::COLOR_PANEL);
 

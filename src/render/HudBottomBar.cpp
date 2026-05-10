@@ -10,7 +10,7 @@
 HudBottomBar::HudBottomBar(const Font& small_font) : small_font_(small_font) {}
 
 void HudBottomBar::render(Renderer& renderer, int win_w, int win_h) const {
-    SDL_Rect bar{0, win_h - HUD::BOTTOMBAR_H, win_w, HUD::BOTTOMBAR_H};
+    SDL_Rect bar{.x = 0, .y = win_h - HUD::BOTTOMBAR_H, .w = win_w, .h = HUD::BOTTOMBAR_H};
     hud::draw_panel(renderer, bar, hud::COLOR_PANEL);
 
     const std::string legend =

@@ -19,6 +19,14 @@ enum class CaseType {
     Exit
 };
 
+/// @brief Les deux routes que les ennemis empruntent.
+///        ground : suit les cases Path de la grille (S -> # -> E).
+///        air : segment droit spawn -> exit, pour les volants qui coupent.
+struct MapPaths {
+    std::vector<Vec2> ground;
+    std::vector<Vec2> air;
+};
+
 /// @brief Grille de jeu chargee depuis un fichier ASCII.
 class Map {
 public:
@@ -34,10 +42,8 @@ public:
     int height() const;
     int case_size() const;
 
-    /// @brief paths()[0] = chemin terrestre trace sur la grille (S -> # -> E).
-    ///        paths()[1] = segment droit spawn -> exit pour les volants.
-    ///        Toujours 2 entrees, construites au chargement.
-    const std::vector<std::vector<Vec2>>& paths() const;
+    /// @brief Routes terrestre et aerienne, construites au chargement.
+    const MapPaths& paths() const;
 
     const std::vector<Vec2>& tower_spots() const;
 
@@ -59,7 +65,7 @@ public:
 
     /// @brief Modifie une case et tente de reconstruire paths_/tower_spots_.
     ///        Si la grille n'est pas valide (pas exactement 1 spawn et 1 exit
-    ///        relies), paths_ reste vide et is_playable() retourne false.
+    ///        relies), paths_.ground reste vide et is_playable() retourne false.
     void set_case(int row, int col, CaseType type);
 
     /// @throws std::runtime_error si le fichier ne peut pas etre ouvert.
@@ -80,8 +86,7 @@ private:
     int width_ = 0;
     int height_ = 0;
 
-    /// @brief [0] = terrestre, [1] = aerien.
-    std::vector<std::vector<Vec2>> paths_;
+    MapPaths paths_;
     std::vector<Vec2> tower_spots_;
 
     std::shared_ptr<Texture> grass_sprite_;
@@ -96,7 +101,7 @@ private:
     /// @brief Assert si absente ou multiple.
     std::pair<int,int> find_unique_case(CaseType type) const;
 
-    /// @brief Remplit paths_[0] (terrestre) puis paths_[1] (segment direct).
+    /// @brief Remplit ground puis air.
     void build_paths();
     void build_ground_path();
     void collect_tower_spots();

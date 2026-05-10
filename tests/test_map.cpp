@@ -61,22 +61,18 @@ TEST_CASE("Map : chemin ordonne du spawn a l exit") {
     );
 
     Map map(path);
-    const auto& chemins = map.paths();
-
-    // 2 paths: [0] terrestre trace sur la grille, [1] aerien (ligne droite)
-    REQUIRE(chemins.size() == 2);
-    const auto& chemin = chemins[0];
+    const MapPaths& chemins = map.paths();
 
     // chemin terrestre : S(0,0) -> #(0,1) -> #(1,1) -> #(2,1) -> E(2,2) = 5 cases
-    REQUIRE(chemin.size() == 5);
+    REQUIRE(chemins.ground.size() == 5);
 
     // premier waypoint = centre du Spawn (0,0) = pixel (32, 32)
-    CHECK(chemin.front().x == doctest::Approx(32.0f));
-    CHECK(chemin.front().y == doctest::Approx(32.0f));
+    CHECK(chemins.ground.front().x == doctest::Approx(32.0f));
+    CHECK(chemins.ground.front().y == doctest::Approx(32.0f));
 
     // dernier waypoint = centre de l Exit (2,2) = pixel (160, 160)
-    CHECK(chemin.back().x == doctest::Approx(160.0f));
-    CHECK(chemin.back().y == doctest::Approx(160.0f));
+    CHECK(chemins.ground.back().x == doctest::Approx(160.0f));
+    CHECK(chemins.ground.back().y == doctest::Approx(160.0f));
 
     remove_test_map(path);
 }
@@ -158,8 +154,8 @@ TEST_CASE("Map : set_sprites accepte des shared_ptr nuls (fallback rectangle pre
     CHECK(map.width() == 3);
     CHECK(map.height() == 3);
     CHECK(map.tower_spots().size() == 1);
-    CHECK(map.paths().size() == 2);
-    CHECK(map.paths()[0].size() == 5);
+    CHECK(map.paths().ground.size() == 5);
+    CHECK(map.paths().air.size() == 2);
 
     remove_test_map(path);
 }
@@ -177,7 +173,8 @@ TEST_CASE("Map : empty produit une grille toute Empty et n'est pas jouable") {
         }
     }
     CHECK_FALSE(map->is_playable());
-    CHECK(map->paths().empty());
+    CHECK(map->paths().ground.empty());
+    CHECK(map->paths().air.empty());
     CHECK(map->tower_spots().empty());
 }
 
@@ -265,17 +262,14 @@ TEST_CASE("Map : paths[1] est la ligne droite spawn-exit pour les volants") {
     );
 
     Map map(path);
-    const auto& chemins = map.paths();
-
-    REQUIRE(chemins.size() == 2);
+    const MapPaths& chemins = map.paths();
 
     // Path aerien : exactement 2 points, memes extremites que le terrestre.
-    const auto& aerien = chemins[1];
-    REQUIRE(aerien.size() == 2);
-    CHECK(aerien.front().x == doctest::Approx(chemins[0].front().x));
-    CHECK(aerien.front().y == doctest::Approx(chemins[0].front().y));
-    CHECK(aerien.back().x == doctest::Approx(chemins[0].back().x));
-    CHECK(aerien.back().y == doctest::Approx(chemins[0].back().y));
+    REQUIRE(chemins.air.size() == 2);
+    CHECK(chemins.air.front().x == doctest::Approx(chemins.ground.front().x));
+    CHECK(chemins.air.front().y == doctest::Approx(chemins.ground.front().y));
+    CHECK(chemins.air.back().x == doctest::Approx(chemins.ground.back().x));
+    CHECK(chemins.air.back().y == doctest::Approx(chemins.ground.back().y));
 
     remove_test_map(path);
 }

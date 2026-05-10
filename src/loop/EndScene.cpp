@@ -29,13 +29,13 @@ void EndScene::handle_input(const InputHandler& input) {
 void EndScene::render(Renderer& renderer, Vec2 mouse_pos) const {
     // monde fige derriere l'overlay : map et entites dans leur dernier etat,
     // sans les apercus de placement (qui n'ont pas de sens en fin de partie).
-    SDL_Rect game_viewport{0, topbar_h_, map_width_, map_height_};
+    SDL_Rect game_viewport{.x = 0, .y = topbar_h_, .w = map_width_, .h = map_height_};
     SDL_RenderSetViewport(renderer.get(), &game_viewport);
 
     partie_.map().render(renderer);
-    for (const auto& m : partie_.modifiers())   m->render(renderer);
-    for (const auto& t : partie_.towers())      t->render(renderer);
-    for (const auto& e : partie_.enemies())     e->render(renderer);
+    for (const auto& m : partie_.modifiers()) m->render(renderer);
+    for (const auto& t : partie_.towers()) t->render(renderer);
+    for (const auto& e : partie_.enemies()) e->render(renderer);
     for (const auto& p : partie_.projectiles()) p->render(renderer);
 
     SDL_RenderSetViewport(renderer.get(), nullptr);

@@ -30,7 +30,7 @@ public:
     void set_icon(const Texture* icon) { icon_ = icon; }
 
 private:
-    SDL_Rect rect_ = {0, 0, 0, 0};
+    SDL_Rect rect_{.x = 0, .y = 0, .w = 0, .h = 0};
     std::string label_;
     std::function<void()> callback_;
     const Texture* icon_ = nullptr;  ///< nullable, non-proprietaire

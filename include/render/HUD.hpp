@@ -3,7 +3,6 @@
 
 #include "render/Font.hpp"
 #include "render/HudActions.hpp"
-#include "render/HudSpriteProviders.hpp"
 #include "render/HudTopBar.hpp"
 #include "render/HudSidePanel.hpp"
 #include "render/HudBottomBar.hpp"

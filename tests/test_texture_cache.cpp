@@ -1,5 +1,5 @@
 #include "doctest.h"
-#include "render/TextureManager.hpp"
+#include "render/TextureCache.hpp"
 #include "render/Renderer.hpp"
 #include "render/Window.hpp"
 #include <SDL2/SDL.h>
@@ -25,15 +25,15 @@ constexpr const char* VALID_PNG_B = "assets/sprites/tower_sniper.png";
 
 } // namespace
 
-TEST_CASE("TextureManager : cache vide au demarrage") {
-    TextureManager mgr;
+TEST_CASE("TextureCache : cache vide au demarrage") {
+    TextureCache mgr;
     CHECK(mgr.size() == 0);
 }
 
-TEST_CASE("TextureManager : cache hit renvoie le meme shared_ptr") {
+TEST_CASE("TextureCache : cache hit renvoie le meme shared_ptr") {
     Window w("test", 64, 64);
     Renderer r(w);
-    TextureManager mgr;
+    TextureCache mgr;
 
     auto a = mgr.load(r, VALID_PNG_A);
     auto b = mgr.load(r, VALID_PNG_A);   // meme chemin : cache hit
@@ -45,10 +45,10 @@ TEST_CASE("TextureManager : cache hit renvoie le meme shared_ptr") {
     CHECK(a.use_count() >= 3);           // a + b + cache interne
 }
 
-TEST_CASE("TextureManager : deux chemins distincts donnent deux entrees") {
+TEST_CASE("TextureCache : deux chemins distincts donnent deux entrees") {
     Window w("test", 64, 64);
     Renderer r(w);
-    TextureManager mgr;
+    TextureCache mgr;
 
     auto a = mgr.load(r, VALID_PNG_A);
     auto b = mgr.load(r, VALID_PNG_B);
@@ -59,10 +59,10 @@ TEST_CASE("TextureManager : deux chemins distincts donnent deux entrees") {
     CHECK(mgr.size() == 2);
 }
 
-TEST_CASE("TextureManager : chemin invalide propage l'exception, cache inchange") {
+TEST_CASE("TextureCache : chemin invalide propage l'exception, cache inchange") {
     Window w("test", 64, 64);
     Renderer r(w);
-    TextureManager mgr;
+    TextureCache mgr;
 
     CHECK_THROWS_AS(mgr.load(r, "fichier_inexistant.png"), std::runtime_error);
     CHECK(mgr.size() == 0);

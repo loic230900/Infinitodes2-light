@@ -18,5 +18,5 @@ Texture::Texture(Renderer& renderer, const std::string& path)
 }
 
 SDL_Texture* Texture::get() const { return texture_.get(); }
-int Texture::width()  const { return width_;  }
+int Texture::width() const { return width_; }
 int Texture::height() const { return height_; }

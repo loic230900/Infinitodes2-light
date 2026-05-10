@@ -79,7 +79,7 @@ TEST_CASE("Modifier : cost_of coherent entre les trois types") {
 TEST_CASE("Tower : effective_stats sans modificateur == stats()") {
     Basic tower({100.0f, 100.0f});
     // refresh sans modificateurs
-    std::vector<std::unique_ptr<Modifier>> empty;
+    EntityList<Modifier> empty;
     tower.refresh_modifiers(empty);
     const TowerStats raw = tower.stats();
     const TowerStats eff = tower.effective_stats();
@@ -90,8 +90,8 @@ TEST_CASE("Tower : effective_stats sans modificateur == stats()") {
 
 TEST_CASE("Tower : effective_stats booste par DamageBoost adjacent") {
     Basic tower({100.0f, 100.0f});
-    std::vector<std::unique_ptr<Modifier>> mods;
-    mods.push_back(std::make_unique<DamageBoost>(Vec2{100.0f, 100.0f}));
+    EntityList<Modifier> mods;
+    mods.add(std::make_unique<DamageBoost>(Vec2{100.0f, 100.0f}));
     tower.refresh_modifiers(mods);
     CHECK(tower.effective_stats().damage ==
           doctest::Approx(tower.stats().damage * 1.25f));
@@ -101,9 +101,9 @@ TEST_CASE("Tower : effective_stats booste par DamageBoost adjacent") {
 
 TEST_CASE("Tower : effective_stats non affecte par modificateur hors rayon") {
     Basic tower({100.0f, 100.0f});
-    std::vector<std::unique_ptr<Modifier>> mods;
+    EntityList<Modifier> mods;
     // modificateur a 500 px : tres loin
-    mods.push_back(std::make_unique<DamageBoost>(Vec2{600.0f, 100.0f}));
+    mods.add(std::make_unique<DamageBoost>(Vec2{600.0f, 100.0f}));
     tower.refresh_modifiers(mods);
     CHECK(tower.effective_stats().damage ==
           doctest::Approx(tower.stats().damage));
@@ -111,9 +111,9 @@ TEST_CASE("Tower : effective_stats non affecte par modificateur hors rayon") {
 
 TEST_CASE("Tower : cumul de deux modificateurs differents") {
     Basic tower({100.0f, 100.0f});
-    std::vector<std::unique_ptr<Modifier>> mods;
-    mods.push_back(std::make_unique<DamageBoost>(Vec2{100.0f, 100.0f}));
-    mods.push_back(std::make_unique<RangeBoost>(Vec2{100.0f, 100.0f}));
+    EntityList<Modifier> mods;
+    mods.add(std::make_unique<DamageBoost>(Vec2{100.0f, 100.0f}));
+    mods.add(std::make_unique<RangeBoost>(Vec2{100.0f, 100.0f}));
     tower.refresh_modifiers(mods);
     CHECK(tower.effective_stats().damage ==
           doctest::Approx(tower.stats().damage * 1.25f));
@@ -123,15 +123,15 @@ TEST_CASE("Tower : cumul de deux modificateurs differents") {
 
 TEST_CASE("Tower : refresh remet les multiplicateurs a 1.0 si liste vide") {
     Basic tower({100.0f, 100.0f});
-    std::vector<std::unique_ptr<Modifier>> mods;
-    mods.push_back(std::make_unique<DamageBoost>(Vec2{100.0f, 100.0f}));
+    EntityList<Modifier> mods;
+    mods.add(std::make_unique<DamageBoost>(Vec2{100.0f, 100.0f}));
     tower.refresh_modifiers(mods);
     // verifie que le boost est actif
     CHECK(tower.effective_stats().damage >
           tower.stats().damage + 0.1f);
 
     // refresh sans modificateurs : retour aux stats brutes
-    std::vector<std::unique_ptr<Modifier>> empty;
+    EntityList<Modifier> empty;
     tower.refresh_modifiers(empty);
     CHECK(tower.effective_stats().damage ==
           doctest::Approx(tower.stats().damage));
@@ -139,8 +139,8 @@ TEST_CASE("Tower : refresh remet les multiplicateurs a 1.0 si liste vide") {
 
 TEST_CASE("Tower : next_level_effective_stats compose upgrade et modificateur") {
     Basic tower({100.0f, 100.0f});
-    std::vector<std::unique_ptr<Modifier>> mods;
-    mods.push_back(std::make_unique<AttackSpeedBoost>(Vec2{100.0f, 100.0f}));
+    EntityList<Modifier> mods;
+    mods.add(std::make_unique<AttackSpeedBoost>(Vec2{100.0f, 100.0f}));
     tower.refresh_modifiers(mods);
 
     const TowerStats nx = tower.next_level_effective_stats();
@@ -155,8 +155,8 @@ TEST_CASE("Tower : next_level_effective_stats == effective_stats si niveau max")
     while (tower.can_upgrade()) {
         tower.upgrade();
     }
-    std::vector<std::unique_ptr<Modifier>> mods;
-    mods.push_back(std::make_unique<DamageBoost>(Vec2{100.0f, 100.0f}));
+    EntityList<Modifier> mods;
+    mods.add(std::make_unique<DamageBoost>(Vec2{100.0f, 100.0f}));
     tower.refresh_modifiers(mods);
 
     CHECK(tower.next_level_effective_stats().damage ==

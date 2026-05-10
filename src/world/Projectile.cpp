@@ -5,6 +5,7 @@
 #include <SDL2/SDL.h>
 #include <algorithm>
 #include <cmath>
+#include <ranges>
 
 Projectile::Projectile(Vec2 position, Enemy* target, float speed, float damage,
                        Tower* origin)
@@ -14,10 +15,10 @@ Projectile::Projectile(Vec2 position, Enemy* target, float speed, float damage,
       speed_(speed),
       damage_(damage) {}
 
-void Projectile::update(float delta, const std::vector<std::unique_ptr<Enemy>>& enemies) {
+void Projectile::update(float delta, const EntityList<Enemy>& enemies) {
     if (!alive_) return;
 
-    const bool target_valid = std::any_of(enemies.begin(), enemies.end(),
+    const bool target_valid = std::ranges::any_of(enemies,
         [this](const std::unique_ptr<Enemy>& e) {
             return e.get() == target_ && e->is_active();
         });
@@ -48,7 +49,7 @@ void Projectile::update(float delta, const std::vector<std::unique_ptr<Enemy>>& 
 }
 
 void Projectile::apply_impact(Enemy& target,
-                              const std::vector<std::unique_ptr<Enemy>>& /*enemies*/) {
+                              const EntityList<Enemy>& /*enemies*/) {
     const bool was_alive = target.is_alive();
     target.take_damage(damage_);
     if (was_alive && !target.is_alive() && origin_ != nullptr) {
@@ -56,16 +57,16 @@ void Projectile::apply_impact(Enemy& target,
     }
 }
 
-bool Projectile::is_alive()  const { return alive_;    }
-Vec2 Projectile::position()  const { return position_; }
+bool Projectile::is_alive() const { return alive_; }
+Vec2 Projectile::position() const { return position_; }
 
 void Projectile::render(Renderer& renderer) const {
     if (!alive_) return;
     const int size = 6;
-    SDL_Rect rect = {
-        static_cast<int>(position_.x) - size / 2,
-        static_cast<int>(position_.y) - size / 2,
-        size, size
+    SDL_Rect rect{
+        .x = static_cast<int>(position_.x) - size / 2,
+        .y = static_cast<int>(position_.y) - size / 2,
+        .w = size, .h = size
     };
     SDL_SetRenderDrawColor(renderer.get(), 240, 240, 100, 255);
     SDL_RenderFillRect(renderer.get(), &rect);
@@ -79,7 +80,7 @@ SlowProjectile::SlowProjectile(Vec2 position, Enemy* target, float speed, float 
       slow_duration_(slow_duration) {}
 
 void SlowProjectile::apply_impact(Enemy& target,
-                                  const std::vector<std::unique_ptr<Enemy>>& enemies) {
+                                  const EntityList<Enemy>& enemies) {
     Projectile::apply_impact(target, enemies);
     target.apply_slow(slow_factor_, slow_duration_);
 }
@@ -90,7 +91,7 @@ AoeProjectile::AoeProjectile(Vec2 position, Enemy* target, float speed, float da
       aoe_radius_(aoe_radius) {}
 
 void AoeProjectile::apply_impact(Enemy& target,
-                                 const std::vector<std::unique_ptr<Enemy>>& enemies) {
+                                 const EntityList<Enemy>& enemies) {
     Projectile::apply_impact(target, enemies);
 
     // splash : memes degats et meme credit XP que la cible primaire
@@ -114,7 +115,7 @@ PenetrationProjectile::PenetrationProjectile(Vec2 position, Enemy* target,
 }
 
 Enemy* PenetrationProjectile::find_next_target(
-    const std::vector<std::unique_ptr<Enemy>>& enemies) const {
+    const EntityList<Enemy>& enemies) const {
     Enemy* best = nullptr;
     float best_d_sq = std::numeric_limits<float>::max();
 
@@ -123,8 +124,7 @@ Enemy* PenetrationProjectile::find_next_target(
         if (!candidate->is_active()) continue;
 
         // exclure les deja touches (comparaison de pointeurs bruts, pas de deref)
-        if (std::find(already_hit_.begin(), already_hit_.end(), candidate)
-                != already_hit_.end()) continue;
+        if (std::ranges::find(already_hit_, candidate) != already_hit_.end()) continue;
 
         // filtre cone avant : ne pas faire demi-tour vers un ennemi depasse
         const Vec2 to_other = candidate->position() - position_;
@@ -140,12 +140,12 @@ Enemy* PenetrationProjectile::find_next_target(
 }
 
 void PenetrationProjectile::update(float delta,
-                                   const std::vector<std::unique_ptr<Enemy>>& enemies) {
+                                   const EntityList<Enemy>& enemies) {
     if (!alive_) return;
 
     // re-valider la cible courante
-    const bool target_valid = (target_ != nullptr) && std::any_of(
-        enemies.begin(), enemies.end(),
+    const bool target_valid = (target_ != nullptr) && std::ranges::any_of(
+        enemies,
         [this](const std::unique_ptr<Enemy>& e) {
             return e.get() == target_ && e->is_active();
         });

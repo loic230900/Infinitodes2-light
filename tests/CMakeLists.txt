@@ -10,7 +10,7 @@ set(TEST_SOURCES
     test_font.cpp
     test_input_handler.cpp
     test_texture.cpp
-    test_texture_manager.cpp
+    test_texture_cache.cpp
     test_hud.cpp
     test_partie.cpp
     test_entity_list.cpp
@@ -32,7 +32,7 @@ set(TEST_SOURCES
     ../src/render/Window.cpp
     ../src/render/Renderer.cpp
     ../src/render/Texture.cpp
-    ../src/render/TextureManager.cpp
+    ../src/render/TextureCache.cpp
     ../src/render/SpriteRegistry.cpp
     ../src/render/Font.cpp
     ../src/render/HUD.cpp
