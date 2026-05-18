@@ -1,95 +1,93 @@
-# Infinitode 2 light
+# Infinitode 2 Light
 
-Tower defense en C++20 / SDL2. Projet de programmation avancée, M1 SIRIS.
+A tower-defense game in C++20 / SDL2 with a map editor, custom file formats for maps and waves, a doctest-based unit suite, and a Valgrind-clean build. Final project for the "Advanced Programming" course, M1 SIRIS.
 
-Auteurs : Flavien Marteau, Loïc Waltzing.
+> **project disclaimer.** This is a non-commercial student project whose name and theme are inspired by **Infinitode 2**, a tower-defense game developed and published by [Prineside](https://prineside.com/). All trademarks, art, characters, level designs, and game-balance choices from Infinitode 2 belong to Prineside; this repository contains **no assets and no code** from the original game. All sprites used here are CC0 from [Kenney.nl](https://kenney.nl/assets/tower-defense-top-down); all gameplay code is original work written from scratch for the M1 SIRIS Advanced Programming course. This project is not affiliated with, sponsored by, or endorsed by Prineside. If a Prineside representative objects to this repository, contact me and I will rename it or take it down.
 
-## Prérequis
+## Highlights
+
+- **C++20** with modern idioms (ranges, structured bindings, `std::optional`, RAII)
+- **CMake** build, **Doxygen** docs, **doctest** unit suite, **Valgrind** sweep
+- **In-engine map editor** — design and save new levels without recompiling
+- **Custom map format** (ASCII grid) and **wave format** (one wave per line)
+- **5 tower types** (Basic, Sniper, Cannon, Freezing, Antiair) with upgrades and 3 modifier types
+- **6 enemy types** with distinct behaviors (Regular, Fast, Strong, Armored, Heli, Jet)
+
+## Prerequisites
 
 - CMake 3.16+
-- Compilateur C++20 (g++ 10+, clang++ 13+)
-- SDL2, SDL2_ttf, SDL2_image (paquets `-dev`)
-
-Sur Debian / Ubuntu :
+- C++20 compiler (g++ 10+, clang++ 13+)
+- SDL2, SDL2_ttf, SDL2_image
 
 ```bash
 sudo apt install cmake g++ libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev
 ```
 
-## Build et lancement
+## Build & run
 
-| Cible | Action |
-|---|---|
-| `make run` | Build le jeu et le lance |
-| `make run-tests` | Build le jeu et la suite, exécute `ctest` |
-| `make rebuild` | Nuke les `.o` du jeu, reconfigure, rebuild, lance |
-| `make rebuild-tests` | Nuke les `.o` des tests, reconfigure, rebuild jeu + tests, exécute `ctest` |
-| `make valgrind` | Build le jeu et le lance sous valgrind |
-| `make valgrind-tests` | Build jeu + tests, exécute la suite sous valgrind (exit 1 sur fuite) |
-| `make editor [MAP=path]` | Build le jeu et lance l'éditeur de cartes |
-| `make doxygen` | Génère la doc Doxygen dans `docs/` (nécessite `doxygen`) |
-| `make clean` | `cmake --build build --target clean` |
+```bash
+make run               # build and launch the game
+make run-tests         # build and run the test suite
+make valgrind          # run the game under Valgrind
+make valgrind-tests    # run tests under Valgrind (exits 1 on leak)
+make editor [MAP=path] # launch the map editor
+make doxygen           # generate API docs in docs/
+```
 
-Pour repartir de zéro : `rm -rf build && make run`.
+Rebuild from scratch: `rm -rf build && make run`.
 
-## Mode jeu
+## Controls
 
-Le jeu charge `assets/maps/map.txt` puis enchaîne `map2.txt` et `map3.txt` via le bouton « Niveau suivant » de l'écran de fin.
+| Input | Action |
+|------|--------|
+| Arrows / left click on grid | Select a tower slot |
+| 1–5 | Place Basic / Sniper / Cannon / Freezing / Antiair |
+| 6–8 | Place Damage / Range / AttackSpeed modifier |
+| Right click | Cancel modifier placement |
+| U | Upgrade selected tower |
+| Enter | Start next wave / skip countdown |
+| Space | Pause |
+| R / N | Replay / next level (end screen) |
+| Esc | Quit |
 
-### Contrôles
+## File formats
 
-| Touche / souris | Effet |
-|---|---|
-| Flèches, clic gauche sur la grille | Sélection d'un emplacement de tour |
-| 1 à 5 | Pose Basic, Sniper, Cannon, Freezing, Antiair |
-| 6 à 8 | Place un modificateur Damage, Range, AttackSpeed |
-| Clic gauche | Valide un placement, déclenche un bouton du HUD |
-| Clic droit | Annule un placement de modificateur en cours |
-| U | Améliore la tour sélectionnée |
-| Entrée | Lance la vague suivante / saute le countdown |
-| Espace | Pause |
-| R | Rejouer le niveau (écran de fin) |
-| N | Niveau suivant (écran de fin) |
-| Échap | Quitte |
+### Maps (ASCII grid)
 
-## Éditeur de cartes
+| Char | Cell |
+|------|------|
+| `.` | Grass |
+| `#` | Path |
+| `T` | Tower slot |
+| `S` | Spawn (exactly one) |
+| `E` | Exit (exactly one) |
 
-`make editor` lance le mode éditeur sur `assets/maps/new_map.txt` (taille 10x8 si le fichier n'existe pas, sinon les dimensions du fichier sont conservées).
+`S` and `E` must be connected by walkable cells. Rows must have equal width.
 
-Pour éditer un autre fichier : `make editor MAP=assets/maps/map.txt`.
+### Waves (`<map>.waves`)
 
-## Format des fichiers
-
-### Carte ASCII
-
-Une grille de caractères, une ligne par rangée, chaque caractère est une case :
-
-| Caractère | Case |
-|---|---|
-| `.` | Herbe (vide) |
-| `#` | Chemin |
-| `T` | Emplacement de tour |
-| `S` | Spawn (exactement un par carte) |
-| `E` | Sortie (exactement un par carte) |
-
-Les espaces dans une ligne sont ignorés. Toutes les lignes doivent avoir la même largeur. `S` et `E` doivent être reliés par un chemin de cases marchables (`#`, `S`, `E`).
-
-### Vagues `<map>.waves`
-
-Une vague par ligne, format `Type:count:interval` séparés par des espaces.
+One wave per line. Format: `Type:count:interval` separated by spaces.
 
 ```
 Regular:5:1.5
 Regular:8:1.2 Fast:3:1.0
 ```
 
-Types valides : `Regular`, `Fast`, `Strong`, `Armored`, `Heli`, `Jet`. `count` est mis à l'échelle par `tower_spots / 4`. Lignes vides et tout ce qui suit `#` sont ignorés. Si `<map>.waves` est absent, le jeu retombe sur `assets/waves.txt`, puis sur des vagues hard-codées.
+`count` is scaled by `tower_spots / 4`. Lines starting with `#` and blanks are ignored.
 
-## Tests unitaires
+## Tests
 
-doctest (single-header `external/doctest.h`), sources dans `tests/`. `make run-tests` exécute `ctest --output-on-failure` ; `make valgrind-tests` repasse la suite sous valgrind.
+doctest single-header in `external/doctest.h`, sources in `tests/`. `make run-tests` runs `ctest --output-on-failure`. `make valgrind-tests` runs under Valgrind and exits non-zero on any leak.
 
-## Crédits
+## Authors
 
-- Sprites : pack [Kenney — Tower Defense Top-Down](https://kenney.nl/assets/tower-defense-top-down) (CC0).
-- Police : DejaVu Sans (DejaVu Fonts License).
+Pair project: **Loïc Waltzing** & **Flavien Marteau**. See `git shortlog -sne` for the contribution breakdown.
+
+## Credits
+
+- Sprites: [Kenney — Tower Defense Top-Down](https://kenney.nl/assets/tower-defense-top-down) (CC0)
+- Font: DejaVu Sans (DejaVu Fonts License)
+
+## License
+
+See [`LICENSE`](LICENSE).
